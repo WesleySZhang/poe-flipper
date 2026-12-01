@@ -21,7 +21,7 @@ past mistakes that the code doesn't show. Load them unprompted; the owner should
 | Any UI change (before calling it done) | `verify-ui` |
 | A new page, or a page panel's layout | `new-page` |
 | The daily precompute job, the `precompute-data` branch, stale predictions/prices | `precompute-check` |
-| A league starting or ending | `new-league`, `poe-league-lifecycle` |
+| A league starting or ending (PoE1 or PoE2) | `new-league`, `poe-league-lifecycle` |
 | Where a number comes from, or why it's missing/wrong (poe.ninja, GGG exchange or trade API, RePoE); any Path of Exile 2 data (poe2scout, poe.ninja PoE2) | `poe-data-sources` |
 | What a price means, spreads, liquidity, whether a flip or sale is real | `poe-economy-basics` |
 | Showing or copying an item the way the game does (tooltips, mods, tiers, Ctrl+C text) | `poe-item-display` |
