@@ -442,6 +442,13 @@ XGBoost wins every league and sizes moves better (slope 0.68-0.91 vs the baselin
 Flip Predictions' PoE2 switch uses the same model as PoE1. A PoE2-trained model is the next step if
 PoE2 data grows; it isn't needed to beat the baseline.
 
+The replay builds momentum from stored history; live PoE2 rows use poe.ninja's 7-day sparkline
+instead. Rebuilt from today's price, the sparkline's path for 46 Forbidden Rites currencies is a
+median 12-13% (log) from poe2scout's daily averages for the same days, about what PoE1's
+exchange-priced types show (8-17%, `poe-data-sources` skill). Multiplying in Divine Orb's own
+sparkline (in case PoE2's are in Divines) didn't narrow it, so there's no sign of a unit mismatch;
+the gap looks like day-to-day noise. Unique sparklines often have empty days and weren't compared.
+
 Not checked: whether the 1.0 release (reported for 2026-12-11) changes the economy enough to break
 the early-access history.
 
