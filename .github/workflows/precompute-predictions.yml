@@ -57,6 +57,7 @@ on:
       - "db/history-poe2.duckdb" # Path of Exile 2's past leagues (scripts/ingest-poe2-history.ts)
       - "lib/games.ts" # PoE2's current league and start date
       - "lib/poe2-ninja.ts"
+      - "scripts/precompute-poe2-prices.ts"
 
 permissions:
   contents: write
@@ -89,9 +90,16 @@ jobs:
         env:
           POE_NINJA_DISK_CACHE: .poe-ninja-cache
 
-      # Path of Exile 2 (lib/games.ts): the same predictions from PoE2's own history and prices, into
-      # poe2/predictions.json. A PoE2 failure never blocks PoE1's publish: the step may fail, and the
-      # publish step below then keeps the branch's previous PoE2 file.
+      # Path of Exile 2 (lib/games.ts): the same three files as PoE1's, under poe2/ - the price
+      # snapshot and today's history rows (poe2/prices.json, poe2/history/), then the predictions
+      # (poe2/predictions.json). A PoE2 failure never blocks PoE1's publish: these steps may fail,
+      # and the publish step below then keeps the branch's previous PoE2 files.
+      - name: Snapshot today's Path of Exile 2 prices
+        continue-on-error: true
+        run: npx tsx scripts/precompute-poe2-prices.ts
+        env:
+          POE_NINJA_DISK_CACHE: .poe-ninja-cache
+
       - name: Compute today's Path of Exile 2 predictions
         continue-on-error: true
         run: npx tsx --conditions=react-server scripts/precompute-predictions.ts --game poe2
@@ -113,18 +121,19 @@ jobs:
           # earlier month on the 1st and the previous league's whole folder after a league swap.
           rm -rf /tmp/history
           mkdir -p /tmp/history
+          rm -rf /tmp/poe2
+          mkdir -p /tmp/poe2
           if git fetch --depth=1 origin precompute-data; then
             git archive FETCH_HEAD history | tar -x -C /tmp || echo "No history/ on the precompute-data branch yet."
+            # PoE2's files carry forward the same way (earlier history months, and yesterday's
+            # snapshot/predictions if today's PoE2 steps failed).
+            git archive FETCH_HEAD poe2 | tar -x -C /tmp || echo "No poe2/ on the precompute-data branch yet."
           fi
           cp -r history/. /tmp/history/
           echo "Publishing history files:" && (cd /tmp/history && find . -name '*.csv' | sort)
           cp vercel.json /tmp/vercel.json
-          rm -rf /tmp/poe2 && mkdir -p /tmp/poe2
-          if [ -f poe2/predictions.json ]; then
-            cp poe2/predictions.json /tmp/poe2/predictions.json
-          elif git rev-parse -q --verify FETCH_HEAD > /dev/null; then
-            git show FETCH_HEAD:poe2/predictions.json > /tmp/poe2/predictions.json 2>/dev/null || rm -f /tmp/poe2/predictions.json
-          fi
+          if [ -d poe2 ]; then cp -r poe2/. /tmp/poe2/; fi
+          echo "Publishing poe2 files:" && (cd /tmp/poe2 && find . -type f | sort)
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
 
@@ -155,8 +164,10 @@ jobs:
           # exactly what happened before this line existed: a Preview deployment was attempted (and
           # failed, since this branch has no app to build) for every daily run.
           cp /tmp/vercel.json vercel.json
-          if [ -f /tmp/poe2/predictions.json ]; then mkdir -p poe2 && cp /tmp/poe2/predictions.json poe2/predictions.json; fi
+          # Same as history/: git rm leaves the gitignored poe2/ behind, so replace it, don't nest.
+          rm -rf poe2
+          cp -r /tmp/poe2 poe2
           git add -f predictions.json prices.json history vercel.json
-          if [ -f poe2/predictions.json ]; then git add -f poe2/predictions.json; fi
+          if [ -n "$(ls -A poe2)" ]; then git add -f poe2; fi
           git commit -m "Update precomputed predictions and price history"
           git push --force origin precompute-data-publish:precompute-data

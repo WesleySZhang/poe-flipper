@@ -329,4 +329,60 @@ export interface PredictionCurvePoint {
   durationDays: number;
   predictedChaosValue: number | null;
   predictedDivineValue: number | null;
+  /** The growth ratios behind those values. The chart multiplies TODAY's price by these, so the
+   *  forecast line starts exactly where the price line ends, whatever price the file was built on. */
+  ratio: number | null;
+  ratioDivine: number | null;
+}
+
+/**
+ * Every item's 1-30 day curve, computed live - ONLY for when the day's precomputed file is missing or
+ * stale for this game (app/api/flip-suggestion-curve/route.ts checks that first). It runs the whole
+ * catalog once per duration, so it's built once per (game, league, day) for every item together,
+ * shared by concurrent callers and cached, never per item: a per-item live fallback is what used to
+ * stall the page (see that route's comment). An item missing from a file that does exist still gets
+ * no curve.
+ */
+const LIVE_CURVE_TTL_MS = 30 * 60 * 1000;
+const liveCurves = new Map<string, { promise: Promise<Map<string, PredictionCurvePoint[]>>; expiresAt: number }>();
+
+const curveKey = (category: string, historyName: string, variant?: string) => `${category}|${historyName}|${variant ?? ""}`;
+
+async function buildLiveCurves(league: string, currentDay: number, game: Game): Promise<Map<string, PredictionCurvePoint[]>> {
+  const curves = new Map<string, PredictionCurvePoint[]>();
+  for (let d = CURVE_MIN_DURATION_DAYS; d <= CURVE_MAX_DURATION_DAYS; d++) {
+    for (const s of await getFlipSuggestions(league, currentDay, d, game)) {
+      const key = curveKey(s.category, s.historyName, s.variant);
+      const points = curves.get(key) ?? [];
+      points.push({
+        durationDays: d,
+        predictedChaosValue: s.predictedChaosValue,
+        predictedDivineValue: s.predictedDivineValue ?? null,
+        ratio: s.avgGrowthRatio,
+        ratioDivine: s.avgGrowthRatioDivine ?? null,
+      });
+      curves.set(key, points);
+    }
+  }
+  return curves;
+}
+
+export async function getLiveFlipSuggestionCurve(
+  league: string,
+  currentDay: number,
+  category: "currency" | "item",
+  historyName: string,
+  variant: string | undefined,
+  game: Game = "poe1"
+): Promise<PredictionCurvePoint[] | undefined> {
+  const key = `${game}:${league}:${currentDay}`;
+  let entry = liveCurves.get(key);
+  if (!entry || entry.expiresAt <= Date.now()) {
+    entry = { promise: buildLiveCurves(league, currentDay, game), expiresAt: Date.now() + LIVE_CURVE_TTL_MS };
+    liveCurves.set(key, entry);
+    entry.promise.catch(() => liveCurves.delete(key));
+  }
+  const curves = await entry.promise;
+  // Same category fallback as the precomputed lookup (lib/precomputed-predictions.ts).
+  return curves.get(curveKey(category, historyName, variant)) ?? curves.get(curveKey(category === "currency" ? "item" : "currency", historyName, variant));
 }

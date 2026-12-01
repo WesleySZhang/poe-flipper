@@ -1,5 +1,6 @@
 import { jsonResponse } from "@/lib/api-response";
-import { getPrecomputedPredictionCurve } from "@/lib/precomputed-predictions";
+import { getPrecomputedPredictionCurve, getPrecomputedPredictionsFile } from "@/lib/precomputed-predictions";
+import { getLiveFlipSuggestionCurve } from "@/lib/flip-suggestions";
 import { currentLeagueDay } from "@/lib/league-day";
 import { GAMES, parseGame } from "@/lib/games";
 
@@ -13,18 +14,14 @@ import { GAMES, parseGame } from "@/lib/games";
 // A plain read - deliberately a Route Handler rather than a Server Action; see the comment in
 // app/api/mirage-simulation/route.ts for why.
 //
-// Precomputed-only, deliberately with no live fallback: an earlier version fell back to
-// lib/flip-suggestions.ts's getLiveFlipSuggestionCurve, which reran the full cross-sectional
-// prediction for the ENTIRE item catalog once per duration (30 durations = 30x a normal request's
-// cost) whenever an item wasn't in today's precomputed file. That turned out to be common, not the
-// rare edge case it was designed for (a brand-new item, or the file being briefly stale) - plenty of
-// perfectly ordinary items simply aren't in the file for other reasons (didn't clear some
-// candidate-building threshold that day, etc.) - so this was a real, frequently-hit, CPU-pegging
-// multi-second-to-multi-minute stall on an ordinary row/page-expand click. An empty array here just
-// means no detailed curve for this item - components/price-history-chart.tsx already draws a plain
-// straight segment from today's price to the single selected duration's own prediction (fetched
-// separately, cheaply, via /api/flip-suggestions) when predictedCurve is empty/absent, so this is a
-// graceful "less detail," not a broken chart.
+// Live fallback only when the WHOLE file is unavailable (missing, or too old to shift to today), and
+// then built once for every item and cached (lib/flip-suggestions.ts's getLiveFlipSuggestionCurve).
+// An earlier version fell back live PER ITEM whenever an item wasn't in today's file, rerunning the
+// full cross-sectional prediction for the entire catalog once per duration on every such click.
+// Items missing from an existing file turned out to be common (they didn't clear some
+// candidate-building threshold that day), so that was a frequently-hit, CPU-pegging stall. An item
+// missing from an existing file still gets [] - components/price-history-chart.tsx then draws a
+// straight segment from today's price to the selected duration's own prediction.
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const category = searchParams.get("category");
@@ -41,6 +38,13 @@ export async function GET(request: Request) {
   const game = parseGame(searchParams.get("game"));
   const { currentLeague, leagueStartDate } = GAMES[game];
   const currentDay = currentLeagueDay(leagueStartDate);
-  const precomputed = await getPrecomputedPredictionCurve(currentLeague, currentDay, category, historyName, variant, game);
-  return jsonResponse(precomputed ?? [], request);
+  // The day's file exists: its curve, or none for an item it doesn't have. No file (missing, or too
+  // old to shift to today): every item's curve computed live once and cached
+  // (getLiveFlipSuggestionCurve), so the forecast line still has its day-by-day shape.
+  if (await getPrecomputedPredictionsFile(currentLeague, currentDay, game)) {
+    const precomputed = await getPrecomputedPredictionCurve(currentLeague, currentDay, category, historyName, variant, game);
+    return jsonResponse(precomputed ?? [], request);
+  }
+  const live = await getLiveFlipSuggestionCurve(currentLeague, currentDay, category, historyName, variant, game);
+  return jsonResponse(live ?? [], request);
 }

@@ -224,15 +224,14 @@ gains little over files built at ingest and shipped with the app, and adds a run
 **Built (2026-12-01):** Flip Predictions has a PoE 1 / PoE 2 switch (`lib/games.ts`). PoE2 uses its
 own past leagues (`db/history-poe2.duckdb`, from poe2scout) and live poe.ninja prices in Exalted,
 with the same model, which beat the formula and baseline on every PoE2 league replayed
-(`ml/README.md` section 13). The daily job also writes `poe2/predictions.json`. Still to do:
+(`ml/README.md` section 13). The daily job also writes `poe2/predictions.json`, `poe2/prices.json`
+and `poe2/history/` (2026-12-01). Still to do:
 
 - **PoE2 league swap.** `GAMES.poe2.currentLeague` and its start date are set by hand. PoE2 1.0
   (reported for 2026-12-11) starts a new league: until they're changed, the page prices Forbidden
   Rites. Then rerun `scripts/download-poe2-history.ts` and `npm run db:ingest-poe2` so the ended
   league joins the history. A check like PoE1's (poe.ninja's PoE2 league list, start date from the
   first exchange hour; GGG's leagues API needs a login for PoE2) would open the PR.
-- **Current-league chart line.** PoE2's line comes from the history file, so it stops at the last
-  download. A daily PoE2 snapshot like PoE1's `history/` CSVs would keep it current.
 - **Trade links, Exchange Price, poe.ninja link** for PoE2 (PoE2 item pages exist at
   `/poe2/item/...` since 2026-12-01; lib/faustus.ts is PoE1-only, PoE2's trade site is `/trade2/`,
   and poe.ninja's PoE2 page slugs couldn't be checked behind its Cloudflare page).

@@ -25,6 +25,7 @@ import { currentLeagueDay } from "@/lib/league-day";
 import { liquidityTier } from "@/lib/liquidity";
 import {
   activePrice,
+  activeRatio,
   formatPercentChange,
   formatPriceValue,
   priceUnitLabel,
@@ -235,11 +236,12 @@ export function ItemDetailPanel({ category, historyName, variant, game = "poe1" 
   const predictedValue = suggestion
     ? activePrice(suggestion.predictedChaosValue, suggestion.predictedDivineValue, priceUnit)
     : undefined;
+  // Ratios, applied to today's price by the chart - see components/item-history-row.tsx.
   const predictedCurve =
     curveState.status === "loaded"
       ? curveState.points.map((p) => ({
           durationDays: p.durationDays,
-          value: p.predictedChaosValue === null ? undefined : activePrice(p.predictedChaosValue, p.predictedDivineValue ?? undefined, priceUnit),
+          ratio: p.ratio === null ? undefined : activeRatio(p.ratio, p.ratioDivine ?? undefined, priceUnit),
         }))
       : undefined;
 

@@ -7,7 +7,7 @@ import { cn } from "cn";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { TradeSiteLink } from "@/components/trade-site-link";
 import { PriceHistoryChart, type PriceHistoryFetchState } from "@/components/price-history-chart";
-import { activePrice, type PriceUnit } from "@/lib/price-unit";
+import { activeRatio, type PriceUnit } from "@/lib/price-unit";
 import { itemPagePath, wikiUrl, type Game } from "@/lib/games";
 import type { LeagueSeries } from "@/lib/price-history";
 import type { PredictionCurvePoint } from "@/lib/flip-suggestions";
@@ -93,18 +93,14 @@ export function useItemHistoryExpand({
     }
   }
 
-  // Resolved to the active priceUnit here (not in PriceHistoryChart, which only ever draws numbers -
-  // see its own currentValue/predictedValue doc) - a null chaos/divine value (the item wasn't
-  // priceable/trend-matched at that specific duration, see lib/flip-suggestions.ts's
-  // PredictionCurvePoint) becomes undefined, which the chart already knows to skip.
+  // Growth ratios in the active priceUnit; the chart applies them to today's price (see its
+  // predictedCurve prop). A null ratio (the item wasn't priceable at that duration, see
+  // lib/flip-suggestions.ts's PredictionCurvePoint) becomes undefined, which the chart skips.
   const predictedCurve =
     curveState?.status === "loaded"
       ? curveState.points.map((p) => ({
           durationDays: p.durationDays,
-          value:
-            p.predictedChaosValue === null
-              ? undefined
-              : activePrice(p.predictedChaosValue, p.predictedDivineValue ?? undefined, priceUnit),
+          ratio: p.ratio === null ? undefined : activeRatio(p.ratio, p.ratioDivine ?? undefined, priceUnit),
         }))
       : undefined;
 

@@ -2,7 +2,7 @@ import "server-only";
 import { formatItemDisplayName, parseItemPriceKey } from "./poe-ninja";
 import { getCurrencyPricesPreferSnapshot, getItemPricesPreferSnapshot } from "./price-snapshot";
 import { GAMES, type Game } from "./games";
-import { getPoe2Prices } from "./poe2-ninja";
+import { getPoe2PricesPreferSnapshot } from "./poe2-price-snapshot";
 
 /**
  * Name search over everything poe.ninja currently prices, for the header's global search box - so
@@ -32,9 +32,9 @@ interface IndexEntry extends ItemSearchResult {
 let index: { currency: object; items: object; entries: IndexEntry[] } | undefined;
 let poe2Index: { currency: object; entries: IndexEntry[] } | undefined;
 
-/** PoE2's live prices (cached ~20 min by lib/poe-ninja.ts's fetchJson), rebuilt when they change. */
+/** PoE2's daily snapshot (live poe.ninja if it's missing), rebuilt when it changes. */
 async function getPoe2Index(): Promise<IndexEntry[]> {
-  const prices = await getPoe2Prices(GAMES.poe2.currentLeague);
+  const prices = await getPoe2PricesPreferSnapshot(GAMES.poe2.currentLeague);
   if (poe2Index && poe2Index.currency === prices.currency) return poe2Index.entries;
   const entries: IndexEntry[] = [];
   for (const [name, price] of prices.currency) {

@@ -181,6 +181,8 @@ export async function getPrecomputedPredictionCurve(
       predictedChaosValue: ratio === null ? null : item.currentChaosValue * ratio,
       predictedDivineValue:
         ratioDivine === null || item.currentDivineValue === null ? null : item.currentDivineValue * ratioDivine,
+      ratio,
+      ratioDivine,
     };
   });
 }

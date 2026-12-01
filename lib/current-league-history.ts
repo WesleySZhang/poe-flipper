@@ -47,7 +47,7 @@ function repoRawUrl(filePath: string): string {
  * when it contains a delimiter/quote/newline - most fields are plain, unquoted text). A bare
  * `.split(";")` would misparse a quoted field's own internal semicolons; this handles both cases.
  */
-function parseCsvLine(line: string): string[] {
+export function parseCsvLine(line: string): string[] {
   const fields: string[] = [];
   let i = 0;
   while (i <= line.length) {

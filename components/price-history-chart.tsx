@@ -343,14 +343,15 @@ export function PriceHistoryChart({
    *  on a fetch it doesn't strictly depend on. */
   currentValue?: number;
   predictedValue?: number;
-  /** One point per precomputed duration (see lib/flip-suggestions.ts's CURVE_MAX_DURATION_DAYS),
-   *  already resolved to the active priceUnit by the caller, undefined where that duration has no
-   *  usable prediction - draws the "Predicted" line as a detailed day-by-day forecast instead of a
-   *  single straight segment to targetDay. If targetDay reaches further than this curve does (a
+  /** One growth ratio per precomputed duration (see lib/flip-suggestions.ts's
+   *  CURVE_MAX_DURATION_DAYS), already in the active priceUnit, undefined where that duration has
+   *  no usable prediction - draws the "Predicted" line as a day-by-day forecast: currentValue x
+   *  ratio, so it always starts at today's price, and it passes through predictedValue at
+   *  targetDay (the number the table shows). If targetDay reaches further than this curve does (a
    *  duration past CURVE_MAX_DURATION_DAYS), the line continues from the curve's last point out to
    *  targetDay/predictedValue as one final straight segment, same as when this prop is omitted
-   *  entirely (e.g. the mirage simulator, which has no such curve at all - just the two-point line). */
-  predictedCurve?: Array<{ durationDays: number; value: number | undefined }>;
+   *  entirely (e.g. the Past league simulator - just the two-point line). */
+  predictedCurve?: Array<{ durationDays: number; ratio: number | undefined }>;
   priceUnit: PriceUnit;
   /** Whose leagues these are (lib/games.ts) - picks the current league and the colours. */
   game?: Game;
@@ -443,13 +444,15 @@ export function PriceHistoryChart({
     // from a live, per-request price lookup with no daily-batch dependency at all, so this closes the
     // gap unconditionally - it doesn't matter how late the ingest job runs, or whether some cached
     // copy of it is stale, because nothing here depends on either.
+    // Today's point is ALWAYS currentValue, replacing a stored reading for today if there is one:
+    // the stored day (the daily job's snapshot, or PoE2's poe2scout average) can differ from the live
+    // price the forecast starts from, which left a gap between the end of this line and the start
+    // of the Predicted line.
     if (currentValue !== undefined && currentValue > 0) {
       const currentLeagueSeries = series.find((s) => s.league === currentLeague);
       if (currentLeagueSeries) {
-        const lastDay = currentLeagueSeries.points[currentLeagueSeries.points.length - 1]?.dayOffset;
-        if (lastDay === undefined || lastDay < currentDay) {
-          currentLeagueSeries.points.push({ dayOffset: currentDay, value: currentValue });
-        }
+        currentLeagueSeries.points = currentLeagueSeries.points.filter((p) => p.dayOffset < currentDay);
+        currentLeagueSeries.points.push({ dayOffset: currentDay, value: currentValue });
       } else {
         // No ingested history at all yet for the current league (e.g. day 1, before the first daily
         // job has ever run) - still show today's single live point rather than no line at all.
@@ -462,7 +465,10 @@ export function PriceHistoryChart({
       const curvePoints: PlottedPoint[] = [{ dayOffset: currentDay, value: currentValue }];
       if (predictedCurve && predictedCurve.length > 0) {
         for (const p of predictedCurve) {
-          if (p.value !== undefined && p.value > 0) curvePoints.push({ dayOffset: currentDay + p.durationDays, value: p.value });
+          const day = currentDay + p.durationDays;
+          // The selected duration's own point is the table's predictedValue, so the line ends on it.
+          const value = day === targetDay && predictedValue !== undefined ? predictedValue : p.ratio !== undefined ? currentValue * p.ratio : undefined;
+          if (value !== undefined && value > 0) curvePoints.push({ dayOffset: day, value });
         }
         // The curve only covers CURVE_MAX_DURATION_DAYS - if the selected duration goes further than
         // that, extend with one final straight segment out to the actual target/predicted value,

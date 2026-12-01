@@ -6,7 +6,7 @@ import { liquidityTier, type LiquidityTier } from "./liquidity";
 import { momentumFromPath, sparkToLogPath } from "./prediction-features";
 import { ninjaItemUrl } from "./ninja-link";
 import type { Game } from "./games";
-import { getPoe2Prices } from "./poe2-ninja";
+import { getPoe2PricesPreferSnapshot } from "./poe2-price-snapshot";
 
 /** Log-space momentum stats straight from lib/prediction-features.ts's own model-input math (see
  *  that file's momentumFromPath) - the same numbers the learned model itself sees, not a separate
@@ -126,7 +126,7 @@ async function getPoe2ItemDetail(
   historyName: string,
   variant: string | undefined
 ): Promise<ItemDetail | undefined> {
-  const prices = await getPoe2Prices(league);
+  const prices = await getPoe2PricesPreferSnapshot(league);
   const price = category === "currency" ? prices.currency.get(historyName) : prices.items.get(itemPriceKey(historyName, variant));
   if (!price) return undefined;
   return {

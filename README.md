@@ -41,7 +41,9 @@ Pick a "Days ahead" value with the slider (1–30, instant) or type any number (
 live calculation). Each row shows the current price, predicted price, change and a confidence tier.
 
 - **Click a row** to expand a price chart across every past league, with markers for today and
-  the target day, and the model's day-by-day forecast as a dotted line.
+  the target day, and the model's day-by-day forecast as a dotted line. The solid line's last point is
+  today's live price, and the dotted line starts from it (the forecast is today's price times each
+  day's predicted growth).
 - **Click an item's name** to open its detail page. The small icon next to it opens poewiki; a cart
   icon on uniques opens a trade site search.
 - **Filters:** category (one group, all on by default; the old tiers are behind
@@ -225,7 +227,8 @@ never triggers a Vercel deploy. Each run replaces the branch with fresh files:
 | --- | --- | --- |
 | `prices.json` (~1.7 MB) | `scripts/precompute-price-snapshot.ts` | poe.ninja's whole price map (price, type, sparkline, seller count, poe.ninja id) plus which categories had listings. The detail page, search and Past league simulator read this instead of calling poe.ninja. |
 | `predictions.json` (~20 MB, ~5 MB gzipped) | `scripts/precompute-predictions.ts` | Every item's prediction for every "Days ahead" from 1 to 30. |
-| `poe2/predictions.json` (~1.5 MB) | `scripts/precompute-predictions.ts --game poe2` | The same for Path of Exile 2. Its step may fail without blocking PoE1; the branch then keeps the previous PoE2 file. |
+| `poe2/prices.json`, `poe2/history/<League>/*.csv` | `scripts/precompute-poe2-prices.ts` | Path of Exile 2's price snapshot (item pages and search read it) and daily prices (they extend the current league's chart line past the last poe2scout download; missed days rebuilt from the sparkline, like PoE1's). In Exalted. |
+| `poe2/predictions.json` (~1.5 MB) | `scripts/precompute-predictions.ts --game poe2` | The same predictions for Path of Exile 2. The PoE2 steps may fail without blocking PoE1; the branch then keeps the previous PoE2 files. |
 | `history/<League>/*.csv` | `scripts/precompute-price-history.ts` | The current league's daily prices, one CSV pair per month. Earlier months and ended leagues' folders are kept (the job copies them forward). A missed day within the last 6 is rebuilt from poe.ninja's sparkline (see below). |
 
 How the app uses them:
@@ -379,7 +382,7 @@ Path of Exile 2 has no poe.ninja exports. `npx tsx scripts/download-poe2-history
 PoE2 challenge league's daily history from poe2scout into `POE2_DATA_DIR` (layout: `README.md` in
 the data folder), then `npm run db:ingest-poe2` rebuilds `db/history-poe2.duckdb` (~5 MB, Git LFS,
 same tables as PoE1's, prices in Exalted). It keeps the current PoE2 league too, up to the download
-date: that's the PoE2 charts' current-league line. See `ml/README.md` section 13.
+date: that's the start of the PoE2 charts' current-league line (the daily job's `poe2/history/` CSVs carry it on). See `ml/README.md` section 13.
 
 ---
 
@@ -563,6 +566,7 @@ The app deploys to Vercel as a normal Next.js project; nothing is trained in pro
 | --- | --- |
 | `lib/poe-ninja.ts` | poe.ninja client, item keys, display names, poewiki links |
 | `lib/poe2-ninja.ts` | poe.ninja's PoE2 prices, converted to Exalted |
+| `lib/poe2-price-snapshot.ts`, `lib/poe2-current-league-history.ts` | PoE2's `poe2/prices.json` and `poe2/history/` from the `precompute-data` branch |
 | `lib/price-snapshot.ts` | Reads/builds `prices.json` |
 | `lib/faustus.ts`, `lib/faustus-gold.ts` | Currency Exchange client (Chaos and Divine markets per item) and gold costs |
 | `lib/exchange-route.ts` | Picking a flip's buy/sell markets, and which currency to show profit in |

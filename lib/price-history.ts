@@ -2,7 +2,8 @@ import "server-only";
 import { getDb } from "./db";
 import { getCurrentLeagueCurrencyHistory, getCurrentLeagueItemHistory } from "./current-league-history";
 import { CURRENT_LEAGUE } from "./league-recency";
-import type { Game } from "./games";
+import { GAMES, type Game } from "./games";
+import { getPoe2CurrentLeagueDays } from "./poe2-current-league-history";
 
 export interface PriceHistoryPoint {
   dayOffset: number;
@@ -132,10 +133,10 @@ export async function getItemPriceHistory(name: string, variant?: string, game: 
 }
 
 /**
- * PoE2: every league's series straight from db/history-poe2.duckdb, the current league included -
+ * PoE2: every league's series from db/history-poe2.duckdb, the current league included -
  * scripts/ingest-poe2-history.ts keeps it in the file (up to the last download) for this chart, and
- * lib/flip-suggestions.ts leaves it out of the growth ratios. There's no daily current-league
- * collection for PoE2 yet (TODO.md item 17), so its line ends at the last download.
+ * lib/flip-suggestions.ts leaves it out of the growth ratios. The current league's line then carries
+ * on with the daily job's own readings after that (lib/poe2-current-league-history.ts).
  */
 async function getPoe2PriceHistory(
   table: "currency_history_dayed" | "item_history_dayed",
@@ -152,5 +153,16 @@ async function getPoe2PriceHistory(
     `,
     { name }
   );
-  return groupIntoSeries(reader.getRowObjects());
+  const series = groupIntoSeries(reader.getRowObjects());
+  const collected = await getPoe2CurrentLeagueDays(table === "currency_history_dayed" ? "currency" : "item", name);
+  if (collected.length === 0) return series;
+  const league = GAMES.poe2.currentLeague;
+  let current = series.find((s) => s.league === league);
+  if (!current) {
+    current = { league, points: [] };
+    series.push(current);
+  }
+  const lastStored = current.points.at(-1)?.dayOffset ?? -1;
+  current.points.push(...collected.filter((p) => p.dayOffset > lastStored));
+  return series;
 }
