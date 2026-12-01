@@ -7,7 +7,7 @@ import { cn } from "cn";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { humanizeCategoryName } from "@/lib/category-reliability";
-import { itemDetailUrlKey } from "@/lib/poe-ninja";
+import { itemPagePath } from "@/lib/games";
 import type { ItemSearchResult } from "@/lib/item-search";
 
 const DEBOUNCE_MS = 150;
@@ -60,7 +60,7 @@ export function GlobalSearch({ variant }: { variant: "desktop" | "mobile" }) {
   }
 
   function go(result: ItemSearchResult) {
-    router.push(`/item/${result.category}/${itemDetailUrlKey(result.name, result.variant)}`);
+    router.push(itemPagePath(result.game, result.category, result.name, result.variant));
     setQuery("");
     setResults([]);
     setSettledQuery("");
@@ -147,7 +147,7 @@ export function GlobalSearch({ variant }: { variant: "desktop" | "mobile" }) {
             >
               {visible.map((r, i) => (
                 <li
-                  key={`${r.category}:${r.name}:${r.variant ?? ""}`}
+                  key={`${r.game}:${r.category}:${r.name}:${r.variant ?? ""}`}
                   id={`${listId}-${i}`}
                   role="option"
                   aria-selected={i === active}
@@ -159,7 +159,9 @@ export function GlobalSearch({ variant }: { variant: "desktop" | "mobile" }) {
                   )}
                 >
                   <span className="min-w-0 break-words">{r.displayName}</span>
-                  <span className="shrink-0 text-xs text-muted-foreground">{humanizeCategoryName(r.type)}</span>
+                  <span className="shrink-0 text-xs text-muted-foreground">
+                    {r.game === "poe2" ? `PoE 2 · ${humanizeCategoryName(r.type)}` : humanizeCategoryName(r.type)}
+                  </span>
                 </li>
               ))}
               {settledQuery === trimmed && results.length === 0 && (

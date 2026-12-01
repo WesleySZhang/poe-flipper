@@ -5,6 +5,8 @@ import { getFaustusSpreads, isFaustusTradeable, type FaustusSpread } from "./fau
 import { liquidityTier, type LiquidityTier } from "./liquidity";
 import { momentumFromPath, sparkToLogPath } from "./prediction-features";
 import { ninjaItemUrl } from "./ninja-link";
+import type { Game } from "./games";
+import { getPoe2Prices } from "./poe2-ninja";
 
 /** Log-space momentum stats straight from lib/prediction-features.ts's own model-input math (see
  *  that file's momentumFromPath) - the same numbers the learned model itself sees, not a separate
@@ -58,8 +60,10 @@ export async function getItemDetail(
   league: string,
   category: "currency" | "item",
   historyName: string,
-  variant: string | undefined
+  variant: string | undefined,
+  game: Game = "poe1"
 ): Promise<ItemDetail | undefined> {
+  if (game === "poe2") return getPoe2ItemDetail(league, category, historyName, variant);
   if (category === "currency") {
     const tradeable = isFaustusTradeable(historyName);
     const [prices, spreads] = await Promise.all([
@@ -106,6 +110,33 @@ export async function getItemDetail(
     currentChaosValue: price.chaosValue,
     currentDivineValue: divineRate ? price.chaosValue / divineRate : undefined,
     sellerCount: price.sellerCount,
+    spark: price.spark,
+    momentum: price.spark ? momentumFromPath(sparkToLogPath(price.spark)) : undefined,
+  };
+}
+
+/**
+ * PoE2: the same live fields from poe.ninja's PoE2 prices (lib/poe2-ninja.ts), in Exalted. No
+ * Currency Exchange spread (lib/faustus.ts is PoE1's exchange) and no poe.ninja link (PoE2's page
+ * slugs couldn't be checked: poe.ninja's pages sit behind a Cloudflare check).
+ */
+async function getPoe2ItemDetail(
+  league: string,
+  category: "currency" | "item",
+  historyName: string,
+  variant: string | undefined
+): Promise<ItemDetail | undefined> {
+  const prices = await getPoe2Prices(league);
+  const price = category === "currency" ? prices.currency.get(historyName) : prices.items.get(itemPriceKey(historyName, variant));
+  if (!price) return undefined;
+  return {
+    category,
+    historyName,
+    variant,
+    filterCategory: price.type,
+    currentChaosValue: price.chaosValue,
+    currentDivineValue: prices.divineRate ? price.chaosValue / prices.divineRate : undefined,
+    sellerCount: category === "item" ? price.sellerCount : undefined,
     spark: price.spark,
     momentum: price.spark ? momentumFromPath(sparkToLogPath(price.spark)) : undefined,
   };

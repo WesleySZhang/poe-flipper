@@ -1,3 +1,4 @@
+import { itemDetailUrlKey } from "./poe-ninja";
 import { CURRENT_LEAGUE, CURRENT_LEAGUE_START_DATE } from "./league-recency";
 import type { PriceUnit } from "./price-unit";
 
@@ -66,4 +67,10 @@ export function parseGame(value: string | null | undefined): Game {
 export function wikiUrl(game: Game, name: string): string {
   const page = encodeURIComponent(name.replace(/ /g, "_"));
   return game === "poe2" ? `https://www.poe2wiki.net/wiki/${page}` : `https://www.poewiki.net/wiki/${page}`;
+}
+
+/** An item's own detail page: /item/... for PoE1, /poe2/item/... for PoE2 (same layout, see
+ *  components/item-detail-panel.tsx). */
+export function itemPagePath(game: Game, category: "currency" | "item", name: string, variant?: string): string {
+  return `${game === "poe2" ? "/poe2" : ""}/item/${category}/${itemDetailUrlKey(name, variant)}`;
 }

@@ -20,9 +20,8 @@ import type { ItemDetail } from "@/lib/item-detail";
 import { isTradeSiteItem, tradeSearchUrl } from "@/lib/trade-site";
 import type { DivinationFlip } from "@/lib/divination-flips";
 import type { LeagueSeries } from "@/lib/price-history";
-import { CURRENT_LEAGUE_START_DATE } from "@/lib/league-recency";
+import { GAMES, wikiUrl, type Game } from "@/lib/games";
 import { currentLeagueDay } from "@/lib/league-day";
-import { poeWikiUrl } from "@/lib/poe-ninja";
 import { liquidityTier } from "@/lib/liquidity";
 import {
   activePrice,
@@ -42,9 +41,12 @@ const PRECOMPUTED_MAX_DURATION_DAYS = 30;
 const LIQUIDITY_VARIANT = { high: "default", medium: "secondary", low: "outline" } as const;
 const LIQUIDITY_LABEL = { high: "High", medium: "Medium", low: "Low" } as const;
 
-async function fetchPrecomputedFile(): Promise<PrecomputedPredictions | null> {
+/** `&game=poe2` for PoE2 requests, nothing for PoE1 (every route defaults to PoE1). */
+const gameParam = (game: Game, sep: "?" | "&") => (game === "poe2" ? `${sep}game=poe2` : "");
+
+async function fetchPrecomputedFile(game: Game): Promise<PrecomputedPredictions | null> {
   try {
-    const res = await fetch("/api/flip-suggestions/precomputed");
+    const res = await fetch(`/api/flip-suggestions/precomputed${gameParam(game, "?")}`);
     if (!res.ok) return null;
     return (await res.json()) as PrecomputedPredictions | null;
   } catch {
@@ -52,8 +54,8 @@ async function fetchPrecomputedFile(): Promise<PrecomputedPredictions | null> {
   }
 }
 
-async function fetchFlipSuggestions(durationDays: number): Promise<FlipSuggestion[]> {
-  const res = await fetch(`/api/flip-suggestions?durationDays=${durationDays}`);
+async function fetchFlipSuggestions(durationDays: number, game: Game): Promise<FlipSuggestion[]> {
+  const res = await fetch(`/api/flip-suggestions?durationDays=${durationDays}${gameParam(game, "&")}`);
   if (!res.ok) return [];
   return res.json();
 }
@@ -61,10 +63,12 @@ async function fetchFlipSuggestions(durationDays: number): Promise<FlipSuggestio
 async function fetchItemDetail(
   category: "currency" | "item",
   historyName: string,
-  variant: string | undefined
+  variant: string | undefined,
+  game: Game
 ): Promise<ItemDetail | undefined> {
   const params = new URLSearchParams({ category, name: historyName });
   if (variant) params.set("variant", variant);
+  if (game !== "poe1") params.set("game", game);
   const res = await fetch(`/api/item-detail?${params}`);
   if (!res.ok) return undefined;
   return res.json();
@@ -81,11 +85,12 @@ async function fetchItemDetail(
 async function fetchItemDetailWithFallback(
   category: "currency" | "item",
   historyName: string,
-  variant: string | undefined
+  variant: string | undefined,
+  game: Game
 ): Promise<ItemDetail | undefined> {
-  const primary = await fetchItemDetail(category, historyName, variant);
+  const primary = await fetchItemDetail(category, historyName, variant, game);
   if (primary) return primary;
-  return fetchItemDetail(category === "currency" ? "item" : "currency", historyName, variant);
+  return fetchItemDetail(category === "currency" ? "item" : "currency", historyName, variant, game);
 }
 
 /** Same whole-list-then-find-by-name approach as fetchItemDetail's siblings elsewhere in this app -
@@ -111,6 +116,9 @@ interface ItemDetailPanelProps {
   category: "currency" | "item";
   historyName: string;
   variant?: string;
+  /** PoE1 by default; app/poe2/item/... passes "poe2" (PoE2 prices in Exalted, its own history and
+   *  predictions, no Currency Exchange or divination card sections, poe2wiki). */
+  game?: Game;
 }
 
 /**
@@ -122,12 +130,13 @@ interface ItemDetailPanelProps {
  * sparkline, GGG's Currency Exchange spread) doesn't depend on the chosen duration at all, so it's
  * fetched once, separately - see lib/item-detail.ts's own module doc.
  */
-export function ItemDetailPanel({ category, historyName, variant }: ItemDetailPanelProps) {
+export function ItemDetailPanel({ category, historyName, variant, game = "poe1" }: ItemDetailPanelProps) {
+  const { baseUnit, leagueStartDate } = GAMES[game];
   const [precomputedData, setPrecomputedData] = useState<PrecomputedPredictions | null | undefined>(undefined);
   const [liveSuggestions, setLiveSuggestions] = useState<FlipSuggestion[]>([]);
   const [durationDays, setDurationDays] = useState(7);
   const [dragValue, setDragValue] = useState<number | undefined>(undefined);
-  const [priceUnit, setPriceUnit] = useState<PriceUnit>("chaos");
+  const [priceUnit, setPriceUnit] = useState<PriceUnit>(baseUnit);
   // Divination Card Flip section: buy the stack off sell orders instead of with a buy order, same
   // toggle as the Divination Card Flips table.
   const [instantBuy, setInstantBuy] = useState(false);
@@ -144,17 +153,18 @@ export function ItemDetailPanel({ category, historyName, variant }: ItemDetailPa
 
   const sliderValue = dragValue ?? Math.min(durationDays, PRECOMPUTED_MAX_DURATION_DAYS);
   const inputValue = dragValue ?? durationDays;
-  const currentDay = currentLeagueDay(CURRENT_LEAGUE_START_DATE);
+  const currentDay = currentLeagueDay(leagueStartDate);
 
   // Once on mount - same "fetch the whole file once, reconstruct every duration locally" pattern
   // as flip-suggestions-panel.tsx.
   useEffect(() => {
-    fetchPrecomputedFile().then(setPrecomputedData);
-  }, []);
+    fetchPrecomputedFile(game).then(setPrecomputedData);
+  }, [game]);
 
   useEffect(() => {
     const params = new URLSearchParams({ category, name: historyName });
     if (variant) params.set("variant", variant);
+    if (game !== "poe1") params.set("game", game);
     fetch(`/api/price-history?${params}`)
       .then((res) => {
         if (!res.ok) throw new Error("price-history request failed");
@@ -171,9 +181,10 @@ export function ItemDetailPanel({ category, historyName, variant }: ItemDetailPa
       .then((points) => setCurveState({ status: "loaded", points }))
       .catch(() => setCurveState({ status: "error" }));
 
-    fetchItemDetailWithFallback(category, historyName, variant).then((d) => setDetail(d ?? null));
-    // Unconditional regardless of `category` - see fetchDivinationFlip's own comment.
-    fetchDivinationFlip(historyName).then((f) => setDivinationFlip(f ?? null));
+    fetchItemDetailWithFallback(category, historyName, variant, game).then((d) => setDetail(d ?? null));
+    // Unconditional regardless of `category` - see fetchDivinationFlip's own comment. PoE2 has no
+    // divination cards.
+    if (game === "poe1") fetchDivinationFlip(historyName).then((f) => setDivinationFlip(f ?? null));
     // Deliberately no `variant`/`category` change support beyond mount - this page is always
     // rendered fresh per item (a new URL, hence a new component instance) by the Link that
     // navigates here (see components/item-history-row.tsx), never re-parented onto a different item.
@@ -192,9 +203,9 @@ export function ItemDetailPanel({ category, historyName, variant }: ItemDetailPa
   useEffect(() => {
     if (committedClientSuggestions !== undefined) return; // already answerable locally
     startTransition(async () => {
-      setLiveSuggestions(await fetchFlipSuggestions(durationDays));
+      setLiveSuggestions(await fetchFlipSuggestions(durationDays, game));
     });
-  }, [durationDays, committedClientSuggestions]);
+  }, [durationDays, committedClientSuggestions, game]);
 
   const displaySuggestions = clientSuggestions ?? liveSuggestions;
   const displayDurationDays = clientSuggestions !== undefined ? inputValue : durationDays;
@@ -282,8 +293,8 @@ export function ItemDetailPanel({ category, historyName, variant }: ItemDetailPa
   return (
     <div className="flex flex-col gap-4">
       <div className="-mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
-        <a href={poeWikiUrl(historyName)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 hover:text-foreground hover:underline">
-          View on poewiki
+        <a href={wikiUrl(game, historyName)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 hover:text-foreground hover:underline">
+          {game === "poe2" ? "View on poe2wiki" : "View on poewiki"}
           <ExternalLink className="size-3.5" />
         </a>
         {detail?.ninjaUrl && (
@@ -292,7 +303,7 @@ export function ItemDetailPanel({ category, historyName, variant }: ItemDetailPa
             <ExternalLink className="size-3.5" />
           </a>
         )}
-        {detail && isTradeSiteItem(detail.category, detail.filterCategory) && (
+        {game === "poe1" && detail && isTradeSiteItem(detail.category, detail.filterCategory) && (
           <a
             href={tradeSearchUrl(detail.historyName, detail.variant)}
             target="_blank"
@@ -344,7 +355,7 @@ export function ItemDetailPanel({ category, historyName, variant }: ItemDetailPa
           <div className="flex flex-col gap-1.5">
             <Tabs value={priceUnit} onValueChange={(value) => setPriceUnit(value as PriceUnit)}>
               <TabsList>
-                <TabsTrigger value="chaos">Chaos</TabsTrigger>
+                <TabsTrigger value={baseUnit}>{baseUnit === "exalted" ? "Exalted" : "Chaos"}</TabsTrigger>
                 <TabsTrigger value="divine">Divine</TabsTrigger>
               </TabsList>
             </Tabs>
@@ -411,6 +422,7 @@ export function ItemDetailPanel({ category, historyName, variant }: ItemDetailPa
                 predictedValue={predictedValue}
                 predictedCurve={predictedCurve}
                 priceUnit={priceUnit}
+                game={game}
               />
             </CardContent>
           </Card>
@@ -581,10 +593,10 @@ export function ItemDetailPanel({ category, historyName, variant }: ItemDetailPa
               {suggestion ? (
                 <>
                   <ConfidenceBadge
-                    score={priceUnit === "chaos" ? suggestion.confidence : suggestion.confidenceDivine}
-                    upFraction={priceUnit === "chaos" ? suggestion.upFraction : suggestion.upFractionDivine}
-                    leagueCount={priceUnit === "chaos" ? suggestion.leagueCount : suggestion.leagueCountDivine}
-                    forecastSpread={priceUnit === "chaos" ? suggestion.forecastSpread : undefined}
+                    score={priceUnit !== "divine" ? suggestion.confidence : suggestion.confidenceDivine}
+                    upFraction={priceUnit !== "divine" ? suggestion.upFraction : suggestion.upFractionDivine}
+                    leagueCount={priceUnit !== "divine" ? suggestion.leagueCount : suggestion.leagueCountDivine}
+                    forecastSpread={priceUnit !== "divine" ? suggestion.forecastSpread : undefined}
                   />
                   {suggestion.estimate && (
                     <p className="text-xs text-muted-foreground">
@@ -610,14 +622,14 @@ export function ItemDetailPanel({ category, historyName, variant }: ItemDetailPa
                     <Stat
                       label="Leagues used"
                       hint="Past leagues with enough data to compare."
-                      value={`${priceUnit === "chaos" ? suggestion.leagueCount : suggestion.leagueCountDivine}`}
+                      value={`${priceUnit !== "divine" ? suggestion.leagueCount : suggestion.leagueCountDivine}`}
                     />
                     <Stat
                       label="Leagues up"
                       hint="Share of those leagues where the price rose."
-                      value={`${Math.round((priceUnit === "chaos" ? suggestion.upFraction : (suggestion.upFractionDivine ?? suggestion.upFraction)) * 100)}%`}
+                      value={`${Math.round((priceUnit !== "divine" ? suggestion.upFraction : (suggestion.upFractionDivine ?? suggestion.upFraction)) * 100)}%`}
                     />
-                    {priceUnit === "chaos" && suggestion.forecastSpread !== undefined && (
+                    {priceUnit !== "divine" && suggestion.forecastSpread !== undefined && (
                       <Stat
                         label="Forecast precision"
                         value={`~${suggestion.forecastSpread.toFixed(1)}x`}

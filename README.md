@@ -31,7 +31,7 @@ See [`TODO.md`](TODO.md) for open ideas and known gaps.
 | **Divination Card Flips** | `/divination-cards` | Cards whose full stack costs less than the reward it turns into. |
 | **Dust Value** | `/dust-value` | Uniques ranked by Thaumaturgic Dust per chaos, for disenchanting in Kingsmarch. |
 | **Sold Listings** | `/sold-listings` | Trade site listings the sold listing tracker followed: what sold, at what price, after how long. |
-| **Item detail** | `/item/<category>/<Item_Name>` | Everything the app knows about one item. |
+| **Item detail** | `/item/<category>/<Item_Name>`, PoE2: `/poe2/item/<category>/<Item_Name>` | Everything the app knows about one item. |
 | **Past league simulator** | `/past-league-simulator` | Replays a finished league (Allflame or Mirage) to compare predictions with what happened, scored by a model trained without that league. |
 | **League tester** | `/current-league-tester` | Applies an item's historical growth to a price you type in. |
 
@@ -44,13 +44,15 @@ live calculation). Each row shows the current price, predicted price, change and
   the target day, and the model's day-by-day forecast as a dotted line.
 - **Click an item's name** to open its detail page. The small icon next to it opens poewiki; a cart
   icon on uniques opens a trade site search.
-- **Filters:** category, price range, search, and confidence tier (Low is hidden by default).
+- **Filters:** category (one group, all on by default; the old tiers are behind
+  `GROUP_CATEGORIES_BY_TIER` in `lib/category-reliability.ts`), price range, search, and confidence
+  tier (Low is hidden by default).
 - **Chaos / Divine** toggle switches every price and ratio to that currency.
 - **PoE 1 / PoE 2** switches the whole table to Path of Exile 2 (remembered per browser): PoE2's own
   past leagues and live poe.ninja prices, priced in **Exalted / Divine**, with the same model (it
-  beat the alternatives on PoE2 too; `ml/README.md` section 13). PoE2 rows have no detail page,
-  trade link or Exchange Price column yet; the icon opens poe2wiki. PoE2's current league is set by
-  hand in `lib/games.ts`.
+  beat the alternatives on PoE2 too; `ml/README.md` section 13). A PoE2 row's name opens its PoE2
+  item page; the icon opens poe2wiki. No trade link or Exchange Price column for PoE2 yet. PoE2's
+  current league is set by hand in `lib/games.ts`.
 
 ### Currency Exchange Flip
 
@@ -147,7 +149,9 @@ followed: instant buyout, from the searches in [`sold-tracker/searches.md`](sold
 
 ### Item detail page
 
-Reached from any item name, or from the header search. It shows:
+Reached from any item name, or from the header search (which lists both games; PoE2 results say
+"PoE 2"). PoE2 items have their own page at `/poe2/item/...` (title ends "(PoE 2)"), in Exalted /
+Divine, without the Currency Exchange, divination card, poe.ninja and trade site parts. It shows:
 
 - a **Days ahead** slider and a large price chart with the detailed forecast line;
 - **Overview**: current price, predicted price, change, category, seller count;
@@ -517,6 +521,7 @@ The app deploys to Vercel as a normal Next.js project; nothing is trained in pro
 | Path | What it is |
 | --- | --- |
 | `app/page.tsx` | Flip Predictions (renders `components/dashboard.tsx`; code/routes still say "flip-suggestions") |
+| `app/poe2/item/[category]/[key]/page.tsx` | A PoE2 item's page (same panel as `app/item/...`, `game="poe2"`) |
 | `app/item/[category]/[key]/` | Item detail page |
 | `app/currency_exchange_flip/`, `app/divination-cards/`, `app/dust-value/`, `app/sold-listings/`, `app/past-league-simulator/` (`/mirage-simulator` redirects there), `app/current-league-tester/` | Other pages |
 | `app/api/*/route.ts` | Read-only JSON endpoints (Route Handlers, not Server Actions) |

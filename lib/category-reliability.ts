@@ -97,11 +97,18 @@ export function isUniqueCategory(category: string): boolean {
   return UNIQUE_CATEGORIES.has(category);
 }
 
-// Only the reliable-categories tier is enabled by default. Meta items and "Etc." both start
-// disabled - Meta items because every category in it shifts with the league's meta in a way the
-// historical growth ratio can't see coming (see UNIQUE_CATEGORIES_ORDERED above), so it's opt-in
-// rather than something a first-time view leads with; "Etc." because it's the least-curated,
-// catch-all group.
+/**
+ * Whether the category filter splits categories into tiers ("Categories", "Meta items", "Etc.")
+ * with only the first enabled by default. Off for now (owner's call, 2026-12-01): every category
+ * sits in one "Categories" group, in tier order, all enabled. Set true to bring the tiers back.
+ */
+export const GROUP_CATEGORIES_BY_TIER = false;
+
+// With tiers, only the reliable-categories tier is enabled by default. Meta items and "Etc." both
+// start disabled - Meta items because every category in it shifts with the league's meta in a way
+// the historical growth ratio can't see coming (see UNIQUE_CATEGORIES_ORDERED above), so it's
+// opt-in rather than something a first-time view leads with; "Etc." because it's the least-curated,
+// catch-all group. Without tiers (GROUP_CATEGORIES_BY_TIER), everything starts enabled.
 export function isDefaultEnabledCategory(category: string): boolean {
-  return isReliableCategory(category);
+  return GROUP_CATEGORIES_BY_TIER ? isReliableCategory(category) : true;
 }

@@ -5,6 +5,7 @@ import { ChevronDown, ChevronRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
+  GROUP_CATEGORIES_BY_TIER,
   isReliableCategory,
   isUniqueCategory,
   RELIABLE_CATEGORIES_ORDERED,
@@ -96,6 +97,20 @@ export function CategoryFilter({
   const reliable = RELIABLE_CATEGORIES_ORDERED.filter((c) => categories.includes(c));
   const uniques = UNIQUE_CATEGORIES_ORDERED.filter((c) => categories.includes(c));
   const unreliable = categories.filter((c) => !isReliableCategory(c) && !isUniqueCategory(c));
+
+  // Tiers off (see GROUP_CATEGORIES_BY_TIER): one group, still in tier order.
+  if (!GROUP_CATEGORIES_BY_TIER) {
+    const all = [...reliable, ...uniques, ...unreliable];
+    return (
+      <div className="flex flex-col gap-1.5">
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-xs text-muted-foreground">Categories</p>
+          <BulkActions categories={all} onSelectAll={onSelectAll} onDeselectAll={onDeselectAll} />
+        </div>
+        <BadgeRow categories={all} selected={selected} onToggle={onToggle} />
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-3">

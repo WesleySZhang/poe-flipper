@@ -1,6 +1,8 @@
 import "server-only";
 import { formatItemDisplayName, parseItemPriceKey } from "./poe-ninja";
 import { getCurrencyPricesPreferSnapshot, getItemPricesPreferSnapshot } from "./price-snapshot";
+import { GAMES, type Game } from "./games";
+import { getPoe2Prices } from "./poe2-ninja";
 
 /**
  * Name search over everything poe.ninja currently prices, for the header's global search box - so
@@ -10,6 +12,9 @@ import { getCurrencyPricesPreferSnapshot, getItemPricesPreferSnapshot } from "./
  * poe.ninja request.
  */
 export interface ItemSearchResult {
+  /** Which game's item page to open (lib/games.ts's itemPagePath) - both games are searched, and a
+   *  name in both shows twice. */
+  game: Game;
   /** Which detail-page route segment to link to - "currency" wins for a name priced in both maps,
    *  the same direction components/item-detail-panel.tsx's own fallback resolves. */
   category: "currency" | "item";
@@ -25,6 +30,23 @@ interface IndexEntry extends ItemSearchResult {
 }
 
 let index: { currency: object; items: object; entries: IndexEntry[] } | undefined;
+let poe2Index: { currency: object; entries: IndexEntry[] } | undefined;
+
+/** PoE2's live prices (cached ~20 min by lib/poe-ninja.ts's fetchJson), rebuilt when they change. */
+async function getPoe2Index(): Promise<IndexEntry[]> {
+  const prices = await getPoe2Prices(GAMES.poe2.currentLeague);
+  if (poe2Index && poe2Index.currency === prices.currency) return poe2Index.entries;
+  const entries: IndexEntry[] = [];
+  for (const [name, price] of prices.currency) {
+    entries.push({ game: "poe2", category: "currency", name, displayName: name, type: price.type, lower: name.toLowerCase() });
+  }
+  for (const [key, price] of prices.items) {
+    const { name } = parseItemPriceKey(key);
+    entries.push({ game: "poe2", category: "item", name, displayName: name, type: price.type, lower: name.toLowerCase() });
+  }
+  poe2Index = { currency: prices.currency, entries };
+  return entries;
+}
 
 async function getIndex(league: string): Promise<IndexEntry[]> {
   const [currency, items] = await Promise.all([
@@ -39,13 +61,13 @@ async function getIndex(league: string): Promise<IndexEntry[]> {
   const seen = new Set<string>();
   for (const [name, price] of currency) {
     seen.add(name);
-    entries.push({ category: "currency", name, displayName: name, type: price.type, lower: name.toLowerCase() });
+    entries.push({ game: "poe1", category: "currency", name, displayName: name, type: price.type, lower: name.toLowerCase() });
   }
   for (const [key, price] of items) {
     const { name, variant } = parseItemPriceKey(key);
     if (!variant && seen.has(name)) continue; // already listed as currency
     const displayName = formatItemDisplayName(name, variant);
-    entries.push({ category: "item", name, variant, displayName, type: price.type, lower: displayName.toLowerCase() });
+    entries.push({ game: "poe1", category: "item", name, variant, displayName, type: price.type, lower: displayName.toLowerCase() });
   }
   index = { currency, items, entries };
   return entries;
@@ -63,12 +85,14 @@ export async function searchItems(league: string, query: string, limit: number):
   const q = query.trim().toLowerCase();
   if (!q) return [];
   const hits: Array<{ entry: IndexEntry; rank: number }> = [];
-  for (const entry of await getIndex(league)) {
+  const [poe1Entries, poe2Entries] = await Promise.all([getIndex(league), getPoe2Index()]);
+  for (const entry of [...poe1Entries, ...poe2Entries]) {
     const r = rank(entry.lower, q);
     if (r >= 0) hits.push({ entry, rank: r });
   }
   hits.sort((a, b) => a.rank - b.rank || a.entry.lower.length - b.entry.lower.length || a.entry.lower.localeCompare(b.entry.lower));
   return hits.slice(0, limit).map(({ entry }) => ({
+    game: entry.game,
     category: entry.category,
     name: entry.name,
     variant: entry.variant,

@@ -1,6 +1,6 @@
 import { jsonResponse } from "@/lib/api-response";
 import { getItemDetail } from "@/lib/item-detail";
-import { CURRENT_LEAGUE } from "@/lib/league-recency";
+import { GAMES, parseGame } from "@/lib/games";
 
 // The per-item detail page's (components/item-detail-panel.tsx) one fetch for everything that
 // doesn't depend on the chosen "Days ahead" duration - see lib/item-detail.ts's own module doc for
@@ -14,6 +14,7 @@ export async function GET(request: Request) {
   const category = searchParams.get("category");
   const name = searchParams.get("name");
   const variant = searchParams.get("variant") || undefined;
+  const game = parseGame(searchParams.get("game"));
 
   if (category !== "currency" && category !== "item") {
     return jsonResponse({ error: "category must be 'currency' or 'item'" }, request, { status: 400 });
@@ -22,7 +23,7 @@ export async function GET(request: Request) {
     return jsonResponse({ error: "name is required" }, request, { status: 400 });
   }
 
-  const detail = await getItemDetail(CURRENT_LEAGUE, category, name, variant);
+  const detail = await getItemDetail(GAMES[game].currentLeague, category, name, variant, game);
   if (!detail) {
     return jsonResponse({ error: "no live price for this item right now" }, request, { status: 404 });
   }

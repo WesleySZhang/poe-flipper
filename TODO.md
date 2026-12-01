@@ -233,8 +233,9 @@ with the same model, which beat the formula and baseline on every PoE2 league re
   first exchange hour; GGG's leagues API needs a login for PoE2) would open the PR.
 - **Current-league chart line.** PoE2's line comes from the history file, so it stops at the last
   download. A daily PoE2 snapshot like PoE1's `history/` CSVs would keep it current.
-- **Detail page, trade links, Exchange Price** for PoE2 rows (the item page and lib/faustus.ts are
-  PoE1-only; PoE2's trade site is `/trade2/`).
+- **Trade links, Exchange Price, poe.ninja link** for PoE2 (PoE2 item pages exist at
+  `/poe2/item/...` since 2026-12-01; lib/faustus.ts is PoE1-only, PoE2's trade site is `/trade2/`,
+  and poe.ninja's PoE2 page slugs couldn't be checked behind its Cloudflare page).
 - **A PoE2-trained model**, once there's enough PoE2 data to beat the PoE1-trained one.
 - **1.0 may break the history.** Backtest the new league's first weeks before trusting it.
 - poe2scout has almost no unique prices from July to October 2026 (Runes of Aldur after day 60,

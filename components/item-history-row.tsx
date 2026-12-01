@@ -8,8 +8,7 @@ import { TableCell, TableRow } from "@/components/ui/table";
 import { TradeSiteLink } from "@/components/trade-site-link";
 import { PriceHistoryChart, type PriceHistoryFetchState } from "@/components/price-history-chart";
 import { activePrice, type PriceUnit } from "@/lib/price-unit";
-import { itemDetailUrlKey } from "@/lib/poe-ninja";
-import { wikiUrl, type Game } from "@/lib/games";
+import { itemPagePath, wikiUrl, type Game } from "@/lib/games";
 import type { LeagueSeries } from "@/lib/price-history";
 import type { PredictionCurvePoint } from "@/lib/flip-suggestions";
 
@@ -146,8 +145,7 @@ interface ItemHistoryRowProps {
   /** An official trade site search for this item (lib/trade-site.ts) - only for items not on the
    *  Currency Exchange; shown as an icon after the poewiki link. */
   tradeUrl?: string;
-  /** PoE1 by default. A PoE2 row fetches PoE2's history, links to poe2wiki, and has no name link
-   *  (the item detail page is PoE1-only). */
+  /** PoE1 by default. A PoE2 row fetches PoE2's history and links to the PoE2 item page and poe2wiki. */
   game?: Game;
 }
 
@@ -201,20 +199,14 @@ export function ItemHistoryRow({
             name click. No flex-1/min-w-0 here - the link sizes to its own text (up to the
             truncation cap), not the full cell width, so clicking the empty space next to a
             short name falls through to the row's own click-to-expand instead of navigating. */}
-        {game === "poe1" ? (
-          <Link
-            href={`/item/${category}/${itemDetailUrlKey(historyName, variant)}`}
-            onClick={(e) => e.stopPropagation()}
-            className="min-w-0 truncate text-primary hover:overflow-x-auto hover:text-clip hover:underline focus:overflow-x-auto focus:text-clip"
-            title={displayName}
-          >
-            {displayName}
-          </Link>
-        ) : (
-          <span className="min-w-0 truncate" title={displayName}>
-            {displayName}
-          </span>
-        )}
+        <Link
+          href={itemPagePath(game, category, historyName, variant)}
+          onClick={(e) => e.stopPropagation()}
+          className="min-w-0 truncate text-primary hover:overflow-x-auto hover:text-clip hover:underline focus:overflow-x-auto focus:text-clip"
+          title={displayName}
+        >
+          {displayName}
+        </Link>
         {/* poewiki.net (not Fandom - see poeWikiUrl's own comment) cross-reference, opened in a
             new tab so it never navigates away from the table; stopPropagation for the same
             reason as the name link above. */}

@@ -6,8 +6,7 @@ import { cn } from "cn";
 import { PriceHistoryChart } from "@/components/price-history-chart";
 import { TradeSiteLink } from "@/components/trade-site-link";
 import { useItemHistoryExpand } from "@/components/item-history-row";
-import { itemDetailUrlKey } from "@/lib/poe-ninja";
-import { wikiUrl, type Game } from "@/lib/games";
+import { itemPagePath, wikiUrl, type Game } from "@/lib/games";
 import type { PriceUnit } from "@/lib/price-unit";
 
 export interface ItemHistoryCardField {
@@ -107,20 +106,14 @@ export function ItemHistoryCard({
               No flex-1 - the link sizes to its own text, not the full row width, so tapping the
               empty space next to a short name falls through to the card's own click-to-expand
               instead of navigating. */}
-          {game === "poe1" ? (
-            <Link
-              href={`/item/${category}/${itemDetailUrlKey(historyName, variant)}`}
-              onClick={(e) => e.stopPropagation()}
-              className="min-w-0 truncate text-sm font-medium text-primary hover:underline"
-              title={displayName}
-            >
-              {displayName}
-            </Link>
-          ) : (
-            <span className="min-w-0 truncate text-sm font-medium" title={displayName}>
-              {displayName}
-            </span>
-          )}
+          <Link
+            href={itemPagePath(game, category, historyName, variant)}
+            onClick={(e) => e.stopPropagation()}
+            className="min-w-0 truncate text-sm font-medium text-primary hover:underline"
+            title={displayName}
+          >
+            {displayName}
+          </Link>
           {/* poewiki.net (not Fandom - see poeWikiUrl's own comment) cross-reference, opened in a
               new tab so it never navigates away from the card list. */}
           <a
