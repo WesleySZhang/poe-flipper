@@ -112,7 +112,9 @@ function buildSuggestion(
 ): FlipSuggestion {
   // The learned predictor replaces the growth ratios (chaos and divine); everything else about the row - league
   // count, confidence, "N of M leagues gained" - still describes the past leagues it was learned from.
-  const trend = { ...baseTrend, avgRatio: prediction.ratio, avgRatioDivine: prediction.ratioDivine };
+  // A Divine Orb is always worth exactly 1 Divine, whatever the model says about its divine ratio.
+  const isDivine = category === "currency" && baseTrend.name === "Divine Orb";
+  const trend = { ...baseTrend, avgRatio: prediction.ratio, avgRatioDivine: isDivine ? 1 : prediction.ratioDivine };
   const displayName = formatItemDisplayName(trend.name, trend.variant);
   const currentDivineValue = divineRate ? currentChaosValue / divineRate : undefined;
   return {
