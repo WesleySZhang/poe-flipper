@@ -178,7 +178,10 @@ owner's play knowledge, `[unsure]` unchecked - never present these as settled.
 - GGG's leagues API ignores `realm=poe2` without auth (returns the PoE1 list). `[verified]`
 - PoE2 challenge leagues so far (first exchange hour): Dawn of the Hunt 2025-04-05, Rise of the
   Abyssal 2025-08-29, Fate of the Vaal 2025-12-12, Runes of Aldur 2026-05-29, Forbidden Rites
-  2026-09-04. Runes of Aldur kept trading after Forbidden Rites started; why is unchecked. `[unsure]`
+  2026-09-04. Forbidden Rites is patch 0.5.5's bonus "mini season"; Runes of Aldur (0.5's league)
+  runs on in the background with its own economy, but its trading fell ~5x within days and its
+  prices crept up, so its days from Forbidden Rites' launch (its day 98) are left out of forecasting
+  (`scripts/ingest-poe2-history.ts`). `[verified]` (PCGamesN; poe2scout volumes, 2026-12-01)
 
 ## In this app
 

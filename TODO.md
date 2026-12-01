@@ -236,6 +236,10 @@ and `poe2/history/` (2026-12-01). Still to do:
   `/poe2/item/...` since 2026-12-01; lib/faustus.ts is PoE1-only, PoE2's trade site is `/trade2/`,
   and poe.ninja's PoE2 page slugs couldn't be checked behind its Cloudflare page).
 - **A PoE2-trained model**, once there's enough PoE2 data to beat the PoE1-trained one.
+- **Two live PoE2 leagues.** Runes of Aldur runs on beside Forbidden Rites; only Forbidden Rites is
+  priced, and Runes of Aldur's history is cut at Forbidden Rites' launch for forecasting
+  (`ml/README.md` section 13). A per-league view (league list in `lib/games.ts`, a selector,
+  per-league files) only if GGG keeps two economies running after 1.0.
 - **1.0 may break the history.** Backtest the new league's first weeks before trusting it.
 - poe2scout has almost no unique prices from July to October 2026 (Runes of Aldur after day 60,
   Forbidden Rites before ~day 49), so 30-day unique forecasts can be missing mid-league.

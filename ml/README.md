@@ -460,3 +460,15 @@ npm run db:ingest-poe2                              # db/history-poe2.duckdb
 POE_DB_PATH=db/history-poe2.duckdb npx tsx --conditions=react-server scripts/backtest-predictor.ts \
   lib/models/predictor.json 0,3,7,14,21,30,50,75 --league "Fate of the Vaal"
 ```
+
+**Two PoE2 leagues at once (2026-12-01).** Runes of Aldur (patch 0.5's league) kept running beside
+Forbidden Rites, a bonus mini-season that launched on its league day 98. Most players moved: Runes of
+Aldur's daily currency trading fell ~5x within days (74M at day 95, 14M at day 100; Fate of the Vaal
+61M at day 100) and its prices crept up (median currency +121% in Divines from day 88 to 118,
+against +35% in Dawn of the Hunt and +29% in Fate of the Vaal). Left in, that stretch was the third
+league behind 163 of 743 PoE2 14-day forecasts and all 194 30-day ones at Forbidden Rites' day 88.
+`scripts/ingest-poe2-history.ts` now cuts a league at the next league's launch when it was still
+trading then (Runes of Aldur: days 0-97) in the growth-ratio tables; the charts read uncut copies
+(`*_chart` tables). PoE2 forecasts at day 88 now reach 14 days (540 items); 15-30 are held
+estimates (lib/horizon-fill.ts). Only Flip Predictions' one PoE2 league is priced; a view of the
+other (option B) was rejected: Runes of Aldur is at day 186, past every PoE2 league's history.

@@ -382,7 +382,9 @@ Path of Exile 2 has no poe.ninja exports. `npx tsx scripts/download-poe2-history
 PoE2 challenge league's daily history from poe2scout into `POE2_DATA_DIR` (layout: `README.md` in
 the data folder), then `npm run db:ingest-poe2` rebuilds `db/history-poe2.duckdb` (~5 MB, Git LFS,
 same tables as PoE1's, prices in Exalted). It keeps the current PoE2 league too, up to the download
-date: that's the start of the PoE2 charts' current-league line (the daily job's `poe2/history/` CSVs carry it on). See `ml/README.md` section 13.
+date: that's the start of the PoE2 charts' current-league line (the daily job's `poe2/history/` CSVs carry it on). A league
+that kept trading after the next one launched (Runes of Aldur beside Forbidden Rites) is cut at that
+launch for forecasting, not on the charts. See `ml/README.md` section 13.
 
 ---
 

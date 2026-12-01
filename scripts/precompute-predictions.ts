@@ -97,10 +97,16 @@ async function main() {
   for (let di = 0; di < durations.length; di++) {
     const durationDays = durations[di];
     const suggestions = await getFlipSuggestions(CURRENT_LEAGUE, currentDay, durationDays, GAME);
-    // An empty result almost certainly means poe.ninja (or the DB) failed silently, not that there
-    // are genuinely zero flippable items - refuse to publish that rather than let it look real.
+    // An empty 1-day result almost certainly means poe.ninja (or the DB) failed silently, not that
+    // there are genuinely zero flippable items - refuse to publish that rather than let it look real.
+    // A LONGER horizon can be legitimately empty: no 3 past leagues reach that far (PoE2 mid-league -
+    // ml/README.md section 13); lib/horizon-fill.ts then holds each item's last real horizon.
     if (suggestions.length === 0) {
-      throw new Error(`getFlipSuggestions returned 0 rows for durationDays=${durationDays} - refusing to publish a suspicious/empty result.`);
+      if (durationDays === CURVE_MIN_DURATION_DAYS) {
+        throw new Error(`getFlipSuggestions returned 0 rows for durationDays=${durationDays} - refusing to publish a suspicious/empty result.`);
+      }
+      console.log(`
+  day ${currentDay} +${durationDays}d: no rows (no 3 past leagues reach day ${currentDay + durationDays})`);
     }
 
     const seenThisDuration = new Set<string>();

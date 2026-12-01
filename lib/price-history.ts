@@ -73,7 +73,7 @@ function groupIntoSeries(rows: Record<string, unknown>[]): LeagueSeries[] {
  * price data" even though the exact same name had a real, populated chart under category "item".
  */
 export async function getCurrencyPriceHistory(name: string, game: Game = "poe1"): Promise<LeagueSeries[]> {
-  if (game === "poe2") return getPoe2PriceHistory("currency_history_dayed", name);
+  if (game === "poe2") return getPoe2PriceHistory("currency_history_chart", name);
   const db = await getDb();
   const reader = await db.runAndReadAll(
     `
@@ -111,7 +111,7 @@ export async function getCurrencyPriceHistory(name: string, game: Game = "poe1")
 
 /** Same as getCurrencyPriceHistory but for items/uniques/gems, keyed by (name, variant). */
 export async function getItemPriceHistory(name: string, variant?: string, game: Game = "poe1"): Promise<LeagueSeries[]> {
-  if (game === "poe2") return getPoe2PriceHistory("item_history_dayed", name);
+  if (game === "poe2") return getPoe2PriceHistory("item_history_chart", name);
   const db = await getDb();
   // Same conditional-clause pattern getNameDayCoverage uses (lib/growth-ratios.ts) - a bound NULL
   // parameter doesn't match "variant IS NULL" in SQL, so the clause has to branch instead.
@@ -133,13 +133,15 @@ export async function getItemPriceHistory(name: string, variant?: string, game: 
 }
 
 /**
- * PoE2: every league's series from db/history-poe2.duckdb, the current league included -
+ * PoE2: every league's whole series from db/history-poe2.duckdb's *_chart tables (the growth-ratio
+ * tables cut a league that kept trading beside its successor - see scripts/ingest-poe2-history.ts),
+ * the current league included -
  * scripts/ingest-poe2-history.ts keeps it in the file (up to the last download) for this chart, and
  * lib/flip-suggestions.ts leaves it out of the growth ratios. The current league's line then carries
  * on with the daily job's own readings after that (lib/poe2-current-league-history.ts).
  */
 async function getPoe2PriceHistory(
-  table: "currency_history_dayed" | "item_history_dayed",
+  table: "currency_history_chart" | "item_history_chart",
   name: string
 ): Promise<LeagueSeries[]> {
   const db = await getDb("poe2");
@@ -147,14 +149,14 @@ async function getPoe2PriceHistory(
     `
     SELECT h.league, h.day_offset, h.value, dr.chaos_per_divine
     FROM ${table} h
-    LEFT JOIN divine_rate_dayed dr ON dr.league = h.league AND dr.day_offset = h.day_offset
+    LEFT JOIN divine_rate_chart dr ON dr.league = h.league AND dr.day_offset = h.day_offset
     WHERE h.name = $name
     ORDER BY h.league, h.day_offset
     `,
     { name }
   );
   const series = groupIntoSeries(reader.getRowObjects());
-  const collected = await getPoe2CurrentLeagueDays(table === "currency_history_dayed" ? "currency" : "item", name);
+  const collected = await getPoe2CurrentLeagueDays(table === "currency_history_chart" ? "currency" : "item", name);
   if (collected.length === 0) return series;
   const league = GAMES.poe2.currentLeague;
   let current = series.find((s) => s.league === league);

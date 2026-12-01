@@ -12,8 +12,15 @@
  * is poe2scout's daily average, smoothed with a centred 3-day median and dropped on days with fewer
  * than MIN_VOLUME trades - the best setup in ml/README.md section 13. League days count from the
  * league's first exchange trade (leagues.json). Unlike PoE1's, the current league is kept in the file
- * (up to the last download): it's PoE2's only current-league chart line until a daily collection
- * exists, and lib/flip-suggestions.ts leaves it out of the growth ratios (excludeLeague).
+ * (up to the last download): it starts PoE2's current-league chart line, and lib/flip-suggestions.ts
+ * leaves it out of the growth ratios (excludeLeague).
+ *
+ * A league that keeps trading after the next one launches (Runes of Aldur ran on beside Forbidden
+ * Rites from 2026-09-04, its league day 98) is cut at that launch in these three tables: most
+ * players moved, its trading fell ~5x within days and its prices crept up (+121% in Divines from day
+ * 88 to 118, against ~+30% in other leagues), which isn't a normal late league to learn growth from.
+ * The charts keep its whole line: the same data uncut is in currency_history_chart,
+ * item_history_chart and divine_rate_chart, which only lib/price-history.ts's PoE2 path reads.
  *
  *   npx tsx scripts/ingest-poe2-history.ts
  */
@@ -45,6 +52,21 @@ const UNIQUE_TYPES: Record<string, string> = {
 interface LeagueInfo {
   name: string;
   launch: string;
+  end: string | null;
+}
+
+/** Each league's last usable day for growth ratios: the day before the next league launched, if
+ *  it was still trading then (end null or later); undefined = keep every day. */
+function cutoffDays(leagues: LeagueInfo[]): Map<string, number> {
+  const sorted = [...leagues].sort((a, b) => a.launch.localeCompare(b.launch));
+  const cutoffs = new Map<string, number>();
+  sorted.forEach((league, i) => {
+    const next = sorted[i + 1];
+    if (!next || (league.end !== null && league.end <= next.launch)) return;
+    const days = Math.round((Date.parse(next.launch.slice(0, 10)) - Date.parse(league.launch.slice(0, 10))) / 86400000);
+    cutoffs.set(league.name, days);
+  });
+  return cutoffs;
 }
 
 const sql = (s: string) => `'${s.replace(/'/g, "''")}'`;
@@ -58,9 +80,12 @@ async function main() {
 
   const instance = await DuckDBInstance.create(":memory:");
   const db = await instance.connect();
-  await db.run(`CREATE TABLE launches (league VARCHAR, launch DATE)`);
+  const cutoffs = cutoffDays(included);
+  await db.run(`CREATE TABLE launches (league VARCHAR, launch DATE, cutoff_day INTEGER)`);
   for (const l of included) {
-    await db.run(`INSERT INTO launches VALUES (${sql(l.name)}, DATE ${sql(l.launch.slice(0, 10))})`);
+    const cutoff = cutoffs.get(l.name);
+    await db.run(`INSERT INTO launches VALUES (${sql(l.name)}, DATE ${sql(l.launch.slice(0, 10))}, ${cutoff ?? "NULL"})`);
+    if (cutoff !== undefined) console.log(`${l.name}: growth ratios use league days 0-${cutoff - 1} (the next league launched on day ${cutoff})`);
   }
   const files = included.map((l) => sql(path.join(DATA_DIR, l.name, `${l.name}.daily.csv`).replace(/\\/g, "/")));
   await db.run(`
@@ -82,7 +107,7 @@ async function main() {
           FROM raw GROUP BY league, kind, name, day_offset)
   `);
   await db.run(`
-    CREATE TABLE currency_history_dayed AS
+    CREATE TABLE currency_history_chart AS
     SELECT league, name, value, day_offset FROM smoothed
     WHERE kind = 'currency' AND name != 'Exalted Orb'
   `);
@@ -90,16 +115,28 @@ async function main() {
     .map(([cat, type]) => `WHEN ${sql(cat)} THEN ${sql(type)}`)
     .join(" ");
   await db.run(`
-    CREATE TABLE item_history_dayed AS
+    CREATE TABLE item_history_chart AS
     SELECT league, name, CAST(NULL AS VARCHAR) AS variant, value,
            CASE category ${typeCase} ELSE 'Unique' END AS type, day_offset
     FROM smoothed WHERE kind = 'unique'
   `);
   await db.run(`
-    CREATE TABLE divine_rate_dayed AS
+    CREATE TABLE divine_rate_chart AS
     SELECT league, day_offset, value AS chaos_per_divine FROM smoothed
     WHERE kind = 'currency' AND name = 'Divine Orb'
   `);
+  // The growth-ratio tables: the chart tables cut at each league's cutoff (see the module doc).
+  for (const [table, chart] of [
+    ["currency_history_dayed", "currency_history_chart"],
+    ["item_history_dayed", "item_history_chart"],
+    ["divine_rate_dayed", "divine_rate_chart"],
+  ]) {
+    await db.run(`
+      CREATE TABLE ${table} AS
+      SELECT c.* FROM ${chart} c JOIN launches l ON l.league = c.league
+      WHERE l.cutoff_day IS NULL OR c.day_offset < l.cutoff_day
+    `);
+  }
 
   for (const table of ["currency_history_dayed", "item_history_dayed", "divine_rate_dayed"]) {
     const rows = await db.runAndReadAll(`SELECT league, COUNT(*) AS rows, COUNT(DISTINCT day_offset) AS days FROM ${table} GROUP BY league ORDER BY league`);
@@ -107,7 +144,9 @@ async function main() {
     console.table(rows.getRowObjects());
   }
   await db.run(`ATTACH ${sql(DB_PATH.replace(/\\/g, "/"))} AS out`);
-  for (const table of ["currency_history_dayed", "item_history_dayed", "divine_rate_dayed"]) {
+  const tables = ["currency_history_dayed", "item_history_dayed", "divine_rate_dayed"];
+  const chartTables = ["currency_history_chart", "item_history_chart", "divine_rate_chart"];
+  for (const table of [...tables, ...chartTables]) {
     await db.run(`CREATE TABLE out.${table} AS SELECT * FROM ${table} ORDER BY league, day_offset`);
   }
   await db.run("DETACH out");
