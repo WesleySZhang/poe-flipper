@@ -378,3 +378,60 @@ $PY fit_final.py         # the 2-feature formula's coefficients
 | `test_currency_leadlag.py` | Cross-currency lead-lag (weak; not used) |
 | `test_sparkline_cnn.py` | CNN over the raw sparkline (no gain; not used) |
 | `trend-line-study.md` | Whole-trend-line forecasting study (not shipped) |
+
+## 13. Path of Exile 2: phase 1 (2026-11-30)
+
+Question: does "the same league day in past leagues" predict PoE2 prices as well as PoE1's? Phase 1
+of the PoE2 plan: data and a go/no-go backtest, no app changes.
+
+**Data.** poe.ninja has no PoE2 exports. `scripts/download-poe2-history.ts` pulls poe2scout's daily
+history (average, open/high/low/close, trade count per item per day) for every PoE2 challenge
+league into `POE2_DATA_DIR`, and dates each league from GGG's own hourly exchange history. Five
+leagues, about 506,000 item-days, uniques and Currency Exchange items:
+
+| League | Days | Currency items | Uniques |
+| --- | --- | --- | --- |
+| Dawn of the Hunt | 0-144 | 227 | 384 |
+| Rise of the Abyssal | 0-101 | 410 | 388 |
+| Fate of the Vaal | 0-164 | 436 | 401 |
+| Runes of Aldur (still running) | 0-186 | 642 | 449, but almost none after day 60 |
+| Forbidden Rites (still running) | 0-88 | 636 | 447, from day 8-49 on |
+
+poe2scout has almost no unique prices from about July to October 2026, hence the two gaps.
+
+**Is poe2scout right?** `ml/poe2_crosscheck.py` prices Currency Exchange items from GGG's hourly
+data (each ratio quote's own two sides, the busiest pair, as `lib/faustus.ts`) and compares:
+Dawn of the Hunt, days 3-120, 867 item-days. poe2scout's daily **Average** is its best field
+(Open/Close/Low/High are 2-4x further off). Median gap 8.5% before day 60; after day 60, 20% for
+items with 500+ trades that day and 32% overall. Late in a league both sources are noisy for thin
+items (GGG's own quotes land on round ratios like 1:1; poe2scout's average jumps 10x day to day).
+A 3-day median per item helps (below).
+
+**Backtest.** `ml/poe2_backtest.py`: the baseline only (mean log growth from the same day in the
+other leagues, needing 2+ leagues within ±3 days), leave one league out, days 0-100, horizons
+1-30, items worth ≥ 0.01 div at the start. PoE1 is scored by the same code on its uniques and
+currency, so these numbers are comparable with each other, not with sections 9-10.
+
+| Game | Pool | Spearman | Early (0-25) | Late (30+) | Top-10% hit (div) | Items/scenario |
+| --- | --- | --- | --- | --- | --- | --- |
+| PoE1 | 5 other leagues | 0.162 | 0.294 | 0.057 | 51.3% | 1,087 |
+| PoE1 | 3 other leagues | 0.165 | 0.297 | 0.056 | 52.1% | 1,008 |
+| PoE2 | 4 other leagues | 0.152 | 0.301 | 0.050 | 55.6% | 359 |
+| PoE2 | 4 others, 3-day median | **0.171** | **0.325** | 0.062 | 57.5% | 355 |
+
+(Divine Orb units; Exalted gives the same Spearman, but a higher hit rate because Exalted lost value
+through every league.) Every PoE2 league lands at 0.16-0.19 with smoothing, PoE1's at 0.12-0.21.
+
+**Verdict: go.** The PoE2 baseline ranks items as well as PoE1's, early and late. Pool size barely
+matters (PoE1 with 3 leagues = with 5), so 4 PoE2 leagues are enough. Both games' baselines size
+moves badly (slope ~0.15, error above "no change"), which is what the formula and XGBoost fix for
+PoE1, so phase 2 should train a PoE2 model rather than ship the baseline. Train on the 3-day median.
+
+Not checked: whether the 1.0 release (reported for 2026-12-11) changes the economy enough to break
+the early-access history.
+
+```bash
+npx tsx scripts/download-poe2-history.ts            # ~1 h first time; cached raw files after
+python ml/poe2_crosscheck.py "Dawn of the Hunt" 3 30 60 90 120
+python ml/poe2_backtest.py                          # ~15 min -> ml/cache/poe2/backtest.csv
+```

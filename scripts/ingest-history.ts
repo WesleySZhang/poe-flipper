@@ -9,7 +9,7 @@ config({ path: ".env.local" });
 
 const DATA_DIR = process.env.POE_DATA_DIR
   ? path.resolve(process.env.POE_DATA_DIR)
-  : path.resolve(process.cwd(), "..", "poe-pricing", "data");
+  : path.resolve(process.cwd(), "..", "poe-pricing", "data", "poe1");
 
 // Override lets a discovery run build a separate experimental DB (e.g. with extra candidate
 // training leagues included) without touching the real file the app/backtest read by default -

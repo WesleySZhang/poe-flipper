@@ -23,6 +23,7 @@ ordered by importance.
 | 14 | [Sold tracker: Terms of Use](#14-sold-tracker-terms-of-use) | Risk |
 | 15 | [Trade site links don't always match the item](#15-trade-site-links-dont-always-match-the-item) | Open |
 | 16 | [Should DuckDB stay in the deployed app?](#16-should-duckdb-stay-in-the-deployed-app) | Discovery |
+| 17 | [Path of Exile 2 predictions](#17-path-of-exile-2-predictions) | Phase 1 done |
 | – | [Sold tracker: background](#sold-tracker-background) | – |
 | – | [Done](#done) | – |
 
@@ -215,6 +216,28 @@ gains little over files built at ingest and shipped with the app, and adds a run
 2. Make the testing tools local-only, or keep DuckDB for those routes only (per discovery step 3).
 3. Remove the `next.config.ts` workarounds and LFS if nothing in production needs DuckDB; update
    README (deploy notes, LFS) and the `new-league` and `precompute-check` skills.
+
+---
+
+## 17. Path of Exile 2 predictions
+
+The same Flip Predictions for PoE2. Phase 1 is done (`ml/README.md` section 13): five leagues of
+daily history from poe2scout in `../poe-pricing/data/poe2`, checked against GGG's exchange, and the
+baseline backtest ranks PoE2 items as well as PoE1's (Spearman 0.171 vs 0.165). Go.
+
+- **Phase 2, pipeline:** a `game` setting through the league code (`lib/league-recency.ts`, league
+  day, the swap check on poe.ninja's PoE2 league list) and the poe.ninja client (PoE2 type names are
+  plural: `UniqueWeapons`). Precompute writes `poe2/` files to `precompute-data`. A PoE2 history DB
+  and its own model (`lib/models/predictor-poe2.json`) through export, train and parity check;
+  train on a 3-day median of poe2scout's daily average. Base currency is Exalted, not Chaos.
+- **Phase 3, UI:** a PoE1/PoE2 switch in the header; PoE2 Flip Predictions and item pages on the
+  shared row/card components, with Exalted/Divine tabs. No divination cards or dust value.
+- **Phase 4, upkeep:** PoE2 steps in `docs/new-league.md` and the skills; a workflow to download a
+  finished PoE2 league from poe2scout.
+- **Open questions:** PoE2 1.0 (reported for 2026-12-11) may change the economy enough that the
+  early-access leagues predict it poorly; backtest its first weeks before trusting it. poe2scout has
+  almost no unique prices from July to October 2026 (Runes of Aldur after day 60, Forbidden Rites
+  before ~day 49).
 
 ---
 

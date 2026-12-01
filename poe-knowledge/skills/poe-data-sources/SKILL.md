@@ -1,6 +1,6 @@
 ---
 name: poe-data-sources
-description: Use when deciding where PoE data comes from or why a number is missing/wrong - poe.ninja endpoints, GGG's Currency Exchange API, the trade site's search/fetch API (listing fields, gone flag, rate limits, paging), RePoE, poewiki, the history CSVs - and each source's quirks.
+description: Use when deciding where PoE data comes from or why a number is missing/wrong - poe.ninja endpoints, GGG's Currency Exchange API, the trade site's search/fetch API (listing fields, gone flag, rate limits, paging), RePoE, poewiki, the history CSVs, and Path of Exile 2's sources (poe.ninja PoE2 endpoints, poe2scout history, GGG's PoE2 exchange) - and each source's quirks.
 ---
 
 # PoE data sources
@@ -148,6 +148,38 @@ owner's play knowledge, `[unsure]` unchecked - never present these as settled.
   Allflame, Standard, Hardcore); the swap check reads `[0]`. Whether it switches the moment a league
   launches is unchecked. `[unsure]`
 
+## Path of Exile 2 (checked 2026-11-30)
+
+- **poe.ninja** documents its economy endpoints at https://poe.ninja/docs/api (the only supported
+  surface; builds/profiles are off limits; send a descriptive User-Agent, respect the ~5 min HTTP
+  cache). PoE2: `/poe2/api/economy/leagues`, `/poe2/api/economy/exchange/current/overview?league=&type=`
+  (`Currency`, `Fragments`, `Abyss`, `UncutGems`, `LineageSupportGems`, `Essences`, `SoulCores`,
+  `Idols`, `Runes`, `Ritual`, `Expedition`, `Delirium`, `Breach`, `Verisium`) and
+  `/poe2/api/economy/stash/current/item/overview?league=&type=` (`UniqueWeapons`, `UniqueArmours`,
+  `UniqueAccessories`, `UniqueFlasks`, `UniqueCharms`, `UniqueJewels`, `UniqueSanctumRelics` -
+  plural, unlike PoE1's `UniqueWeapon`). Exchange lines are in Divines (`core.primary`) with a
+  7-day sparkline; PoE2 data refreshes about hourly. **No PoE2 history exports**
+  (`/poe2/api/data/dumps` is a 404) and no `dense/overviews`. `[verified]`
+- **poe2scout** (`https://api.poe2scout.com/poe2/...`, OpenAPI at `/openapi/v1.json`) has full
+  daily history for past PoE2 leagues: `/Leagues`, `/Leagues/{league}/Items/Categories`,
+  `/Uniques/ByCategory` and `/Currencies/ByCategory` (`perPage` <= 250, `dataPoints` must be 7 or
+  8), `/Items/{itemId}/DailyStatsHistory?dayCount=1000` (open/high/low/close/average/volume per day,
+  in `BaseCurrencyApiId`, Exalted so far). A community service with no stated limits; one request
+  at a time was fine for ~4,500 requests. Its **Average** is the field that matches GGG's exchange
+  (median gap 8.5% before day 60, 20-30% after); thin items are noisy late in a league. It has
+  almost no unique prices from ~July to October 2026. `[verified]` (`scripts/download-poe2-history.ts`,
+  `ml/poe2_crosscheck.py`)
+- **GGG's exchange history covers PoE2** at `https://web.poecdn.com/api/currency-exchange/poe2/<hour>`,
+  no login, back to PoE2's launch (Dec 2024), ~2.3 MB per hour. Same fields as PoE1; Exalted Orb is
+  `CurrencyAddModToRare`, Divine `CurrencyModValues`, Chaos `CurrencyRerollRare`. Price an item from
+  each ratio quote's own two sides (as PoE1); `volume_traded` ratios alone came out 20x off late in a
+  league. A league's first exchange hour is a few hours after launch (Dawn of the Hunt: launch
+  2025-04-04 ~20:00 UTC, first trades 00:00 the next day). `[verified]`
+- GGG's leagues API ignores `realm=poe2` without auth (returns the PoE1 list). `[verified]`
+- PoE2 challenge leagues so far (first exchange hour): Dawn of the Hunt 2025-04-05, Rise of the
+  Abyssal 2025-08-29, Fate of the Vaal 2025-12-12, Runes of Aldur 2026-05-29, Forbidden Rites
+  2026-09-04. Runes of Aldur kept trading after Forbidden Rites started; why is unchecked. `[unsure]`
+
 ## In this app
 
 - Live prices: `lib/poe-ninja.ts`; daily snapshot: `lib/price-snapshot.ts` (`prices.json`).
@@ -156,7 +188,9 @@ owner's play knowledge, `[unsure]` unchecked - never present these as settled.
 - Official trade site: search links, `lib/trade-site.ts` - the running app makes no trade API calls.
   The sold listing tracker (`scripts/track-sold-listings.ts`, a separate job) does, through the
   queuing rate limiter in `lib/trade-api.ts`; see the `sold-tracker` project skill.
-- Past-league history: `db/history.duckdb`, built by `scripts/ingest-history.ts`.
+- Past-league history: `db/history.duckdb`, built by `scripts/ingest-history.ts` from
+  `POE_DATA_DIR` (`../poe-pricing/data/poe1`). PoE2 history: `POE2_DATA_DIR`
+  (`../poe-pricing/data/poe2`), not used by the app yet (`ml/README.md` section 13).
 - Current-league history: CSVs on the `precompute-data` branch, read by `lib/current-league-history.ts`.
 
 ## Sources

@@ -346,7 +346,8 @@ rebuilds from scratch):
    | Variable | Required | Meaning |
    | --- | --- | --- |
    | `SITE_PASSWORD` | yes | Shared password for the whole app (`proxy.ts`, `lib/site-auth.ts`). Not per-user auth. |
-   | `POE_DATA_DIR` | for ingest | Folder with past leagues' CSV exports (see below). Default `../poe-pricing/data`. |
+   | `POE_DATA_DIR` | for ingest | Folder with past leagues' CSV exports (see below). Default `../poe-pricing/data/poe1`. |
+   | `POE2_DATA_DIR` | no | Path of Exile 2 history (see below). Default `../poe-pricing/data/poe2`. |
    | `PREDICTOR` | no | `xgb` (default), `formula` or `baseline`. |
    | `PREDICTIONS_REPO` | no | Repo whose `precompute-data` branch to read. Defaults to this repo. |
 
@@ -363,6 +364,10 @@ Past leagues' prices aren't in the repo; download them once per machine.
    `precompute-data` branch's `history/` instead, which is less complete.
 2. Run `npm run db:ingest`. It rebuilds `db/history.duckdb` from scratch each time.
    (`POE_INCLUDED_LEAGUES` overrides the league list for an experiment.)
+
+Path of Exile 2 has no poe.ninja exports. `npx tsx scripts/download-poe2-history.ts` fetches every
+PoE2 challenge league's daily history from poe2scout into `POE2_DATA_DIR` (layout: `README.md` in
+the data folder). The app doesn't use it yet; see `ml/README.md` section 13.
 
 ---
 

@@ -28,7 +28,7 @@ config({ path: ".env.local" });
 
 const DATA_DIR = process.env.POE_DATA_DIR
   ? path.resolve(process.env.POE_DATA_DIR)
-  : path.resolve(process.cwd(), "..", "poe-pricing", "data");
+  : path.resolve(process.cwd(), "..", "poe-pricing", "data", "poe1");
 const REPO = process.env.PREDICTIONS_REPO ?? "WesleySZhang/poe-flipper";
 const HEADERS = { "User-Agent": "poe-flipper retrain (github.com/WesleySZhang/poe-flipper)" };
 
