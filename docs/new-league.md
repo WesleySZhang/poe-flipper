@@ -105,6 +105,21 @@ lookups by exact category can miss them (see the `poe-item-categories` skill).
 - Optional: the `precompute-data` branch keeps ended leagues' daily files (about 50 MB a month). Once a league
   is in the training set they're only a fallback and can be deleted.
 
+## Path of Exile 2
+
+Flip Predictions' **PoE 2** switch has its own league, set by hand in `lib/games.ts` (no swap PR
+yet). When a PoE2 league starts (PoE2 1.0 is reported for 2026-12-11):
+
+1. Set `GAMES.poe2.currentLeague` and `leagueStartDate`. The date is the league's first hour of
+   Currency Exchange trades, which `npx tsx scripts/download-poe2-history.ts` finds and writes to
+   `leagues.json` in the PoE2 data folder.
+2. That same download brings in the league that ended (from poe2scout). Then `npm run db:ingest-poe2`
+   rebuilds `db/history-poe2.duckdb`.
+3. Commit both, merge, run **Deploy to production**. The daily job writes `poe2/predictions.json` for
+   the new league from the next run.
+
+Until then the PoE2 switch keeps pricing the old league (its poe.ninja prices stop updating).
+
 ## If something goes wrong
 
 | Symptom | Likely cause | Fix |

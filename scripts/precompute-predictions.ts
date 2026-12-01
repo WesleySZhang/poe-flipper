@@ -35,10 +35,16 @@ import path from "node:path";
 import { getFlipSuggestions, CURVE_MIN_DURATION_DAYS, CURVE_MAX_DURATION_DAYS, type FlipSuggestion } from "../lib/flip-suggestions";
 import { currentLeagueDay } from "../lib/league-day";
 import { fillHorizonGaps } from "../lib/horizon-fill";
-import { CURRENT_LEAGUE, CURRENT_LEAGUE_START_DATE } from "../lib/league-recency";
+import { GAMES, parseGame } from "../lib/games";
 import { installRawResponseCache } from "./raw-response-cache";
 
-const OUTPUT_PATH = path.join(__dirname, "..", "predictions.json");
+// `--game poe2` computes Path of Exile 2's file instead (poe2/predictions.json on the
+// precompute-data branch; see lib/games.ts). PoE1 by default.
+const gameArg = process.argv.indexOf("--game");
+const GAME = parseGame(gameArg !== -1 ? process.argv[gameArg + 1] : undefined);
+const { currentLeague: CURRENT_LEAGUE, leagueStartDate: CURRENT_LEAGUE_START_DATE } = GAMES[GAME];
+const OUTPUT_PATH =
+  GAME === "poe2" ? path.join(__dirname, "..", "poe2", "predictions.json") : path.join(__dirname, "..", "predictions.json");
 
 // A forecast is never meaningfully precise to more than a handful of significant figures - rounding
 // before serializing shrinks the file without losing anything a person or the ranking logic cares
@@ -90,7 +96,7 @@ async function main() {
 
   for (let di = 0; di < durations.length; di++) {
     const durationDays = durations[di];
-    const suggestions = await getFlipSuggestions(CURRENT_LEAGUE, currentDay, durationDays);
+    const suggestions = await getFlipSuggestions(CURRENT_LEAGUE, currentDay, durationDays, GAME);
     // An empty result almost certainly means poe.ninja (or the DB) failed silently, not that there
     // are genuinely zero flippable items - refuse to publish that rather than let it look real.
     if (suggestions.length === 0) {
@@ -173,6 +179,7 @@ async function main() {
     durations,
     items,
   };
+  fs.mkdirSync(path.dirname(OUTPUT_PATH), { recursive: true });
   fs.writeFileSync(OUTPUT_PATH, JSON.stringify(payload));
   console.log(`\nWrote ${OUTPUT_PATH} (${(fs.statSync(OUTPUT_PATH).size / 1024 / 1024).toFixed(1)} MB, ${byKey.size} items x ${durations.length} horizons)`);
 }

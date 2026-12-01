@@ -1,4 +1,14 @@
-export type PriceUnit = "chaos" | "divine";
+/**
+ * "chaos" and "exalted" are each game's base currency (PoE1 prices in Chaos Orbs, PoE2 in Exalted
+ * Orbs) and read the same `chaos*` fields - those fields hold the base currency, whichever game it
+ * is. "divine" reads the `divine*` fields in both games.
+ */
+export type PriceUnit = "chaos" | "exalted" | "divine";
+
+/** The base-currency unit for a game: what its "chaos" fields hold. */
+export function baseUnit(game: "poe1" | "poe2"): PriceUnit {
+  return game === "poe2" ? "exalted" : "chaos";
+}
 
 /**
  * Bulk-flippable currency (Orb of Alteration, Armourer's Scrap, ...) can trade well under 0.01c -
@@ -25,13 +35,13 @@ function decimalsFor(value: number, wholeDecimals: number): number {
  * they get more decimal places to stay legible for cheaper items.
  */
 export function formatPriceValue(chaosValue: number, divineValue: number | undefined, unit: PriceUnit): string {
-  if (unit === "chaos") return `${chaosValue.toFixed(decimalsFor(chaosValue, 1))}c`;
+  if (unit !== "divine") return `${chaosValue.toFixed(decimalsFor(chaosValue, 1))}${unit === "exalted" ? "ex" : "c"}`;
   if (divineValue === undefined) return "—";
   return `${divineValue.toFixed(decimalsFor(divineValue, 2))}d`;
 }
 
 export function priceUnitLabel(unit: PriceUnit): string {
-  return unit === "chaos" ? "c" : "div";
+  return unit === "divine" ? "div" : unit === "exalted" ? "ex" : "c";
 }
 
 /**
@@ -39,12 +49,12 @@ export function priceUnitLabel(unit: PriceUnit): string {
  * debasement divided out) and is undefined when too few leagues had a Divine Orb rate to average.
  */
 export function activeRatio(chaosRatio: number, divineRatio: number | undefined, unit: PriceUnit): number | undefined {
-  return unit === "chaos" ? chaosRatio : divineRatio;
+  return unit === "divine" ? divineRatio : chaosRatio;
 }
 
 /** The price for the selected unit - same undefined-for-divine caveat as activeRatio. Used for sorting a price column by whichever unit is currently displayed. */
 export function activePrice(chaosValue: number, divineValue: number | undefined, unit: PriceUnit): number | undefined {
-  return unit === "chaos" ? chaosValue : divineValue;
+  return unit === "divine" ? divineValue : chaosValue;
 }
 
 export function formatRatio(chaosRatio: number, divineRatio: number | undefined, unit: PriceUnit): string {

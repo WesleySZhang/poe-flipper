@@ -70,7 +70,7 @@ export function activeConfidence(
   divineScore: number | undefined,
   unit: PriceUnit
 ): number | undefined {
-  return unit === "chaos" ? chaosScore : divineScore;
+  return unit === "divine" ? divineScore : chaosScore;
 }
 
 /** Mirrors formatPriceValue/formatRatio: display string, em-dash when there's nothing to show. */

@@ -26,7 +26,7 @@ See [`TODO.md`](TODO.md) for open ideas and known gaps.
 
 | Page | Path | What it's for |
 | --- | --- | --- |
-| **Flip Predictions** | `/` | Items ranked by predicted growth over a chosen number of days (default 7). |
+| **Flip Predictions** | `/` | Items ranked by predicted growth over a chosen number of days (default 7), for Path of Exile 1 or 2. |
 | **Currency Exchange Flip** | `/currency_exchange_flip` | Live buy/sell spreads on GGG's Currency Exchange, for flipping today. |
 | **Divination Card Flips** | `/divination-cards` | Cards whose full stack costs less than the reward it turns into. |
 | **Dust Value** | `/dust-value` | Uniques ranked by Thaumaturgic Dust per chaos, for disenchanting in Kingsmarch. |
@@ -46,6 +46,11 @@ live calculation). Each row shows the current price, predicted price, change and
   icon on uniques opens a trade site search.
 - **Filters:** category, price range, search, and confidence tier (Low is hidden by default).
 - **Chaos / Divine** toggle switches every price and ratio to that currency.
+- **PoE 1 / PoE 2** switches the whole table to Path of Exile 2 (remembered per browser): PoE2's own
+  past leagues and live poe.ninja prices, priced in **Exalted / Divine**, with the same model (it
+  beat the alternatives on PoE2 too; `ml/README.md` section 13). PoE2 rows have no detail page,
+  trade link or Exchange Price column yet; the icon opens poe2wiki. PoE2's current league is set by
+  hand in `lib/games.ts`.
 
 ### Currency Exchange Flip
 
@@ -216,6 +221,7 @@ never triggers a Vercel deploy. Each run replaces the branch with fresh files:
 | --- | --- | --- |
 | `prices.json` (~1.7 MB) | `scripts/precompute-price-snapshot.ts` | poe.ninja's whole price map (price, type, sparkline, seller count, poe.ninja id) plus which categories had listings. The detail page, search and Past league simulator read this instead of calling poe.ninja. |
 | `predictions.json` (~20 MB, ~5 MB gzipped) | `scripts/precompute-predictions.ts` | Every item's prediction for every "Days ahead" from 1 to 30. |
+| `poe2/predictions.json` (~1.5 MB) | `scripts/precompute-predictions.ts --game poe2` | The same for Path of Exile 2. Its step may fail without blocking PoE1; the branch then keeps the previous PoE2 file. |
 | `history/<League>/*.csv` | `scripts/precompute-price-history.ts` | The current league's daily prices, one CSV pair per month. Earlier months and ended leagues' folders are kept (the job copies them forward). A missed day within the last 6 is rebuilt from poe.ninja's sparkline (see below). |
 
 How the app uses them:
@@ -367,7 +373,9 @@ Past leagues' prices aren't in the repo; download them once per machine.
 
 Path of Exile 2 has no poe.ninja exports. `npx tsx scripts/download-poe2-history.ts` fetches every
 PoE2 challenge league's daily history from poe2scout into `POE2_DATA_DIR` (layout: `README.md` in
-the data folder). The app doesn't use it yet; see `ml/README.md` section 13.
+the data folder), then `npm run db:ingest-poe2` rebuilds `db/history-poe2.duckdb` (~5 MB, Git LFS,
+same tables as PoE1's, prices in Exalted). It keeps the current PoE2 league too, up to the download
+date: that's the PoE2 charts' current-league line. See `ml/README.md` section 13.
 
 ---
 
@@ -452,7 +460,7 @@ The app deploys to Vercel as a normal Next.js project; nothing is trained in pro
   (`git.deploymentEnabled: false`) turns off every push-triggered deploy, preview included, on
   every branch - feature, bot PR (`auto/*`) and data branches alike. That workflow is the only way
   anything deploys.
-- **Git LFS:** `db/history.duckdb` (~72 MB) is stored with Git LFS, so enable LFS in the Vercel
+- **Git LFS:** `db/history.duckdb` (~72 MB) and `db/history-poe2.duckdb` (~5 MB) are stored with Git LFS, so enable LFS in the Vercel
   project. If every query fails, the build got an LFS pointer instead of the file.
 - **Environment:** set `SITE_PASSWORD`. Set `PREDICTOR=baseline` to switch off the learned model
   without a code change.
@@ -541,6 +549,7 @@ The app deploys to Vercel as a normal Next.js project; nothing is trained in pro
 | `lib/predicted-suggestion.ts` | Rebuilds rows from that file (server and browser), and shifts a day-old file to today |
 | `lib/horizon-fill.ts` | Fills missing days in the precomputed file |
 | `lib/league-recency.ts`, `lib/league-day.ts` | Current league, release dates, league-day math |
+| `lib/games.ts` | PoE1 / PoE2: each game's current league, start date, database, base currency |
 | `lib/training-leagues.ts` | The finished leagues the model trains on |
 
 ### Prices and history
@@ -548,6 +557,7 @@ The app deploys to Vercel as a normal Next.js project; nothing is trained in pro
 | File | What it is |
 | --- | --- |
 | `lib/poe-ninja.ts` | poe.ninja client, item keys, display names, poewiki links |
+| `lib/poe2-ninja.ts` | poe.ninja's PoE2 prices, converted to Exalted |
 | `lib/price-snapshot.ts` | Reads/builds `prices.json` |
 | `lib/faustus.ts`, `lib/faustus-gold.ts` | Currency Exchange client (Chaos and Divine markets per item) and gold costs |
 | `lib/exchange-route.ts` | Picking a flip's buy/sell markets, and which currency to show profit in |
@@ -576,6 +586,7 @@ The app deploys to Vercel as a normal Next.js project; nothing is trained in pro
 | `scripts/publish-sold-tracker.sh` | Publishes the tracker's files to the `sold-tracker-data` branch (during and after a run) |
 | `scripts/check-sold-searches.ts` | PR check: every search within the tracker's limits |
 | `scripts/ingest-history.ts` | Builds `db/history.duckdb` from CSV exports |
+| `scripts/download-poe2-history.ts`, `scripts/ingest-poe2-history.ts` | PoE2 history from poe2scout, and `db/history-poe2.duckdb` from it |
 | `scripts/check-current-league.ts`, `sync-current-league.ts` | League-swap check and fix |
 | `scripts/check-new-items.ts` | Daily check for new items and poe.ninja categories (see [New items and categories](#new-items-and-categories)) |
 | `scripts/generate-*.ts`, `scripts/generated-data.ts` | Regenerate the exchange map, its doc, card data and dust values; shared fetch/parse/write helpers |

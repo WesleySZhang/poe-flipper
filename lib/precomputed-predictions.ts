@@ -1,5 +1,6 @@
 import "server-only";
 import { PRECOMPUTE_DATA_BRANCH } from "./data-branches";
+import type { Game } from "./games";
 import type { FlipSuggestion, PredictionCurvePoint } from "./flip-suggestions";
 import {
   alignPrecomputedToDay,
@@ -36,7 +37,8 @@ import {
 // fork simply always falls back to computing live, which is correct (there's nothing wrong with that
 // path - see the module doc above).
 const DEFAULT_REPO = "WesleySZhang/poe-flipper";
-const DATA_FILE_PATH = "predictions.json";
+/** Each game's file on the branch: PoE2's lives under poe2/ (see scripts/precompute-predictions.ts). */
+const DATA_FILE_PATH: Record<Game, string> = { poe1: "predictions.json", poe2: "poe2/predictions.json" };
 const USER_AGENT = "poe-flipper/0.1.0 (personal, non-commercial; unaffiliated with GGG)";
 // The file itself only changes once a day, but kept short (not e.g. lib/poe-ninja.ts's 20-minute
 // window) so that once the daily job (.github/workflows/precompute-predictions.yml) publishes a new
@@ -52,19 +54,20 @@ interface CacheEntry {
   data: PrecomputedPredictions | null;
   expiresAt: number;
 }
-let cache: CacheEntry | undefined;
+const caches: Partial<Record<Game, CacheEntry>> = {};
 
-function rawUrl(): string {
+function rawUrl(game: Game): string {
   const repo = process.env.PREDICTIONS_REPO ?? DEFAULT_REPO;
-  return `https://raw.githubusercontent.com/${repo}/${PRECOMPUTE_DATA_BRANCH}/${DATA_FILE_PATH}`;
+  return `https://raw.githubusercontent.com/${repo}/${PRECOMPUTE_DATA_BRANCH}/${DATA_FILE_PATH[game]}`;
 }
 
-async function fetchPrecomputed(): Promise<PrecomputedPredictions | null> {
+async function fetchPrecomputed(game: Game): Promise<PrecomputedPredictions | null> {
+  const cache = caches[game];
   if (cache && cache.expiresAt > Date.now()) return cache.data;
 
   let data: PrecomputedPredictions | null = null;
   try {
-    const res = await fetch(rawUrl(), { headers: { "User-Agent": USER_AGENT } });
+    const res = await fetch(rawUrl(game), { headers: { "User-Agent": USER_AGENT } });
     if (res.ok) {
       const parsed: unknown = await res.json();
       if (isPrecomputedPredictions(parsed)) data = parsed;
@@ -73,12 +76,14 @@ async function fetchPrecomputed(): Promise<PrecomputedPredictions | null> {
     // Network error / malformed JSON - data stays null, caller falls back to a live computation.
   }
 
-  cache = { data, expiresAt: Date.now() + CACHE_TTL_MS };
+  caches[game] = { data, expiresAt: Date.now() + CACHE_TTL_MS };
   return data;
 }
 
 // The aligned copy of the last file, so a day-old file is re-sliced once per (file, day), not per request.
-let aligned: { source: PrecomputedPredictions; currentDay: number; data: PrecomputedPredictions | undefined } | undefined;
+const alignedByGame: Partial<
+  Record<Game, { source: PrecomputedPredictions; currentDay: number; data: PrecomputedPredictions | undefined }>
+> = {};
 
 /** Fetches the cached file and returns it in TODAY's (league, currentDay) terms. A file from an
  *  earlier day is still used, shifted to today (see alignPrecomputedToDay), up to
@@ -86,11 +91,16 @@ let aligned: { source: PrecomputedPredictions; currentDay: number; data: Precomp
  *  exact day match left every page on the degraded path for those hours each day - no detailed
  *  predicted curve (just today -> target), and a table/chart that only updated on slider release.
  *  Shared by every exported function below so this check can't drift between them. */
-async function fetchValidPrecomputed(league: string, currentDay: number): Promise<PrecomputedPredictions | undefined> {
-  const data = await fetchPrecomputed();
+async function fetchValidPrecomputed(
+  league: string,
+  currentDay: number,
+  game: Game
+): Promise<PrecomputedPredictions | undefined> {
+  const data = await fetchPrecomputed(game);
   if (!data || data.league !== league) return undefined;
+  let aligned = alignedByGame[game];
   if (aligned?.source !== data || aligned.currentDay !== currentDay) {
-    aligned = { source: data, currentDay, data: alignPrecomputedToDay(data, currentDay) };
+    aligned = alignedByGame[game] = { source: data, currentDay, data: alignPrecomputedToDay(data, currentDay) };
   }
   return aligned.data;
 }
@@ -104,9 +114,10 @@ async function fetchValidPrecomputed(league: string, currentDay: number): Promis
 export async function getPrecomputedFlipSuggestions(
   league: string,
   currentDay: number,
-  durationDays: number
+  durationDays: number,
+  game: Game = "poe1"
 ): Promise<FlipSuggestion[] | undefined> {
-  const data = await fetchValidPrecomputed(league, currentDay);
+  const data = await fetchValidPrecomputed(league, currentDay, game);
   // item.name is already display-formatted (buildSuggestion() ran formatItemDisplayName() before
   // scripts/precompute-predictions.ts ever saw the row), so no re-formatting is needed here.
   return reconstructAllFlipSuggestions(data, durationDays);
@@ -124,9 +135,10 @@ export async function getPrecomputedFlipSuggestions(
  */
 export async function getPrecomputedPredictionsFile(
   league: string,
-  currentDay: number
+  currentDay: number,
+  game: Game = "poe1"
 ): Promise<PrecomputedPredictions | undefined> {
-  return fetchValidPrecomputed(league, currentDay);
+  return fetchValidPrecomputed(league, currentDay, game);
 }
 
 /**
@@ -152,9 +164,10 @@ export async function getPrecomputedPredictionCurve(
   currentDay: number,
   category: "currency" | "item",
   historyName: string,
-  variant: string | undefined
+  variant: string | undefined,
+  game: Game = "poe1"
 ): Promise<PredictionCurvePoint[] | undefined> {
-  const data = await fetchValidPrecomputed(league, currentDay);
+  const data = await fetchValidPrecomputed(league, currentDay, game);
   if (!data) return undefined;
   const matches = (it: PrecomputedItem) => it.historyName === historyName && (it.variant ?? "") === (variant ?? "");
   const item = data.items.find((it) => it.category === category && matches(it)) ?? data.items.find(matches);

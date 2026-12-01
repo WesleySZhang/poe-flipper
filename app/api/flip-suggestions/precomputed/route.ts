@@ -1,7 +1,7 @@
 import { cachedJsonResponse } from "@/lib/api-response";
 import { getPrecomputedPredictionsFile } from "@/lib/precomputed-predictions";
 import { currentLeagueDay } from "@/lib/league-day";
-import { CURRENT_LEAGUE, CURRENT_LEAGUE_START_DATE } from "@/lib/league-recency";
+import { GAMES, parseGame } from "@/lib/games";
 
 // Ships today's WHOLE precomputed predictions file to the browser, once - see
 // components/flip-suggestions-panel.tsx for why (dragging the "Days ahead" slider needs to update
@@ -31,13 +31,15 @@ import { CURRENT_LEAGUE, CURRENT_LEAGUE_START_DATE } from "@/lib/league-recency"
 const CDN_CACHE_CONTROL = "public, s-maxage=120, stale-while-revalidate=600";
 
 export async function GET(request: Request) {
-  const currentDay = currentLeagueDay(CURRENT_LEAGUE_START_DATE);
+  const game = parseGame(new URL(request.url).searchParams.get("game"));
+  const { currentLeague, leagueStartDate } = GAMES[game];
+  const currentDay = currentLeagueDay(leagueStartDate);
   return cachedJsonResponse(
-    "flip-suggestions-precomputed",
+    `flip-suggestions-precomputed:${game}`,
     2 * 60 * 1000,
     request,
     async () => {
-      const data = await getPrecomputedPredictionsFile(CURRENT_LEAGUE, currentDay);
+      const data = await getPrecomputedPredictionsFile(currentLeague, currentDay, game);
       return data ?? null;
     },
     { cacheControl: CDN_CACHE_CONTROL }

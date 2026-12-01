@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "db:ingest": "tsx scripts/ingest-history.ts",
+    "db:ingest-poe2": "tsx scripts/ingest-poe2-history.ts",
     "backtest:mirage": "tsx scripts/backtest-mirage.ts",
     "check-league": "tsx scripts/check-current-league.ts",
     "league:sync": "tsx scripts/sync-current-league.ts",

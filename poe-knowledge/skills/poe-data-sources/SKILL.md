@@ -190,7 +190,9 @@ owner's play knowledge, `[unsure]` unchecked - never present these as settled.
   queuing rate limiter in `lib/trade-api.ts`; see the `sold-tracker` project skill.
 - Past-league history: `db/history.duckdb`, built by `scripts/ingest-history.ts` from
   `POE_DATA_DIR` (`../poe-pricing/data/poe1`). PoE2 history: `POE2_DATA_DIR`
-  (`../poe-pricing/data/poe2`), not used by the app yet (`ml/README.md` section 13).
+  (`../poe-pricing/data/poe2`) -> `db/history-poe2.duckdb` (`scripts/ingest-poe2-history.ts`); PoE2
+  live prices: `lib/poe2-ninja.ts` (Divines x `core.rates.exalted` = Exalted). Flip Predictions'
+  PoE 2 switch reads both (`lib/games.ts`).
 - Current-league history: CSVs on the `precompute-data` branch, read by `lib/current-league-history.ts`.
 
 ## Sources

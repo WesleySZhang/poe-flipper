@@ -427,6 +427,21 @@ matters (PoE1 with 3 leagues = with 5), so 4 PoE2 leagues are enough. Both games
 moves badly (slope ~0.15, error above "no change"), which is what the formula and XGBoost fix for
 PoE1, so phase 2 should train a PoE2 model rather than ship the baseline. Train on the 3-day median.
 
+**Which predictor for PoE2 (2026-12-01).** `db/history-poe2.duckdb` (`scripts/ingest-poe2-history.ts`:
+the 3-day median, a 3-trade floor) replayed through the app's own simulator with the shipped
+`predictor.json` - trained only on PoE1, so every PoE2 league is out of sample:
+
+| PoE2 league replayed | Baseline | Formula | XGBoost | XGBoost top-10% hit |
+| --- | --- | --- | --- | --- |
+| Dawn of the Hunt | 0.237 | 0.232 | **0.267** | 67.5% |
+| Rise of the Abyssal | 0.248 | 0.295 | **0.333** | 69.9% |
+| Fate of the Vaal | 0.282 | 0.256 | **0.309** | 77.6% |
+
+(Per-scenario Spearman, days 0-75, horizons 3/7/14; Mirage through the same replay scores 0.365.)
+XGBoost wins every league and sizes moves better (slope 0.68-0.91 vs the baseline's 0.53-0.80), so
+Flip Predictions' PoE2 switch uses the same model as PoE1. A PoE2-trained model is the next step if
+PoE2 data grows; it isn't needed to beat the baseline.
+
 Not checked: whether the 1.0 release (reported for 2026-12-11) changes the economy enough to break
 the early-access history.
 
@@ -434,4 +449,7 @@ the early-access history.
 npx tsx scripts/download-poe2-history.ts            # ~1 h first time; cached raw files after
 python ml/poe2_crosscheck.py "Dawn of the Hunt" 3 30 60 90 120
 python ml/poe2_backtest.py                          # ~15 min -> ml/cache/poe2/backtest.csv
+npm run db:ingest-poe2                              # db/history-poe2.duckdb
+POE_DB_PATH=db/history-poe2.duckdb npx tsx --conditions=react-server scripts/backtest-predictor.ts \
+  lib/models/predictor.json 0,3,7,14,21,30,50,75 --league "Fate of the Vaal"
 ```

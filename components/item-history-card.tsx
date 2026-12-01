@@ -6,7 +6,8 @@ import { cn } from "cn";
 import { PriceHistoryChart } from "@/components/price-history-chart";
 import { TradeSiteLink } from "@/components/trade-site-link";
 import { useItemHistoryExpand } from "@/components/item-history-row";
-import { itemDetailUrlKey, poeWikiUrl } from "@/lib/poe-ninja";
+import { itemDetailUrlKey } from "@/lib/poe-ninja";
+import { wikiUrl, type Game } from "@/lib/games";
 import type { PriceUnit } from "@/lib/price-unit";
 
 export interface ItemHistoryCardField {
@@ -41,6 +42,8 @@ interface ItemHistoryCardProps {
   expandable?: boolean;
   /** See ItemHistoryRow's identical prop. */
   tradeUrl?: string;
+  /** See ItemHistoryRow's identical prop. */
+  game?: Game;
 }
 
 /**
@@ -66,6 +69,7 @@ export function ItemHistoryCard({
   rightFields,
   expandable = true,
   tradeUrl,
+  game = "poe1",
 }: ItemHistoryCardProps) {
   const { expanded, hasExpandedOnce, state, predictedCurve, toggle } = useItemHistoryExpand({
     category,
@@ -73,6 +77,7 @@ export function ItemHistoryCard({
     variant,
     fetchPredictedCurve,
     priceUnit,
+    game,
   });
 
   function handleKeyDown(e: React.KeyboardEvent) {
@@ -102,18 +107,24 @@ export function ItemHistoryCard({
               No flex-1 - the link sizes to its own text, not the full row width, so tapping the
               empty space next to a short name falls through to the card's own click-to-expand
               instead of navigating. */}
-          <Link
-            href={`/item/${category}/${itemDetailUrlKey(historyName, variant)}`}
-            onClick={(e) => e.stopPropagation()}
-            className="min-w-0 truncate text-sm font-medium text-primary hover:underline"
-            title={displayName}
-          >
-            {displayName}
-          </Link>
+          {game === "poe1" ? (
+            <Link
+              href={`/item/${category}/${itemDetailUrlKey(historyName, variant)}`}
+              onClick={(e) => e.stopPropagation()}
+              className="min-w-0 truncate text-sm font-medium text-primary hover:underline"
+              title={displayName}
+            >
+              {displayName}
+            </Link>
+          ) : (
+            <span className="min-w-0 truncate text-sm font-medium" title={displayName}>
+              {displayName}
+            </span>
+          )}
           {/* poewiki.net (not Fandom - see poeWikiUrl's own comment) cross-reference, opened in a
               new tab so it never navigates away from the card list. */}
           <a
-            href={poeWikiUrl(historyName)}
+            href={wikiUrl(game, historyName)}
             target="_blank"
             rel="noopener noreferrer"
             onClick={(e) => e.stopPropagation()}
@@ -177,6 +188,7 @@ export function ItemHistoryCard({
                   predictedValue={predictedValue}
                   predictedCurve={predictedCurve}
                   priceUnit={priceUnit}
+                  game={game}
                 />
               </div>
             )}

@@ -5,6 +5,8 @@ import { getFaustusPrices, isFaustusTradeable } from "./faustus";
 import { currentPredictorMode, predictGrowth, type GrowthPrediction, type PredictorMode } from "./prediction-model";
 import type { PredictionInput } from "./prediction-features";
 import { buildFlipRationale } from "./predicted-suggestion";
+import type { Game } from "./games";
+import { getPoe2Prices } from "./poe2-ninja";
 
 // Guards against one specific failure mode: a rare item/variant (a corrupted 21/23% quality gem, an
 // influence-exalted base) with only a handful of live sellers, where the historical training data
@@ -174,9 +176,10 @@ const cache = new Map<string, CacheEntry>();
 export async function getFlipSuggestions(
   league: string,
   currentDay: number,
-  durationDays: number
+  durationDays: number,
+  game: Game = "poe1"
 ): Promise<FlipSuggestion[]> {
-  const key = `${league}:${currentDay}:${durationDays}`;
+  const key = `${game}:${league}:${currentDay}:${durationDays}`;
   const cached = cache.get(key);
   if (cached && cached.expiresAt > Date.now()) return cached.promise;
 
@@ -186,7 +189,10 @@ export async function getFlipSuggestions(
   // after it resolves" would still allow (every concurrent caller would see a cache miss before the
   // first one finishes). A rejected promise is removed immediately so a transient failure doesn't
   // poison the cache for the rest of its TTL.
-  const promise = computeFlipSuggestions(league, currentDay, durationDays);
+  const promise =
+    game === "poe2"
+      ? computePoe2FlipSuggestions(league, currentDay, durationDays)
+      : computeFlipSuggestions(league, currentDay, durationDays);
   cache.set(key, { promise, expiresAt: Date.now() + CACHE_TTL_MS });
   promise.catch(() => cache.delete(key));
   return promise;
@@ -269,6 +275,54 @@ async function computeFlipSuggestions(
   );
 
   return suggestions.sort((a, b) => b.avgGrowthRatio - a.avgGrowthRatio);
+}
+
+/**
+ * The same ranking for Path of Exile 2: PoE2's own past leagues (db/history-poe2.duckdb) and live
+ * poe.ninja PoE2 prices, everything in Exalted Orbs (the `chaos*` fields hold Exalted - see
+ * lib/games.ts). No Currency Exchange (Faustus) fallback - lib/faustus.ts is PoE1's exchange - and
+ * no thin-market filter beyond the one items get here too.
+ */
+async function computePoe2FlipSuggestions(
+  league: string,
+  currentDay: number,
+  durationDays: number
+): Promise<FlipSuggestion[]> {
+  const scenario = { currentDay, durationDays, excludeLeague: league, game: "poe2" as const };
+  const [currencyTrends, itemTrends, prices] = await Promise.all([
+    getCurrencyGrowthRatios(scenario),
+    getItemGrowthRatios(scenario),
+    getPoe2Prices(league),
+  ]);
+  const candidates: Candidate[] = [];
+  for (const trend of currencyTrends) {
+    const price = prices.currency.get(trend.name);
+    if (price && price.chaosValue > 0) {
+      candidates.push({ trend, category: "currency", filterCategory: price.type, chaosValue: price.chaosValue, spark: price.spark });
+    }
+  }
+  for (const trend of itemTrends) {
+    const price = prices.items.get(itemPriceKey(trend.name, trend.variant));
+    if (price && price.chaosValue > 0 && !isThinMarketOutlier(trend.avgRatio, price.sellerCount)) {
+      candidates.push({ trend, category: "item", filterCategory: price.type, chaosValue: price.chaosValue, spark: price.spark });
+    }
+  }
+  const mode = currentPredictorMode(); // the PoE1-trained model beat the formula and baseline on PoE2 too (ml/README.md section 13)
+  const inputs: PredictionInput[] = candidates.map((c, i) => ({
+    key: String(i),
+    kind: c.category,
+    ratio: c.trend,
+    priceNow: c.chaosValue,
+    divineRateNow: prices.divineRate,
+    spark: c.spark,
+  }));
+  const predictions = predictGrowth(inputs, { currentDay, durationDays, universe: [...currencyTrends, ...itemTrends] }, mode);
+  return candidates
+    .map((c, i) => ({
+      ...buildSuggestion(c.trend, predictions[i], mode, c.category, c.filterCategory, c.chaosValue, durationDays, prices.divineRate),
+      faustusTradeable: false,
+    }))
+    .sort((a, b) => b.avgGrowthRatio - a.avgGrowthRatio);
 }
 
 export interface PredictionCurvePoint {

@@ -1,7 +1,7 @@
 import { jsonResponse } from "@/lib/api-response";
 import { getPrecomputedPredictionCurve } from "@/lib/precomputed-predictions";
 import { currentLeagueDay } from "@/lib/league-day";
-import { CURRENT_LEAGUE, CURRENT_LEAGUE_START_DATE } from "@/lib/league-recency";
+import { GAMES, parseGame } from "@/lib/games";
 
 // One item's predicted price at every duration from CURVE_MIN_DURATION_DAYS to
 // CURVE_MAX_DURATION_DAYS (lib/flip-suggestions.ts) - the detailed day-by-day forecast line
@@ -38,7 +38,9 @@ export async function GET(request: Request) {
     return jsonResponse({ error: "name is required" }, request, { status: 400 });
   }
 
-  const currentDay = currentLeagueDay(CURRENT_LEAGUE_START_DATE);
-  const precomputed = await getPrecomputedPredictionCurve(CURRENT_LEAGUE, currentDay, category, historyName, variant);
+  const game = parseGame(searchParams.get("game"));
+  const { currentLeague, leagueStartDate } = GAMES[game];
+  const currentDay = currentLeagueDay(leagueStartDate);
+  const precomputed = await getPrecomputedPredictionCurve(currentLeague, currentDay, category, historyName, variant, game);
   return jsonResponse(precomputed ?? [], request);
 }

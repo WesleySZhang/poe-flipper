@@ -2,6 +2,7 @@ import "server-only";
 import { getDb } from "./db";
 import { getCurrentLeagueCurrencyHistory, getCurrentLeagueItemHistory } from "./current-league-history";
 import { CURRENT_LEAGUE } from "./league-recency";
+import type { Game } from "./games";
 
 export interface PriceHistoryPoint {
   dayOffset: number;
@@ -70,7 +71,8 @@ function groupIntoSeries(rows: Record<string, unknown>[]): LeagueSeries[] {
  * "item" instead. Without this fallback, a card's dedicated page/table row showed "no historical
  * price data" even though the exact same name had a real, populated chart under category "item".
  */
-export async function getCurrencyPriceHistory(name: string): Promise<LeagueSeries[]> {
+export async function getCurrencyPriceHistory(name: string, game: Game = "poe1"): Promise<LeagueSeries[]> {
+  if (game === "poe2") return getPoe2PriceHistory("currency_history_dayed", name);
   const db = await getDb();
   const reader = await db.runAndReadAll(
     `
@@ -107,7 +109,8 @@ export async function getCurrencyPriceHistory(name: string): Promise<LeagueSerie
 }
 
 /** Same as getCurrencyPriceHistory but for items/uniques/gems, keyed by (name, variant). */
-export async function getItemPriceHistory(name: string, variant?: string): Promise<LeagueSeries[]> {
+export async function getItemPriceHistory(name: string, variant?: string, game: Game = "poe1"): Promise<LeagueSeries[]> {
+  if (game === "poe2") return getPoe2PriceHistory("item_history_dayed", name);
   const db = await getDb();
   // Same conditional-clause pattern getNameDayCoverage uses (lib/growth-ratios.ts) - a bound NULL
   // parameter doesn't match "variant IS NULL" in SQL, so the clause has to branch instead.
@@ -126,4 +129,28 @@ export async function getItemPriceHistory(name: string, variant?: string): Promi
     groupIntoSeries(reader.getRowObjects()),
     await getCurrentLeagueItemHistory(name, variant)
   );
+}
+
+/**
+ * PoE2: every league's series straight from db/history-poe2.duckdb, the current league included -
+ * scripts/ingest-poe2-history.ts keeps it in the file (up to the last download) for this chart, and
+ * lib/flip-suggestions.ts leaves it out of the growth ratios. There's no daily current-league
+ * collection for PoE2 yet (TODO.md item 17), so its line ends at the last download.
+ */
+async function getPoe2PriceHistory(
+  table: "currency_history_dayed" | "item_history_dayed",
+  name: string
+): Promise<LeagueSeries[]> {
+  const db = await getDb("poe2");
+  const reader = await db.runAndReadAll(
+    `
+    SELECT h.league, h.day_offset, h.value, dr.chaos_per_divine
+    FROM ${table} h
+    LEFT JOIN divine_rate_dayed dr ON dr.league = h.league AND dr.day_offset = h.day_offset
+    WHERE h.name = $name
+    ORDER BY h.league, h.day_offset
+    `,
+    { name }
+  );
+  return groupIntoSeries(reader.getRowObjects());
 }

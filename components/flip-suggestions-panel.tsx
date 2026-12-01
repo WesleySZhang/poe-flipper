@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { Loader2 } from "lucide-react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -24,7 +24,8 @@ import { NumericRangeFilter, isWithinRange, type NumericRange } from "@/componen
 import { ALL_CATEGORIES, isDefaultEnabledCategory, humanizeCategoryName } from "@/lib/category-reliability";
 import type { FlipSuggestion } from "@/lib/flip-suggestions";
 import { reconstructAllFlipSuggestions, type PrecomputedPredictions } from "@/lib/predicted-suggestion";
-import { CURRENT_LEAGUE_START_DATE } from "@/lib/league-recency";
+import { GAMES, type Game } from "@/lib/games";
+import { POE2_CATEGORIES } from "@/lib/poe2-ninja";
 import { currentLeagueDay } from "@/lib/league-day";
 import { activeConfidence, confidenceTier, type ConfidenceTier } from "@/lib/confidence";
 import { sortByKey, toggleSort, type SortState } from "@/lib/sort";
@@ -36,6 +37,17 @@ import {
   priceUnitLabel,
   type PriceUnit,
 } from "@/lib/price-unit";
+
+const GAME_STORAGE_KEY = "flip-predictions-game";
+
+function categoriesFor(game: Game): string[] {
+  return game === "poe2" ? [...POE2_CATEGORIES] : ALL_CATEGORIES;
+}
+
+/** Hidden by default: everything outside the curated tier, same for both games. */
+function defaultHiddenCategories(game: Game): Set<string> {
+  return new Set(categoriesFor(game).filter((c) => !isDefaultEnabledCategory(c)));
+}
 
 const PAGE_SIZE = 25;
 const MIN_DURATION_DAYS = 1;
@@ -52,8 +64,8 @@ const PRECOMPUTED_MAX_DURATION_DAYS = 30;
 
 type SortKey = "current" | "predicted" | "change";
 
-async function fetchFlipSuggestions(durationDays: number): Promise<FlipSuggestion[]> {
-  const res = await fetch(`/api/flip-suggestions?durationDays=${durationDays}`);
+async function fetchFlipSuggestions(durationDays: number, game: Game): Promise<FlipSuggestion[]> {
+  const res = await fetch(`/api/flip-suggestions?durationDays=${durationDays}${game === "poe2" ? "&game=poe2" : ""}`);
   if (!res.ok) return [];
   return res.json();
 }
@@ -62,9 +74,9 @@ async function fetchFlipSuggestions(durationDays: number): Promise<FlipSuggestio
  *  duration's table can be reconstructed locally afterward, with zero further network round-trips.
  *  Resolves to null on any failure (network error, non-200, malformed body), same "just fall back"
  *  contract as fetchFlipSuggestions above - see the component for how that fallback works. */
-async function fetchPrecomputedFile(): Promise<PrecomputedPredictions | null> {
+async function fetchPrecomputedFile(game: Game): Promise<PrecomputedPredictions | null> {
   try {
-    const res = await fetch("/api/flip-suggestions/precomputed");
+    const res = await fetch(`/api/flip-suggestions/precomputed${game === "poe2" ? "?game=poe2" : ""}`);
     if (!res.ok) return null;
     return (await res.json()) as PrecomputedPredictions | null;
   } catch {
@@ -73,6 +85,12 @@ async function fetchPrecomputedFile(): Promise<PrecomputedPredictions | null> {
 }
 
 export function FlipSuggestionsPanel() {
+  // PoE1 or PoE2 - same table and predictor, each game's own data and base currency (Chaos / Exalted).
+  // Remembered per browser; a ref too, so a response for the game the user just switched away from
+  // is dropped instead of overwriting the new game's rows.
+  const [game, setGame] = useState<Game>("poe1");
+  const gameRef = useRef<Game>("poe1");
+  const { baseUnit } = GAMES[game];
   // Server-fetched fallback, used only for a duration the precomputed file below doesn't cover
   // (past PRECOMPUTED_MAX_DURATION_DAYS, or the file itself missing/stale) - see displaySuggestions.
   const [suggestions, setSuggestions] = useState<FlipSuggestion[]>([]);
@@ -99,9 +117,7 @@ export function FlipSuggestionsPanel() {
   // clamped to PRECOMPUTED_MAX_DURATION_DAYS like sliderValue above - a typed value past the slider's
   // own max should still show the real typed number here, not the slider's clamped display value.
   const inputValue = dragValue ?? durationDays;
-  const [hiddenCategories, setHiddenCategories] = useState<Set<string>>(
-    () => new Set(ALL_CATEGORIES.filter((c) => !isDefaultEnabledCategory(c)))
-  );
+  const [hiddenCategories, setHiddenCategories] = useState<Set<string>>(() => defaultHiddenCategories("poe1"));
   const [page, setPage] = useState(0);
   const [searchText, setSearchText] = useState("");
   const [currentRange, setCurrentRange] = useState<NumericRange>({});
@@ -113,7 +129,8 @@ export function FlipSuggestionsPanel() {
   const [hiddenConfidenceTiers, setHiddenConfidenceTiers] = useState<Set<ConfidenceTier>>(() => new Set(["low"]));
   const [isPending, startTransition] = useTransition();
 
-  const currentDay = currentLeagueDay(CURRENT_LEAGUE_START_DATE);
+  const currentDay = currentLeagueDay(GAMES[game].leagueStartDate);
+  const categories = categoriesFor(game);
   // Backtesting shows the model's predictions correlate well with what actually happens early in a
   // league, but that correlation collapses past ~day 30 once the economy has largely settled.
   const isStaleLeagueDay = currentDay > 30;
@@ -121,7 +138,18 @@ export function FlipSuggestionsPanel() {
   // Once, on mount - not keyed on anything, since the file itself only changes once a day and
   // covers every duration this page can show. See fetchPrecomputedFile's own doc.
   useEffect(() => {
-    fetchPrecomputedFile().then(setPrecomputedData);
+    fetchPrecomputedFile(game).then((data) => {
+      if (gameRef.current === game) setPrecomputedData(data);
+    });
+  }, [game]);
+
+  // The remembered game, once on mount (localStorage can be missing or throw - then PoE1 stays).
+  useEffect(() => {
+    let stored: string | null = null;
+    try {
+      stored = localStorage.getItem(GAME_STORAGE_KEY);
+    } catch {}
+    if (stored === "poe2") changeGame("poe2");
   }, []);
 
   // Reconstructed straight from the already-fetched file, for whichever duration is CURRENTLY
@@ -157,10 +185,12 @@ export function FlipSuggestionsPanel() {
   useEffect(() => {
     if (committedClientSuggestions !== undefined) return; // already answerable locally - no request needed
     startTransition(async () => {
-      setSuggestions(await fetchFlipSuggestions(durationDays));
+      const rows = await fetchFlipSuggestions(durationDays, game);
+      if (gameRef.current !== game) return;
+      setSuggestions(rows);
       setPage(0);
     });
-  }, [durationDays, committedClientSuggestions]);
+  }, [durationDays, committedClientSuggestions, game]);
 
   // Re-sort whenever the unit changes too: in divine mode a price/change column should order by
   // real value, not chaos value. Rows with no divine figure for the active sort column sort last.
@@ -231,6 +261,23 @@ export function FlipSuggestionsPanel() {
 
   function changeCurrentRange(range: NumericRange) {
     setCurrentRange(range);
+    setPage(0);
+  }
+
+  function changeGame(next: Game) {
+    if (next === gameRef.current) return;
+    gameRef.current = next;
+    setGame(next);
+    try {
+      localStorage.setItem(GAME_STORAGE_KEY, next);
+    } catch {}
+    // Nothing carries over: rows, prices and categories are the other game's.
+    setPrecomputedData(undefined);
+    setSuggestions([]);
+    setPriceUnit(GAMES[next].baseUnit);
+    setCurrentRange({});
+    setHiddenCategories(defaultHiddenCategories(next));
+    setFaustusOnly(false);
     setPage(0);
   }
 
@@ -322,9 +369,15 @@ export function FlipSuggestionsPanel() {
         </div>
         <div className="flex flex-wrap items-end gap-4">
           <div className="flex items-center gap-2">
+            <Tabs value={game} onValueChange={(value) => changeGame(value as Game)}>
+              <TabsList aria-label="Game">
+                <TabsTrigger value="poe1">{GAMES.poe1.label}</TabsTrigger>
+                <TabsTrigger value="poe2">{GAMES.poe2.label}</TabsTrigger>
+              </TabsList>
+            </Tabs>
             <Tabs value={priceUnit} onValueChange={(value) => changePriceUnit(value as PriceUnit)}>
               <TabsList>
-                <TabsTrigger value="chaos">Chaos</TabsTrigger>
+                <TabsTrigger value={baseUnit}>{baseUnit === "exalted" ? "Exalted" : "Chaos"}</TabsTrigger>
                 <TabsTrigger value="divine">Divine</TabsTrigger>
               </TabsList>
             </Tabs>
@@ -339,8 +392,8 @@ export function FlipSuggestionsPanel() {
           </p>
         )}
         <CategoryFilter
-          categories={ALL_CATEGORIES}
-          selected={new Set(ALL_CATEGORIES.filter((c) => !hiddenCategories.has(c)))}
+          categories={categories}
+          selected={new Set(categories.filter((c) => !hiddenCategories.has(c)))}
           onToggle={toggleCategory}
           onSelectAll={selectAllCategories}
           onDeselectAll={deselectAllCategories}
@@ -353,6 +406,7 @@ export function FlipSuggestionsPanel() {
             onChange={changeCurrentRange}
             initialMin={priceUnit === "divine" ? 1 : undefined}
           />
+          {game === "poe1" && (
           <Badge
             variant={faustusOnly ? "default" : "outline"}
             role="button"
@@ -369,6 +423,7 @@ export function FlipSuggestionsPanel() {
           >
             Exchange price available
           </Badge>
+          )}
         </div>
         {!hasData && isPending && (
           <div className="flex h-48 flex-col items-center justify-center gap-3 text-muted-foreground">
@@ -399,7 +454,7 @@ export function FlipSuggestionsPanel() {
           <div className="-mx-4 flex flex-col gap-2 sm:hidden">
             {pagedSuggestions.map((s) => (
               <ItemHistoryCard
-                key={`${s.category}-${s.name}`}
+                key={`${game}-${s.category}-${s.name}`}
                 displayName={s.name}
                 category={s.category}
                 historyName={s.historyName}
@@ -409,26 +464,35 @@ export function FlipSuggestionsPanel() {
                 currentValue={activePrice(s.currentChaosValue, s.currentDivineValue, priceUnit)}
                 predictedValue={activePrice(s.predictedChaosValue, s.predictedDivineValue, priceUnit)}
                 fetchPredictedCurve
-                tradeUrl={isTradeSiteItem(s.category, s.filterCategory) ? tradeSearchUrl(s.historyName, s.variant) : undefined}
+                tradeUrl={
+                  game === "poe1" && isTradeSiteItem(s.category, s.filterCategory)
+                    ? tradeSearchUrl(s.historyName, s.variant)
+                    : undefined
+                }
                 priceUnit={priceUnit}
+                game={game}
                 fields={[
                   {
                     label: "Confidence",
                     value: (
                       <ConfidenceBadge
                         score={activeConfidence(s.confidence, s.confidenceDivine, priceUnit)}
-                        upFraction={priceUnit === "chaos" ? s.upFraction : s.upFractionDivine}
-                        leagueCount={priceUnit === "chaos" ? s.leagueCount : s.leagueCountDivine}
-                        forecastSpread={priceUnit === "chaos" ? s.forecastSpread : undefined}
+                        upFraction={priceUnit !== "divine" ? s.upFraction : s.upFractionDivine}
+                        leagueCount={priceUnit !== "divine" ? s.leagueCount : s.leagueCountDivine}
+                        forecastSpread={priceUnit !== "divine" ? s.forecastSpread : undefined}
                       />
                     ),
                     emphasized: true,
                   },
                   { label: "Category", value: humanizeCategoryName(s.filterCategory) },
-                  {
-                    label: "Exchange",
-                    value: s.faustusTradeable ? <FaustusPriceButton name={s.name} priceUnit={priceUnit} /> : "—",
-                  },
+                  ...(game === "poe1"
+                    ? [
+                        {
+                          label: "Exchange",
+                          value: s.faustusTradeable ? <FaustusPriceButton name={s.name} priceUnit={priceUnit} /> : "—",
+                        },
+                      ]
+                    : []),
                 ]}
                 rightFields={[
                   { label: `Current (${priceUnitLabel(priceUnit)})`, value: formatPriceValue(s.currentChaosValue, s.currentDivineValue, priceUnit) },
@@ -463,7 +527,7 @@ export function FlipSuggestionsPanel() {
                   sort={sort}
                   onSort={handleSort}
                 />
-                <TableHead className="hidden text-center sm:table-cell">Exchange Price</TableHead>
+                {game === "poe1" && <TableHead className="hidden text-center sm:table-cell">Exchange Price</TableHead>}
                 <SortableHeader
                   label={`Predicted (${priceUnitLabel(priceUnit)})`}
                   sortKey="predicted"
@@ -483,7 +547,7 @@ export function FlipSuggestionsPanel() {
             <TableBody>
               {pagedSuggestions.map((s) => (
                 <ItemHistoryRow
-                  key={`${s.category}-${s.name}`}
+                  key={`${game}-${s.category}-${s.name}`}
                   displayName={s.name}
                   category={s.category}
                   historyName={s.historyName}
@@ -493,9 +557,14 @@ export function FlipSuggestionsPanel() {
                   currentValue={activePrice(s.currentChaosValue, s.currentDivineValue, priceUnit)}
                   predictedValue={activePrice(s.predictedChaosValue, s.predictedDivineValue, priceUnit)}
                   fetchPredictedCurve
-                  tradeUrl={isTradeSiteItem(s.category, s.filterCategory) ? tradeSearchUrl(s.historyName, s.variant) : undefined}
+                  tradeUrl={
+                    game === "poe1" && isTradeSiteItem(s.category, s.filterCategory)
+                      ? tradeSearchUrl(s.historyName, s.variant)
+                      : undefined
+                  }
                   priceUnit={priceUnit}
-                  colSpan={7}
+                  game={game}
+                  colSpan={game === "poe1" ? 7 : 6}
                 >
                   <TableCell className="hidden sm:table-cell">
                     <div className="flex justify-center">
@@ -505,15 +574,17 @@ export function FlipSuggestionsPanel() {
                   <TableCell className="text-right">
                     {formatPriceValue(s.currentChaosValue, s.currentDivineValue, priceUnit)}
                   </TableCell>
-                  <TableCell className="hidden sm:table-cell">
-                    <div className="flex justify-center">
-                      {s.faustusTradeable ? (
-                        <FaustusPriceButton name={s.name} priceUnit={priceUnit} />
-                      ) : (
-                        <span className="text-muted-foreground">—</span>
-                      )}
-                    </div>
-                  </TableCell>
+                  {game === "poe1" && (
+                    <TableCell className="hidden sm:table-cell">
+                      <div className="flex justify-center">
+                        {s.faustusTradeable ? (
+                          <FaustusPriceButton name={s.name} priceUnit={priceUnit} />
+                        ) : (
+                          <span className="text-muted-foreground">—</span>
+                        )}
+                      </div>
+                    </TableCell>
+                  )}
                   <TableCell className="text-right">
                     {formatPriceValue(s.predictedChaosValue, s.predictedDivineValue, priceUnit)}
                   </TableCell>
@@ -524,9 +595,9 @@ export function FlipSuggestionsPanel() {
                     <div className="flex justify-center">
                       <ConfidenceBadge
                         score={activeConfidence(s.confidence, s.confidenceDivine, priceUnit)}
-                        upFraction={priceUnit === "chaos" ? s.upFraction : s.upFractionDivine}
-                        leagueCount={priceUnit === "chaos" ? s.leagueCount : s.leagueCountDivine}
-                        forecastSpread={priceUnit === "chaos" ? s.forecastSpread : undefined}
+                        upFraction={priceUnit !== "divine" ? s.upFraction : s.upFractionDivine}
+                        leagueCount={priceUnit !== "divine" ? s.leagueCount : s.leagueCountDivine}
+                        forecastSpread={priceUnit !== "divine" ? s.forecastSpread : undefined}
                       />
                     </div>
                   </TableCell>

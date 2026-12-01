@@ -1,5 +1,6 @@
 import { confidenceScore } from "./confidence";
 import { getDb } from "./db";
+import type { Game } from "./games";
 import { allLeagueRecencyWeights } from "./league-recency";
 
 export interface GrowthRatioRow {
@@ -313,6 +314,8 @@ export interface GrowthRatioOptions extends GrowthRatioScenario {
   toleranceDays?: number;
   /** Override PEER_SHRINK_WEIGHT - e.g. the backtest sweeping it, or 0 to disable shrinkage entirely. */
   shrinkWeight?: number;
+  /** Which game's history to read (lib/games.ts); PoE1 by default. */
+  game?: Game;
 }
 
 /** Historical growth ratio (price at currentDay+duration / price at currentDay) for currencies, averaged across leagues. */
@@ -324,7 +327,7 @@ export async function getCurrencyGrowthRatios(options: GrowthRatioOptions): Prom
     shrinkWeight = PEER_SHRINK_WEIGHT,
   } = options;
   const targetDay = currentDay + durationDays;
-  const db = await getDb();
+  const db = await getDb(options.game);
   const excludeClause = excludeLeaguesClause(options);
   const reader = await db.runAndReadAll(
     `
@@ -386,7 +389,7 @@ export async function getItemGrowthRatios(options: GrowthRatioOptions): Promise<
     shrinkWeight = PEER_SHRINK_WEIGHT,
   } = options;
   const targetDay = currentDay + durationDays;
-  const db = await getDb();
+  const db = await getDb(options.game);
   const excludeClause = excludeLeaguesClause(options);
   const reader = await db.runAndReadAll(
     `

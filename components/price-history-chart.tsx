@@ -4,6 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { cn } from "cn";
 import { allKnownLeagues, CURRENT_LEAGUE } from "@/lib/league-recency";
+import { GAMES, POE2_LEAGUES, type Game } from "@/lib/games";
 import { activePrice, priceUnitLabel, type PriceUnit } from "@/lib/price-unit";
 import type { LeagueSeries } from "@/lib/price-history";
 
@@ -85,13 +86,16 @@ const CHART_COLOR_VARS = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", 
 // whenever a league is missing a name. allKnownLeagues() always lists the same leagues in the same
 // order, so excluding the current league (given its own dedicated color below) from this list gives
 // a fixed, reusable name->color mapping for the rest.
-const COLOR_LEAGUES = allKnownLeagues().filter((league) => league !== CURRENT_LEAGUE);
-function leagueColor(league: string): string {
+const COLOR_LEAGUES: Record<Game, string[]> = {
+  poe1: allKnownLeagues().filter((league) => league !== CURRENT_LEAGUE),
+  poe2: POE2_LEAGUES.filter((league) => league !== GAMES.poe2.currentLeague),
+};
+function leagueColor(league: string, game: Game): string {
   // The current league's own real history (lib/current-league-history.ts) gets the SAME color as the
   // "Predicted" series, not a slot from the training-league palette - together they're one visual
   // story (solid = actually happened, dashed = forecast), not just another comparison league.
-  if (league === CURRENT_LEAGUE) return "var(--foreground)";
-  const idx = COLOR_LEAGUES.indexOf(league);
+  if (league === GAMES[game].currentLeague) return "var(--foreground)";
+  const idx = COLOR_LEAGUES[game].indexOf(league);
   return CHART_COLOR_VARS[idx >= 0 ? idx % CHART_COLOR_VARS.length : 0];
 }
 
@@ -100,7 +104,7 @@ function formatTick(value: number, unit: PriceUnit): string {
   // Trailing zeros stripped - a "nice" axis tick like 0.1 or 5 should read as "0.1c"/"5c", not
   // "0.100c"/"5.0c" just because the magnitude bucket above allows more decimal places.
   const numeric = value.toFixed(decimals).replace(/\.?0+$/, "");
-  return `${numeric}${priceUnitLabel(unit) === "div" ? "d" : "c"}`;
+  return `${numeric}${unit === "divine" ? "d" : priceUnitLabel(unit)}`;
 }
 
 const TARGET_TICK_COUNT = 4;
@@ -322,6 +326,7 @@ export function PriceHistoryChart({
   predictedValue,
   predictedCurve,
   priceUnit,
+  game = "poe1",
 }: {
   state: PriceHistoryFetchState;
   currentDay: number;
@@ -347,7 +352,10 @@ export function PriceHistoryChart({
    *  entirely (e.g. the mirage simulator, which has no such curve at all - just the two-point line). */
   predictedCurve?: Array<{ durationDays: number; value: number | undefined }>;
   priceUnit: PriceUnit;
+  /** Whose leagues these are (lib/games.ts) - picks the current league and the colours. */
+  game?: Game;
 }) {
+  const currentLeague = GAMES[game].currentLeague;
   const svgRef = useRef<SVGSVGElement>(null);
   const clipId = useId();
   const [hoverDay, setHoverDay] = useState<number | undefined>();
@@ -417,7 +425,7 @@ export function PriceHistoryChart({
     const series: PlottedSeries[] = state.series
       .map((s) => ({
         league: s.league,
-        color: leagueColor(s.league),
+        color: leagueColor(s.league, game),
         points: s.points
           .map((p) => ({ dayOffset: p.dayOffset, value: activePrice(p.chaosValue, p.divineValue, priceUnit) }))
           // Skip points with no value in the active unit (e.g. divine mode with no rate that day)
@@ -436,7 +444,7 @@ export function PriceHistoryChart({
     // gap unconditionally - it doesn't matter how late the ingest job runs, or whether some cached
     // copy of it is stale, because nothing here depends on either.
     if (currentValue !== undefined && currentValue > 0) {
-      const currentLeagueSeries = series.find((s) => s.league === CURRENT_LEAGUE);
+      const currentLeagueSeries = series.find((s) => s.league === currentLeague);
       if (currentLeagueSeries) {
         const lastDay = currentLeagueSeries.points[currentLeagueSeries.points.length - 1]?.dayOffset;
         if (lastDay === undefined || lastDay < currentDay) {
@@ -445,7 +453,7 @@ export function PriceHistoryChart({
       } else {
         // No ingested history at all yet for the current league (e.g. day 1, before the first daily
         // job has ever run) - still show today's single live point rather than no line at all.
-        series.push({ league: CURRENT_LEAGUE, color: leagueColor(CURRENT_LEAGUE), points: [{ dayOffset: currentDay, value: currentValue }] });
+        series.push({ league: currentLeague, color: leagueColor(currentLeague, game), points: [{ dayOffset: currentDay, value: currentValue }] });
       }
     }
     // Drawn as just another series (rather than separate, parallel logic) so it automatically
@@ -471,7 +479,7 @@ export function PriceHistoryChart({
       }
     }
     return series;
-  }, [state, priceUnit, currentDay, targetDay, currentValue, predictedValue, predictedCurve]);
+  }, [state, priceUnit, currentDay, targetDay, currentValue, predictedValue, predictedCurve, currentLeague, game]);
 
   const allValues = plotted.flatMap((s) => s.points.map((p) => p.value));
   const allDays = plotted.flatMap((s) => s.points.map((p) => p.dayOffset));
@@ -543,7 +551,7 @@ export function PriceHistoryChart({
     return (
       <div className="flex items-center justify-center text-sm text-muted-foreground" style={{ aspectRatio: CHART_ASPECT_RATIO }}>
         {priceUnit === "divine"
-          ? "No historical price data for this item in Divine terms - try Chaos mode."
+          ? "No historical price data for this item in Divine terms."
           : "No historical price data for this item."}
       </div>
     );
@@ -703,7 +711,7 @@ export function PriceHistoryChart({
           // point past today - hovering a future day would otherwise just re-show today's price
           // under the "Allflame" label, right next to the Predicted line's actual forecast for that
           // same day, reading as a confusing near-duplicate. Predicted alone speaks for future days.
-          .filter(({ league }) => !(league === CURRENT_LEAGUE && hoverDay > currentDay))
+          .filter(({ league }) => !(league === currentLeague && hoverDay > currentDay))
           // Symmetric case: the Predicted line's own first point sits exactly AT today (its seed
           // value - literally the same number as Allflame's today reading, not a forecast that's
           // diverged from reality yet), so it'd otherwise show as a redundant duplicate row both

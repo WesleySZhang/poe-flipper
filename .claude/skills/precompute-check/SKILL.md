@@ -6,9 +6,12 @@ description: Use to check or trigger the daily precompute job - whether the prec
 # Check the precompute job
 
 The workflow (`.github/workflows/precompute-predictions.yml`) runs at 00:10 UTC, on manual
-dispatch, and on pushes to prediction-algorithm files, `db/history.duckdb` or `lib/league-recency.ts`
+dispatch, and on pushes to prediction-algorithm files, `db/history.duckdb`, `db/history-poe2.duckdb`,
+`lib/games.ts` or `lib/league-recency.ts`
 (a merged league swap). It force-pushes an orphan `precompute-data` branch with `predictions.json`,
-`prices.json`, `history/`, and `vercel.json`.
+`prices.json`, `history/`, `vercel.json`, and `poe2/predictions.json` (Path of Exile 2, from
+`scripts/precompute-predictions.ts --game poe2`; its step can fail without blocking PoE1, and the
+publish then keeps the previous PoE2 file - a stale one shows as the PoE2 table's day lagging).
 
 The scripts only produce the current league's current month, so the publish step first copies the
 branch's existing `history/` (`git archive`) and overlays today's files. Before that fix (2026-09-26)

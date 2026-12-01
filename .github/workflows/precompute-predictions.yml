@@ -54,6 +54,9 @@ on:
       - "lib/predicted-suggestion.ts"
       - "db/history.duckdb" # past-league history feeds the growth ratios (e.g. after a retrain adds a league)
       - "lib/league-recency.ts" # a merged league swap: start predicting and snapshotting the new league now
+      - "db/history-poe2.duckdb" # Path of Exile 2's past leagues (scripts/ingest-poe2-history.ts)
+      - "lib/games.ts" # PoE2's current league and start date
+      - "lib/poe2-ninja.ts"
 
 permissions:
   contents: write
@@ -86,6 +89,15 @@ jobs:
         env:
           POE_NINJA_DISK_CACHE: .poe-ninja-cache
 
+      # Path of Exile 2 (lib/games.ts): the same predictions from PoE2's own history and prices, into
+      # poe2/predictions.json. A PoE2 failure never blocks PoE1's publish: the step may fail, and the
+      # publish step below then keeps the branch's previous PoE2 file.
+      - name: Compute today's Path of Exile 2 predictions
+        continue-on-error: true
+        run: npx tsx --conditions=react-server scripts/precompute-predictions.ts --game poe2
+        env:
+          POE_NINJA_DISK_CACHE: .poe-ninja-cache
+
       - name: Snapshot today's prices into the price-history CSVs
         run: npx tsx scripts/precompute-price-history.ts
         env:
@@ -107,6 +119,12 @@ jobs:
           cp -r history/. /tmp/history/
           echo "Publishing history files:" && (cd /tmp/history && find . -name '*.csv' | sort)
           cp vercel.json /tmp/vercel.json
+          rm -rf /tmp/poe2 && mkdir -p /tmp/poe2
+          if [ -f poe2/predictions.json ]; then
+            cp poe2/predictions.json /tmp/poe2/predictions.json
+          elif git rev-parse -q --verify FETCH_HEAD > /dev/null; then
+            git show FETCH_HEAD:poe2/predictions.json > /tmp/poe2/predictions.json 2>/dev/null || rm -f /tmp/poe2/predictions.json
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
 
@@ -137,6 +155,8 @@ jobs:
           # exactly what happened before this line existed: a Preview deployment was attempted (and
           # failed, since this branch has no app to build) for every daily run.
           cp /tmp/vercel.json vercel.json
+          if [ -f /tmp/poe2/predictions.json ]; then mkdir -p poe2 && cp /tmp/poe2/predictions.json poe2/predictions.json; fi
           git add -f predictions.json prices.json history vercel.json
+          if [ -f poe2/predictions.json ]; then git add -f poe2/predictions.json; fi
           git commit -m "Update precomputed predictions and price history"
           git push --force origin precompute-data-publish:precompute-data

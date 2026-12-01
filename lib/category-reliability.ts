@@ -40,6 +40,20 @@ export const RELIABLE_CATEGORIES_ORDERED: string[] = [
   "Resonator",
   "Wombgift",
   "Vial",
+  // Path of Exile 2 (poe.ninja's PoE2 exchange categories - see lib/poe2-ninja.ts). "Currency" is
+  // shared with PoE1 above. Each page passes only its own game's categories, so these never show
+  // in a PoE1 filter.
+  "Fragments",
+  "Essences",
+  "Runes",
+  "SoulCores",
+  "Idols",
+  "Ritual",
+  "Expedition",
+  "Delirium",
+  "Breach",
+  "Abyss",
+  "Verisium",
 ];
 
 const RELIABLE_CATEGORIES: ReadonlySet<string> = new Set(RELIABLE_CATEGORIES_ORDERED);
@@ -65,6 +79,16 @@ export const UNIQUE_CATEGORIES_ORDERED: string[] = [
   "UniqueWeapon",
   "SkillGem",
   "BaseType",
+  // Path of Exile 2
+  "UniqueWeapons",
+  "UniqueArmours",
+  "UniqueAccessories",
+  "UniqueJewels",
+  "UniqueFlasks",
+  "UniqueCharms",
+  "UniqueSanctumRelics",
+  "UncutGems",
+  "LineageSupportGems",
 ];
 
 const UNIQUE_CATEGORIES: ReadonlySet<string> = new Set(UNIQUE_CATEGORIES_ORDERED);

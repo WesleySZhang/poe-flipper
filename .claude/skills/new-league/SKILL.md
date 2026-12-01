@@ -1,6 +1,6 @@
 ---
 name: new-league
-description: Use when a new Path of Exile challenge league launches or the current one ends - the checklist of what to update, regenerate, retrain and rerun in this app.
+description: Use when a new Path of Exile (1 or 2) challenge league launches or the current one ends - the checklist of what to update, regenerate, retrain and rerun in this app.
 ---
 
 # New league checklist
@@ -41,5 +41,12 @@ sync with this. In short, in order:
    written when it's a holdout of the export), then import it in `lib/simulator-models.ts`. Each
    retrain also refreshes the existing holdout models - copy them again, or the page keeps scoring
    with the previous run's. The retrain's backtest still replays Mirage.
+
+8. **Path of Exile 2** (Flip Predictions' PoE 2 switch) has no swap check yet. When a PoE2 league
+   starts: set `GAMES.poe2.currentLeague` and `leagueStartDate` in `lib/games.ts` (the start date is
+   the league's first exchange hour - `scripts/download-poe2-history.ts` finds it; GGG's leagues API
+   needs a login for PoE2), rerun that download (the ended league's history) and
+   `npm run db:ingest-poe2`, commit `db/history-poe2.duckdb`, merge, Deploy to production. The daily
+   job then writes `poe2/predictions.json` for the new league. Until then PoE2 prices the old league.
 
 Nothing reaches the live site until Deploy to production runs: `vercel.json` disables auto-deploy.

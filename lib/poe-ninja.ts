@@ -147,7 +147,7 @@ export function setRawResponseStore(store: RawResponseStore | undefined): void {
   rawResponseStore = store;
 }
 
-async function fetchJson<T>(url: string): Promise<T | null> {
+export async function fetchJson<T>(url: string): Promise<T | null> {
   const cached = cache.get(url) as CacheEntry<T> | undefined;
   if (cached && cached.expiresAt > Date.now()) {
     return cached.data;

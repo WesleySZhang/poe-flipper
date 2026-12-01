@@ -23,7 +23,7 @@ ordered by importance.
 | 14 | [Sold tracker: Terms of Use](#14-sold-tracker-terms-of-use) | Risk |
 | 15 | [Trade site links don't always match the item](#15-trade-site-links-dont-always-match-the-item) | Open |
 | 16 | [Should DuckDB stay in the deployed app?](#16-should-duckdb-stay-in-the-deployed-app) | Discovery |
-| 17 | [Path of Exile 2 predictions](#17-path-of-exile-2-predictions) | Phase 1 done |
+| 17 | [Path of Exile 2 predictions](#17-path-of-exile-2-predictions) | Built; league swap by hand |
 | – | [Sold tracker: background](#sold-tracker-background) | – |
 | – | [Done](#done) | – |
 
@@ -221,23 +221,24 @@ gains little over files built at ingest and shipped with the app, and adds a run
 
 ## 17. Path of Exile 2 predictions
 
-The same Flip Predictions for PoE2. Phase 1 is done (`ml/README.md` section 13): five leagues of
-daily history from poe2scout in `../poe-pricing/data/poe2`, checked against GGG's exchange, and the
-baseline backtest ranks PoE2 items as well as PoE1's (Spearman 0.171 vs 0.165). Go.
+**Built (2026-12-01):** Flip Predictions has a PoE 1 / PoE 2 switch (`lib/games.ts`). PoE2 uses its
+own past leagues (`db/history-poe2.duckdb`, from poe2scout) and live poe.ninja prices in Exalted,
+with the same model, which beat the formula and baseline on every PoE2 league replayed
+(`ml/README.md` section 13). The daily job also writes `poe2/predictions.json`. Still to do:
 
-- **Phase 2, pipeline:** a `game` setting through the league code (`lib/league-recency.ts`, league
-  day, the swap check on poe.ninja's PoE2 league list) and the poe.ninja client (PoE2 type names are
-  plural: `UniqueWeapons`). Precompute writes `poe2/` files to `precompute-data`. A PoE2 history DB
-  and its own model (`lib/models/predictor-poe2.json`) through export, train and parity check;
-  train on a 3-day median of poe2scout's daily average. Base currency is Exalted, not Chaos.
-- **Phase 3, UI:** a PoE1/PoE2 switch in the header; PoE2 Flip Predictions and item pages on the
-  shared row/card components, with Exalted/Divine tabs. No divination cards or dust value.
-- **Phase 4, upkeep:** PoE2 steps in `docs/new-league.md` and the skills; a workflow to download a
-  finished PoE2 league from poe2scout.
-- **Open questions:** PoE2 1.0 (reported for 2026-12-11) may change the economy enough that the
-  early-access leagues predict it poorly; backtest its first weeks before trusting it. poe2scout has
-  almost no unique prices from July to October 2026 (Runes of Aldur after day 60, Forbidden Rites
-  before ~day 49).
+- **PoE2 league swap.** `GAMES.poe2.currentLeague` and its start date are set by hand. PoE2 1.0
+  (reported for 2026-12-11) starts a new league: until they're changed, the page prices Forbidden
+  Rites. Then rerun `scripts/download-poe2-history.ts` and `npm run db:ingest-poe2` so the ended
+  league joins the history. A check like PoE1's (poe.ninja's PoE2 league list, start date from the
+  first exchange hour; GGG's leagues API needs a login for PoE2) would open the PR.
+- **Current-league chart line.** PoE2's line comes from the history file, so it stops at the last
+  download. A daily PoE2 snapshot like PoE1's `history/` CSVs would keep it current.
+- **Detail page, trade links, Exchange Price** for PoE2 rows (the item page and lib/faustus.ts are
+  PoE1-only; PoE2's trade site is `/trade2/`).
+- **A PoE2-trained model**, once there's enough PoE2 data to beat the PoE1-trained one.
+- **1.0 may break the history.** Backtest the new league's first weeks before trusting it.
+- poe2scout has almost no unique prices from July to October 2026 (Runes of Aldur after day 60,
+  Forbidden Rites before ~day 49), so 30-day unique forecasts can be missing mid-league.
 
 ---
 

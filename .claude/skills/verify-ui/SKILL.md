@@ -19,6 +19,9 @@ AGENTS.md: a UI change isn't done until it works at 1280px **and** ~390px.
    - Desktop viewport 1280x900, then phone 390x844 (use `hasTouch`/`isMobile` for gesture changes).
    - Pages to hit for shared-row changes: `/` (Flip Predictions), Past league simulator, Currency
      Exchange Flip, Divination Card Flips, Dust Value, and `/item/<category>/<Name_With_Underscores>`.
+     Flip Predictions has a PoE 1 / PoE 2 switch (`getByRole("tab", { name: "PoE 2" })`, remembered
+     in localStorage `flip-predictions-game`): check both, including a PoE2 row's chart (prices in
+     "ex", PoE2 leagues in the legend).
      Sold Listings (`/sold-listings`) needs data: use the `preview/sold-listings-mock` branch or a
      `page.route` fixture (see the `sold-tracker` skill).
    - Interact for real: click/tap the thing you changed, expand a row, drag the slider.

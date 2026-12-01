@@ -47,6 +47,7 @@ next-env.d.ts
 # transient WAL file and any other stray .duckdb file (e.g. a local scratch DB) stay ignored.
 /db/*.duckdb
 !/db/history.duckdb
+!/db/history-poe2.duckdb
 /db/*.duckdb.wal
 
 # ML experiment virtualenv and artifacts
@@ -69,3 +70,5 @@ __pycache__/
 # The sold listing tracker's working state from a local run (scripts/track-sold-listings.ts). The
 # workflow publishes the real one to the sold-tracker-data branch.
 /.sold-tracker/
+# scripts/precompute-predictions.ts --game poe2 writes poe2/predictions.json (published like /predictions.json).
+/poe2/
