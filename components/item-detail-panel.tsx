@@ -117,7 +117,7 @@ interface ItemDetailPanelProps {
   category: "currency" | "item";
   historyName: string;
   variant?: string;
-  /** PoE1 by default; app/poe2/item/... passes "poe2" (PoE2 prices in Exalted, its own history and
+  /** PoE1 by default; /poe2/item/... (rewritten to the item page with ?game=poe2) passes "poe2" (PoE2 prices in Exalted, its own history and
    *  predictions, no Currency Exchange or divination card sections, poe2wiki). */
   game?: Game;
 }

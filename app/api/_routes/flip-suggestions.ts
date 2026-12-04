@@ -10,7 +10,7 @@ import { GAMES, parseGame } from "@/lib/games";
 const RESPONSE_CACHE_TTL_MS = 60 * 1000;
 
 // A plain read - deliberately a Route Handler rather than a Server Action; see the comment in
-// app/api/mirage-simulation/route.ts for why.
+// app/api/_routes/past-league-simulation.ts for why.
 //
 // cachedJsonResponse (not plain jsonResponse) for both branches below - this is every item/currency
 // in the app, at one specific duration, fetched repeatedly (the main Flip Predictions table on every

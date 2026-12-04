@@ -88,7 +88,7 @@ function weakerTier(a: LiquidityTier, b: LiquidityTier): LiquidityTier {
 
 // Short-lived cache + in-flight-promise coalescing, same pattern and reasoning as
 // lib/flip-suggestions.ts's own getFlipSuggestions cache: this is called both by
-// app/api/divination-flips/route.ts (the Divination Card Flips table) AND by
+// app/api/_routes/divination-flips.ts (the Divination Card Flips table) AND by
 // components/item-detail-panel.tsx (checking whether the current item is a priceable card), so a
 // page that fires both around the same time - or several people/tabs hitting either at once -
 // would otherwise each independently redo the full currency/item-price fetch and per-card matching

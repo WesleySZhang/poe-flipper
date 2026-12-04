@@ -126,7 +126,7 @@ export async function getPrecomputedFlipSuggestions(
 /**
  * The raw precomputed file, validated for TODAY's (league, currentDay) exactly like
  * getPrecomputedFlipSuggestions above, but not reconstructed into any one duration - backs
- * app/api/flip-suggestions/precomputed/route.ts, which ships the whole thing to the browser ONCE so
+ * app/api/_routes/flip-suggestions-precomputed.ts, which ships the whole thing to the browser ONCE so
  * components/flip-suggestions-panel.tsx can reconstruct every duration locally (via
  * lib/predicted-suggestion.ts's reconstructAllFlipSuggestions) with zero further network round-trips,
  * including while the "Days ahead" slider is being dragged - see that component for why that matters.
@@ -147,7 +147,7 @@ export async function getPrecomputedPredictionsFile(
  * predictedCurve prop). Undefined on the same terms as getPrecomputedFlipSuggestions above (stale
  * file, no file, league/day mismatch) or if this specific item isn't in the file at all (e.g. it
  * wasn't priceable at any horizon today - see scripts/precompute-predictions.ts). There is
- * deliberately NO live fallback for this one (see app/api/flip-suggestion-curve/route.ts's own
+ * deliberately NO live fallback for this one (see app/api/_routes/flip-suggestion-curve.ts's own
  * comment) - undefined here just means the chart draws a plain straight line instead of a detailed
  * curve, not "recompute the whole catalog live," which used to cause multi-minute, CPU-pegging
  * stalls for the (common, not rare) case of an item simply missing from today's file.

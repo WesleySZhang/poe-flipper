@@ -526,10 +526,9 @@ The app deploys to Vercel as a normal Next.js project; nothing is trained in pro
 | Path | What it is |
 | --- | --- |
 | `app/page.tsx` | Flip Predictions (renders `components/dashboard.tsx`; code/routes still say "flip-suggestions") |
-| `app/poe2/item/[category]/[key]/page.tsx` | A PoE2 item's page (same panel as `app/item/...`, `game="poe2"`) |
-| `app/item/[category]/[key]/` | Item detail page |
+| `app/item/[category]/[key]/page.tsx` | An item's page; PoE2's `/poe2/item/...` is rewritten to it with `?game=poe2` (`next.config.ts`) |
 | `app/currency_exchange_flip/`, `app/divination-cards/`, `app/dust-value/`, `app/sold-listings/`, `app/past-league-simulator/` (`/mirage-simulator` redirects there), `app/current-league-tester/` | Other pages |
-| `app/api/*/route.ts` | Read-only JSON endpoints (Route Handlers, not Server Actions) |
+| `app/api/[...path]/route.ts`, `app/api/_routes/*.ts` | The JSON endpoints (Route Handlers, not Server Actions): one catch-all route that hands each `/api/<name>` to its handler file, so all of them are one Vercel function (Hobby allows 12) |
 | `proxy.ts`, `lib/site-auth.ts` | Password gate |
 
 ### Components

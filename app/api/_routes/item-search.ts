@@ -6,7 +6,7 @@ const MAX_RESULTS = 8;
 const MAX_QUERY_LENGTH = 60;
 
 // A plain read - deliberately a Route Handler rather than a Server Action; see the comment in
-// app/api/mirage-simulation/route.ts for why. Powers the header's global search (components/global-search.tsx).
+// app/api/_routes/past-league-simulation.ts for why. Powers the header's global search (components/global-search.tsx).
 export async function GET(request: Request) {
   const q = new URL(request.url).searchParams.get("q") ?? "";
   if (!q.trim() || q.length > MAX_QUERY_LENGTH) return jsonResponse([], request);

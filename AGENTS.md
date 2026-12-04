@@ -47,6 +47,14 @@ it with the `run` skill/Playwright at a phone-width viewport (or an emulated tou
 anything pointer/gesture-related), not only at desktop width. A change that works at 1280px and
 silently breaks or misclicks at 390px isn't done.
 
+## Vercel function limit
+
+The app deploys on Vercel's Hobby plan: at most 12 serverless functions per deployment, and every
+API route or dynamic page is one. All endpoints therefore live in one catch-all route
+(`app/api/[...path]/route.ts`, handlers in `app/api/_routes/`), and PoE2 item pages are a rewrite
+onto the item page. Add an endpoint there, not as a new `app/api/<name>/route.ts`; check the build's
+`ƒ` routes stay few (see the `new-page` skill).
+
 ## Keep on-page text short
 
 Labels, captions, empty-state messages, tooltips - anything a user reads on a card or in a table -

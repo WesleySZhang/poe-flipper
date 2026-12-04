@@ -29,6 +29,10 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [{ source: "/mirage-simulator", destination: "/past-league-simulator", permanent: true }];
   },
+  // PoE2 item pages share PoE1's route (one Vercel function, not two - see app/item/[category]/[key]/page.tsx).
+  async rewrites() {
+    return [{ source: "/poe2/item/:category/:key", destination: "/item/:category/:key?game=poe2" }];
+  },
 };
 
 export default nextConfig;

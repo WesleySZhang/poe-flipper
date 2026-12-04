@@ -3,7 +3,7 @@ import { getFaustusPrice } from "@/lib/faustus";
 import { CURRENT_LEAGUE } from "@/lib/league-recency";
 
 // A plain read - deliberately a Route Handler rather than a Server Action; see the comment in
-// app/api/mirage-simulation/route.ts for why. Backs the flip-suggestions table's on-demand
+// app/api/_routes/past-league-simulation.ts for why. Backs the flip-suggestions table's on-demand
 // "Faustus Price" button - fetched only when clicked, rather than upfront for every row, since most
 // rows already have a poe.ninja price and never need this at all.
 export async function GET(request: Request) {

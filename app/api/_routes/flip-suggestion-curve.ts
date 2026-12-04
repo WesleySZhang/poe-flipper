@@ -12,7 +12,7 @@ import { GAMES, parseGame } from "@/lib/games";
 // suggestions table fetch, so this never runs for rows nobody looks at.
 //
 // A plain read - deliberately a Route Handler rather than a Server Action; see the comment in
-// app/api/mirage-simulation/route.ts for why.
+// app/api/_routes/past-league-simulation.ts for why.
 //
 // Live fallback only when the WHOLE file is unavailable (missing, or too old to shift to today), and
 // then built once for every item and cached (lib/flip-suggestions.ts's getLiveFlipSuggestionCurve).

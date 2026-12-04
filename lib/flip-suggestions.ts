@@ -155,7 +155,7 @@ function buildSuggestion(
 
 // Short-lived cache, keyed on every input this function's result actually depends on - this is the
 // expensive live-fallback path (a full DB growth-ratio scan across every item plus the learned
-// model, run cross-sectionally) that app/api/flip-suggestions/route.ts only reaches when the daily
+// model, run cross-sectionally) that app/api/_routes/flip-suggestions.ts only reaches when the daily
 // precomputed file is missing/stale, but the per-item detail page (components/item-detail-panel.tsx)
 // hits it directly for its "predicted curve" fetch AND its own live-suggestions fallback on every
 // mount, alongside sibling requests (divination-flips, item-detail) that also do their own heavy DB
@@ -339,7 +339,7 @@ export interface PredictionCurvePoint {
 
 /**
  * Every item's 1-30 day curve, computed live - ONLY for when the day's precomputed file is missing or
- * stale for this game (app/api/flip-suggestion-curve/route.ts checks that first). It runs the whole
+ * stale for this game (app/api/_routes/flip-suggestion-curve.ts checks that first). It runs the whole
  * catalog once per duration, so it's built once per (game, league, day) for every item together,
  * shared by concurrent callers and cached, never per item: a per-item live fallback is what used to
  * stall the page (see that route's comment). An item missing from a file that does exist still gets

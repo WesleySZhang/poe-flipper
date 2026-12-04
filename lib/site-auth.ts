@@ -6,7 +6,7 @@
 export const SITE_PASSWORD = process.env.SITE_PASSWORD;
 
 if (!SITE_PASSWORD) {
-  // Fails closed: app/api/login/route.ts compares against this with `!==`, and a real password
+  // Fails closed: app/api/_routes/login.ts compares against this with `!==`, and a real password
   // string can never strictly equal `undefined`, so login just always rejects rather than
   // silently accepting anything - but warn loudly, since that's an easy thing to forget to set.
   console.warn(

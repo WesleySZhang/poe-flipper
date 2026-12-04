@@ -23,7 +23,7 @@ interface UseItemHistoryExpandArgs {
   historyName: string;
   variant?: string;
   /** When true, also fetches this item's full day-1-30 predicted curve on expand (see
-   *  app/api/flip-suggestion-curve/route.ts) so the chart draws a detailed forecast line instead of
+   *  app/api/_routes/flip-suggestion-curve.ts) so the chart draws a detailed forecast line instead of
    *  a single straight segment to targetDay - see PriceHistoryChart's predictedCurve prop. Only
    *  meaningful for a row that's pricing TODAY's real league day against TODAY's live prices (the
    *  curve endpoint always answers for "today"); the mirage simulator's replayed-history rows leave
@@ -122,7 +122,7 @@ interface ItemHistoryRowProps {
   currentValue?: number;
   predictedValue?: number;
   /** When true, also fetches this item's full day-1-30 predicted curve on expand (see
-   *  app/api/flip-suggestion-curve/route.ts) so the chart draws a detailed forecast line instead of
+   *  app/api/_routes/flip-suggestion-curve.ts) so the chart draws a detailed forecast line instead of
    *  a single straight segment to targetDay - see PriceHistoryChart's predictedCurve prop. Only
    *  meaningful for a row that's pricing TODAY's real league day against TODAY's live prices (the
    *  curve endpoint always answers for "today"); the mirage simulator's replayed-history rows leave

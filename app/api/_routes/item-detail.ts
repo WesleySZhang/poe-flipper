@@ -8,7 +8,7 @@ import { GAMES, parseGame } from "@/lib/games";
 // precomputed-predictions machinery instead.
 //
 // A plain read - deliberately a Route Handler rather than a Server Action; see the comment in
-// app/api/mirage-simulation/route.ts for why.
+// app/api/_routes/past-league-simulation.ts for why.
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const category = searchParams.get("category");

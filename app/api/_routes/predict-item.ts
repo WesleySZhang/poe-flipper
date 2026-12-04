@@ -9,7 +9,7 @@ import { MEDIUM_TIER_MIN } from "@/lib/confidence";
 import { CURRENT_LEAGUE } from "@/lib/league-recency";
 
 // A plain read - deliberately a Route Handler rather than a Server Action; see the comment in
-// app/api/mirage-simulation/route.ts for why.
+// app/api/_routes/past-league-simulation.ts for why.
 //
 // Returns only the trained ratio/confidence for one named item - never a predicted price. The
 // current-league tester applies the ratio to a price the user types in by hand (poe.ninja doesn't

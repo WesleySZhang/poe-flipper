@@ -11,7 +11,7 @@ import { GAMES, parseGame } from "@/lib/games";
 // exactly like this endpoint didn't exist and falls back to its normal per-duration fetch.
 //
 // A plain read - deliberately a Route Handler rather than a Server Action; see the comment in
-// app/api/mirage-simulation/route.ts for why.
+// app/api/_routes/past-league-simulation.ts for why.
 //
 // cachedJsonResponse (not plain jsonResponse) - this is the single biggest, most-repeated payload
 // in the app (every item at every precomputed duration), fetched fresh by EVERY page that has a
