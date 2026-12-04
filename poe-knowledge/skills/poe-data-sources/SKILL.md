@@ -135,6 +135,12 @@ owner's play knowledge, `[unsure]` unchecked - never present these as settled.
   category); chunk names change every deploy, so find it by walking the imports from the page's
   entry scripts (~50 files, ~2 s). `/poe1/api/data/index-state` lists leagues only. `[verified]`
   (`fetchNinjaCategories` in `scripts/generated-data.ts`)
+- **poe.ninja's HTML pages sit behind a Cloudflare challenge** (since ~2026-11-19): Node's `fetch`
+  gets a 403 "Just a moment..." page whatever the User-Agent, and so does a fake browser UA
+  (`Mozilla/5.0`) from curl; curl with a descriptive app UA gets the real page. Its `/poe1|poe2/api/`
+  endpoints and `assets.poe.ninja` still answer Node. Scripts that need a page use curl as a
+  fallback (`fetchNinjaPage` in `scripts/generated-data.ts`). Whether GitHub's runners pass is
+  checked by the next "Check for new items" run. `[verified]` (2026-12-03, locally)
 - poe.ninja item pages: `https://poe.ninja/poe1/economy/<league-lowercase>/<category-slug>/<detailsId>`
   (e.g. `.../allflame/divination-cards/the-nurse`). Category slugs are read off poe.ninja's nav; a stash
   item's `detailsId` comes on its API line (it folds in variant + base type), a currency-style one is the
