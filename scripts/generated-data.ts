@@ -11,12 +11,15 @@
  *
  * Not part of the running app.
  */
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 
 const REPOE_BASE_ITEMS_URL = "https://repoe-fork.github.io/base_items.json";
 const EXCHANGE_URL = "https://web.poecdn.com/api/currency-exchange";
-const USER_AGENT = "Mozilla/5.0";
+// A descriptive app User-Agent, as poe.ninja's API docs ask, not a fake browser one ("Mozilla/5.0"
+// gets Cloudflare's challenge page on poe.ninja since ~2026-11-19). See fetchNinjaPage for the rest.
+const USER_AGENT = "poe-flipper/0.1.0 (personal, non-commercial; unaffiliated with GGG)";
 
 export const ROOT = path.join(__dirname, "..");
 
@@ -253,8 +256,31 @@ const NINJA_ASSETS = "https://assets.poe.ninja/_astro/";
  * Throws if the result looks wrong (too few categories, or no DivinationCard) rather than returning
  * something a caller would act on.
  */
+/**
+ * One of poe.ninja's HTML pages. Since ~2026-11-19 Cloudflare answers Node's fetch on poe.ninja's
+ * pages with a 403 "Just a moment..." challenge whatever the User-Agent, while curl with this app's
+ * User-Agent gets the real page (checked 2026-12-03; its API and assets.poe.ninja still answer Node).
+ * So: fetch, and on a challenge (no script tags) ask curl. Throws with the status if neither works.
+ */
+function hasScripts(html: string): boolean {
+  return /_astro\/[A-Za-z0-9_.-]+\.mjs/.test(html);
+}
+async function fetchNinjaPage(url: string): Promise<string> {
+  const res = await fetch(url, { headers: { "User-Agent": USER_AGENT } });
+  const html = await res.text();
+  if (hasScripts(html)) return html;
+  let curled = "";
+  try {
+    curled = execFileSync("curl", ["-s", "-L", "-A", USER_AGENT, url], { encoding: "utf8", maxBuffer: 20 * 1024 * 1024 });
+  } catch {
+    // curl missing or failed - reported below.
+  }
+  if (hasScripts(curled)) return curled;
+  throw new Error(`poe.ninja page ${url} came back without its scripts (fetch: ${res.status}; curl too) - Cloudflare's challenge page?`);
+}
+
 export async function fetchNinjaCategories(league: string): Promise<NinjaCategory[]> {
-  const html = await (await fetch(`${NINJA_PAGE}/${league.toLowerCase()}/currency`, { headers: { "User-Agent": USER_AGENT } })).text();
+  const html = await fetchNinjaPage(`${NINJA_PAGE}/${league.toLowerCase()}/currency`);
   let frontier = [...new Set([...html.matchAll(/_astro\/([A-Za-z0-9_.-]+\.mjs)/g)].map((m) => m[1]))];
   const seen = new Set<string>();
   let config: string | undefined;
