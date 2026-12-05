@@ -41,6 +41,7 @@ export const RELIABLE_CATEGORIES_ORDERED: string[] = [
   "Resonator",
   "Wombgift",
   "Vial",
+  "IncursionTemple",
   // Path of Exile 2 (poe.ninja's PoE2 exchange categories - see lib/poe2-ninja.ts). "Currency" is
   // shared with PoE1 above. Each page passes only its own game's categories, so these never show
   // in a PoE1 filter.
@@ -74,6 +75,7 @@ export const UNIQUE_CATEGORIES_ORDERED: string[] = [
   "UniqueJewel",
   "ClusterJewel",
   "ForbiddenJewel", // Forbidden Flame/Flesh: priced by which ascendancy notables are in the meta
+  "ShrineBelt",
   "UniqueFlask",
   "UniqueAccessory",
   "UniqueArmour",
