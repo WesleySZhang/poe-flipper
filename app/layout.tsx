@@ -35,7 +35,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${schibsted.variable} ${geistMono.variable} ${cinzel.variable} h-full antialiased`}
       suppressHydrationWarning
     >
-      <body className="min-h-full flex flex-col">
+      {/* suppressHydrationWarning: browser extensions (e.g. ColorZilla's cz-shortcut-listen) add
+          attributes to <body> before React loads. Only this element's own attributes are ignored. */}
+      <body className="min-h-full flex flex-col" suppressHydrationWarning>
         {/* Before anything paints: the remembered game onto <html data-game> (lib/use-game.ts). */}
         <script dangerouslySetInnerHTML={{ __html: GAME_INIT_SCRIPT }} />
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false} disableTransitionOnChange>
