@@ -248,6 +248,9 @@ export interface CurrencyPrice {
 // real ~1.2s off getAllCurrentCurrencyPrices's cold-cache time. The exchange-overview fetch below
 // still runs for every type, since for those other 17 it's the ONLY source that has any data at all.
 const STASH_SCRAPE_TYPES: readonly CurrencyOverviewType[] = ["Currency", "Fragment"];
+// Types whose exchange price replaces the stash scrape's when both have the item - today, every
+// type the stash scrape still covers (see getAllCurrentCurrencyPrices).
+const EXCHANGE_WINS_TYPES: readonly CurrencyOverviewType[] = ["Currency", "Fragment"];
 
 /** Price (+ type, for filtering) keyed by currency/fragment name, merged across all currency overview types. */
 export async function getAllCurrentCurrencyPrices(
@@ -315,11 +318,13 @@ export async function getAllCurrentCurrencyPrices(
       const name = type === "Currency" ? tradeIdToName.get(line.id) : idToName.get(line.id);
       if (!name) continue;
       const existing = prices.get(name);
-      // For Currency specifically, exchange data replaces the stash value outright (see above) -
-      // for every other type, only fill a gap the stash scrape left empty, so a type that DOES
-      // still have working stash data isn't silently overridden by this fallback.
-      // The volume is still worth keeping - the stash scrape has none.
-      if (type !== "Currency" && existing) {
+      // Exchange data replaces the stash value outright for every type that has both (Currency and
+      // Fragment): it's what poe.ninja's own site shows, and the stash scrape can be badly off. Early
+      // in Covens (2026-12-05) it read Synthesising Fragment 1c vs 21c on the exchange (42k chaos
+      // traded), Simulacrum 1c vs 306c, Cursed Poppet 10c vs 502c - one data point of low listings.
+      // The stash value only stays for items the exchange doesn't list (some Reliquary Keys).
+      if (!EXCHANGE_WINS_TYPES.includes(type) && existing) {
+        // Volume is still worth keeping - the stash scrape has none.
         prices.set(name, { ...existing, volumeChaos: line.volumePrimaryValue });
         continue;
       }
