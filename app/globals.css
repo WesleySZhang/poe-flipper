@@ -3,6 +3,8 @@
 @import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
+/* PoE 2 mode (<html data-game="poe2">, see lib/use-game.ts) - e.g. `poe2:hidden` on PoE 1-only nav links. */
+@custom-variant poe2 (&:where([data-game="poe2"] *));
 
 @theme inline {
   --color-background: var(--background);

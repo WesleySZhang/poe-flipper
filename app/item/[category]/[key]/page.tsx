@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { AppHeader } from "@/components/app-header";
 import { ItemDetailPanel } from "@/components/item-detail-panel";
+import { FollowGame } from "@/components/poe1-only";
 import { parseItemDetailUrlKey, formatItemDisplayName } from "@/lib/poe-ninja";
 import { parseGame } from "@/lib/games";
 
@@ -30,6 +31,7 @@ export default async function ItemDetailPage({
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 p-2 sm:p-6">
       <AppHeader title={game === "poe2" ? `${title} (PoE 2)` : title} />
+      <FollowGame game={game} />
       <ItemDetailPanel category={category} historyName={name} variant={variant} game={game} />
     </div>
   );

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Cinzel, Geist_Mono, Schibsted_Grotesk } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import { ThemeProvider } from "@/components/theme-provider";
+import { GAME_INIT_SCRIPT } from "@/lib/use-game";
 import "./globals.css";
 
 // The UI face: a grotesk with real heavy weights for the page titles.
@@ -35,6 +36,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col">
+        {/* Before anything paints: the remembered game onto <html data-game> (lib/use-game.ts). */}
+        <script dangerouslySetInnerHTML={{ __html: GAME_INIT_SCRIPT }} />
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false} disableTransitionOnChange>
           <div className="flex min-h-full flex-1 flex-col">
             <div className="flex-1">{children}</div>

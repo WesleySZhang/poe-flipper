@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { humanizeCategoryName } from "@/lib/category-reliability";
 import { itemPagePath } from "@/lib/games";
 import type { ItemSearchResult } from "@/lib/item-search";
+import { useGame } from "@/lib/use-game";
 
 const DEBOUNCE_MS = 150;
 
@@ -31,15 +32,18 @@ export function GlobalSearch({ variant }: { variant: "desktop" | "mobile" }) {
   const [active, setActive] = useState(0);
   const [mobileOpen, setMobileOpen] = useState(false);
 
+  const game = useGame();
   const trimmed = query.trim();
   // Results for a query that's since changed are stale - hide them rather than flash old matches.
-  const visible = open && trimmed !== "" && settledQuery === trimmed ? results : [];
+  const visible =
+    open && trimmed !== "" && settledQuery === trimmed ? results : [];
 
   useEffect(() => {
     if (!trimmed) return;
     const controller = new AbortController();
     const timer = setTimeout(() => {
-      fetch(`/api/item-search?q=${encodeURIComponent(trimmed)}`, { signal: controller.signal })
+      // Only the site-wide game's items (lib/use-game.ts).
+      fetch(`/api/item-search?q=${encodeURIComponent(trimmed)}${game ? `&game=${game}` : ""}`, { signal: controller.signal })
         .then((res) => (res.ok ? (res.json() as Promise<ItemSearchResult[]>) : []))
         .then((data) => {
           setResults(data);
@@ -52,7 +56,7 @@ export function GlobalSearch({ variant }: { variant: "desktop" | "mobile" }) {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [trimmed]);
+  }, [trimmed, game]);
 
   function close() {
     setOpen(false);
@@ -160,7 +164,7 @@ export function GlobalSearch({ variant }: { variant: "desktop" | "mobile" }) {
                 >
                   <span className="min-w-0 break-words">{r.displayName}</span>
                   <span className="shrink-0 text-xs text-muted-foreground">
-                    {r.game === "poe2" ? `PoE 2 · ${humanizeCategoryName(r.type)}` : humanizeCategoryName(r.type)}
+                    {humanizeCategoryName(r.type)}
                   </span>
                 </li>
               ))}

@@ -19,8 +19,9 @@ AGENTS.md: a UI change isn't done until it works at 1280px **and** ~390px.
    - Desktop viewport 1280x900, then phone 390x844 (use `hasTouch`/`isMobile` for gesture changes).
    - Pages to hit for shared-row changes: `/` (Flip Predictions), Past league simulator, Currency
      Exchange Flip, Divination Card Flips, Dust Value, and `/item/<category>/<Name_With_Underscores>`.
-     Flip Predictions has a PoE 1 / PoE 2 switch (`getByRole("tab", { name: "PoE 2" })`, remembered
-     in localStorage `flip-predictions-game`): check both, including a PoE2 row's chart (prices in
+     The header's PoE 1 / PoE 2 switch is site-wide (`getByRole("tab", { name: "PoE 2" })`, remembered
+     in localStorage `poe-flipper-game`; a fresh browser context starts on PoE 1). In PoE 2 mode only
+     Flip Predictions is in the nav; other pages show "PoE 1 only." Check Flip Predictions in both, including a PoE2 row's chart (prices in
      "ex", PoE2 leagues in the legend) and a PoE2 row's name link (`/poe2/item/...`).
    - Price charts: the dotted Predicted line starts on the solid current-league line's last point
      (today's live price) and has day-by-day detail when the day's predictions file exists.

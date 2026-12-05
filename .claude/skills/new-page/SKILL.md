@@ -11,7 +11,10 @@ description: Use when adding a new page to this app, or reworking a page panel's
    `<div className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-2 sm:p-6">`, `<AppHeader title="..." />`,
    then the panel. The login gate (`proxy.ts` matcher) covers new routes on its own.
 2. Nav link: add `{ href, label }` to `components/app-header.tsx` - the main list, or the Testing
-   dropdown list for test tools.
+   dropdown list for test tools. A PoE 1-only page (most are; PoE 2 has only Flip Predictions) gets
+   `poe1Only: true` (hidden in PoE 2 mode) and its panel wrapped in `<Poe1Only>` in `page.tsx`
+   (`components/poe1-only.tsx`). A page for both games reads the game with `useGame()`
+   (`lib/use-game.ts`) and goes in `BOTH_GAMES_PATHS` in `components/game-toggle.tsx`.
 3. The panel: `components/<name>-panel.tsx` (`"use client"`), data from an endpoint: add
    `app/api/_routes/<name>.ts` (export `GET`/`POST`) and its line in `app/api/[...path]/route.ts`'s
    `ROUTES`. **Don't add a new `app/api/<name>/route.ts` or another dynamic page route:** each is its

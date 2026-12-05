@@ -81,11 +81,15 @@ function rank(lower: string, query: string): number {
   return lower.includes(query) ? 2 : -1;
 }
 
-export async function searchItems(league: string, query: string, limit: number): Promise<ItemSearchResult[]> {
+/** `game`: only that game's items (the site-wide game); omitted = both. */
+export async function searchItems(league: string, query: string, limit: number, game?: Game): Promise<ItemSearchResult[]> {
   const q = query.trim().toLowerCase();
   if (!q) return [];
   const hits: Array<{ entry: IndexEntry; rank: number }> = [];
-  const [poe1Entries, poe2Entries] = await Promise.all([getIndex(league), getPoe2Index()]);
+  const [poe1Entries, poe2Entries] = await Promise.all([
+    game === "poe2" ? [] : getIndex(league),
+    game === "poe1" ? [] : getPoe2Index(),
+  ]);
   for (const entry of [...poe1Entries, ...poe2Entries]) {
     const r = rank(entry.lower, q);
     if (r >= 0) hits.push({ entry, rank: r });

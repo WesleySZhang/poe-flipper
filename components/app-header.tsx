@@ -17,20 +17,23 @@ import {
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { GlobalSearch } from "@/components/global-search";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { GameToggle } from "@/components/game-toggle";
 
+// `poe1Only`: hidden in PoE 2 mode (the site-wide game, lib/use-game.ts) - PoE 2 has only Flip
+// Predictions so far. Hidden with CSS (`poe2:hidden`), so there's no flash before hydration.
 const NAV_LINKS = [
   { href: "/", label: "Flip Predictions" },
-  { href: "/currency_exchange_flip", label: "Currency Exchange Flip" },
-  { href: "/divination-cards", label: "Divination Card Flips" },
-  { href: "/dust-value", label: "Dust Value" },
-  { href: "/sold-listings", label: "Sold Listings" },
+  { href: "/currency_exchange_flip", label: "Currency Exchange Flip", poe1Only: true },
+  { href: "/divination-cards", label: "Divination Card Flips", poe1Only: true },
+  { href: "/dust-value", label: "Dust Value", poe1Only: true },
+  { href: "/sold-listings", label: "Sold Listings", poe1Only: true },
 ];
 
 // Testing/simulation utilities, not same-day-actionable tools - grouped under one "Testing" menu so
 // the nav doesn't read as five equal destinations.
 const TESTING_LINKS = [
-  { href: "/past-league-simulator", label: "Past league simulator" },
-  { href: "/current-league-tester", label: "League tester" },
+  { href: "/past-league-simulator", label: "Past league simulator", poe1Only: true },
+  { href: "/current-league-tester", label: "League tester", poe1Only: true },
 ];
 
 /**
@@ -71,6 +74,7 @@ export function AppHeader({ title }: { title: string }) {
                   onClick={() => setSheetOpen(false)}
                   className={cn(
                     "px-2 py-2 text-sm hover:bg-muted",
+                    "poe1Only" in l && l.poe1Only && "poe2:hidden",
                     pathname === l.href ? "font-bold underline decoration-[3px] underline-offset-[6px]" : "text-muted-foreground"
                   )}
                 >
@@ -87,7 +91,7 @@ export function AppHeader({ title }: { title: string }) {
         <NavigationMenu className="hidden xl:flex" aria-label="Pages">
           <NavigationMenuList>
             {NAV_LINKS.map((l) => (
-              <NavigationMenuItem key={l.href}>
+              <NavigationMenuItem key={l.href} className={cn(l.poe1Only && "poe2:hidden")}>
                 <NavigationMenuLink
                   active={pathname === l.href}
                   render={<Link href={l.href} />}
@@ -104,7 +108,8 @@ export function AppHeader({ title }: { title: string }) {
                 </NavigationMenuLink>
               </NavigationMenuItem>
             ))}
-            <NavigationMenuItem>
+            {/* Every testing tool is PoE 1-only. */}
+            <NavigationMenuItem className="poe2:hidden">
               <NavigationMenuTrigger className={cn(isTestingRoute ? "font-bold underline decoration-[3px] underline-offset-[8px]" : "text-muted-foreground")}>
                 Testing
               </NavigationMenuTrigger>
@@ -126,6 +131,7 @@ export function AppHeader({ title }: { title: string }) {
         {/* Theme toggle sits LEFT of the search, so nothing next to the box reads as its submit
             button. Phone: search is an icon that opens an overlay; sm+: the inline box. */}
         <div className="ml-auto flex items-center gap-2">
+          <GameToggle />
           <ThemeToggle />
           <GlobalSearch variant="mobile" />
           <GlobalSearch variant="desktop" />

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { Loader2 } from "lucide-react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -38,7 +38,6 @@ import {
   type PriceUnit,
 } from "@/lib/price-unit";
 
-const GAME_STORAGE_KEY = "flip-predictions-game";
 
 function categoriesFor(game: Game): string[] {
   return game === "poe2" ? [...POE2_CATEGORIES] : ALL_CATEGORIES;
@@ -84,12 +83,10 @@ async function fetchPrecomputedFile(game: Game): Promise<PrecomputedPredictions 
   }
 }
 
-export function FlipSuggestionsPanel() {
-  // PoE1 or PoE2 - same table and predictor, each game's own data and base currency (Chaos / Exalted).
-  // Remembered per browser; a ref too, so a response for the game the user just switched away from
-  // is dropped instead of overwriting the new game's rows.
-  const [game, setGame] = useState<Game>("poe1");
-  const gameRef = useRef<Game>("poe1");
+/** PoE1 or PoE2 - same table and predictor, each game's own data and base currency (Chaos / Exalted).
+ *  The game is the site-wide one (lib/use-game.ts); FlipPredictions remounts this per game (`key`), so
+ *  nothing carries over and a late response for the other game lands on an unmounted instance. */
+export function FlipSuggestionsPanel({ game }: { game: Game }) {
   const { baseUnit } = GAMES[game];
   // Server-fetched fallback, used only for a duration the precomputed file below doesn't cover
   // (past PRECOMPUTED_MAX_DURATION_DAYS, or the file itself missing/stale) - see displaySuggestions.
@@ -117,12 +114,12 @@ export function FlipSuggestionsPanel() {
   // clamped to PRECOMPUTED_MAX_DURATION_DAYS like sliderValue above - a typed value past the slider's
   // own max should still show the real typed number here, not the slider's clamped display value.
   const inputValue = dragValue ?? durationDays;
-  const [hiddenCategories, setHiddenCategories] = useState<Set<string>>(() => defaultHiddenCategories("poe1"));
+  const [hiddenCategories, setHiddenCategories] = useState<Set<string>>(() => defaultHiddenCategories(game));
   const [page, setPage] = useState(0);
   const [searchText, setSearchText] = useState("");
   const [currentRange, setCurrentRange] = useState<NumericRange>({});
   const [sort, setSort] = useState<SortState<SortKey>>({ key: "change", direction: "desc" });
-  const [priceUnit, setPriceUnit] = useState<PriceUnit>("chaos");
+  const [priceUnit, setPriceUnit] = useState<PriceUnit>(GAMES[game].baseUnit);
   const [faustusOnly, setFaustusOnly] = useState(false);
   // Low starts hidden - High/Medium only by default, same "curated by default" philosophy as the
   // category filter (see lib/category-reliability.ts's isDefaultEnabledCategory).
@@ -135,19 +132,8 @@ export function FlipSuggestionsPanel() {
   // Once, on mount - not keyed on anything, since the file itself only changes once a day and
   // covers every duration this page can show. See fetchPrecomputedFile's own doc.
   useEffect(() => {
-    fetchPrecomputedFile(game).then((data) => {
-      if (gameRef.current === game) setPrecomputedData(data);
-    });
+    fetchPrecomputedFile(game).then(setPrecomputedData);
   }, [game]);
-
-  // The remembered game, once on mount (localStorage can be missing or throw - then PoE1 stays).
-  useEffect(() => {
-    let stored: string | null = null;
-    try {
-      stored = localStorage.getItem(GAME_STORAGE_KEY);
-    } catch {}
-    if (stored === "poe2") changeGame("poe2");
-  }, []);
 
   // Reconstructed straight from the already-fetched file, for whichever duration is CURRENTLY
   // displayed - inputValue, not durationDays, so this updates on every drag tick, not just on
@@ -183,7 +169,6 @@ export function FlipSuggestionsPanel() {
     if (committedClientSuggestions !== undefined) return; // already answerable locally - no request needed
     startTransition(async () => {
       const rows = await fetchFlipSuggestions(durationDays, game);
-      if (gameRef.current !== game) return;
       setSuggestions(rows);
       setPage(0);
     });
@@ -258,23 +243,6 @@ export function FlipSuggestionsPanel() {
 
   function changeCurrentRange(range: NumericRange) {
     setCurrentRange(range);
-    setPage(0);
-  }
-
-  function changeGame(next: Game) {
-    if (next === gameRef.current) return;
-    gameRef.current = next;
-    setGame(next);
-    try {
-      localStorage.setItem(GAME_STORAGE_KEY, next);
-    } catch {}
-    // Nothing carries over: rows, prices and categories are the other game's.
-    setPrecomputedData(undefined);
-    setSuggestions([]);
-    setPriceUnit(GAMES[next].baseUnit);
-    setCurrentRange({});
-    setHiddenCategories(defaultHiddenCategories(next));
-    setFaustusOnly(false);
     setPage(0);
   }
 
@@ -366,12 +334,6 @@ export function FlipSuggestionsPanel() {
         </div>
         <div className="flex flex-wrap items-end gap-4">
           <div className="flex items-center gap-2">
-            <Tabs value={game} onValueChange={(value) => changeGame(value as Game)}>
-              <TabsList aria-label="Game">
-                <TabsTrigger value="poe1">{GAMES.poe1.label}</TabsTrigger>
-                <TabsTrigger value="poe2">{GAMES.poe2.label}</TabsTrigger>
-              </TabsList>
-            </Tabs>
             <Tabs value={priceUnit} onValueChange={(value) => changePriceUnit(value as PriceUnit)}>
               <TabsList>
                 <TabsTrigger value={baseUnit}>{baseUnit === "exalted" ? "Exalted" : "Chaos"}</TabsTrigger>

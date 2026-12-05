@@ -24,6 +24,10 @@ See [`TODO.md`](TODO.md) for open ideas and known gaps.
 
 ## Pages
 
+The header's **PoE 1 / PoE 2** switch sets the game for the whole site and is remembered per browser.
+PoE 2 has only Flip Predictions (and its item pages) so far; the other pages are PoE 1 only and leave
+the nav in PoE 2 mode.
+
 | Page | Path | What it's for |
 | --- | --- | --- |
 | **Flip Predictions** | `/` | Items ranked by predicted growth over a chosen number of days (default 7), for Path of Exile 1 or 2. |
@@ -51,7 +55,7 @@ live calculation). Each row shows the current price, predicted price, change and
   PoE1's categories come in tiers (Categories, Meta items, Etc.), only the first on by default; PoE2's
   are one group, all on (`GROUP_CATEGORIES_BY_TIER` in `lib/category-reliability.ts`).
 - **Chaos / Divine** toggle switches every price and ratio to that currency.
-- **PoE 1 / PoE 2** switches the whole table to Path of Exile 2 (remembered per browser): PoE2's own
+- **In PoE 2 mode** (the header switch) the table is Path of Exile 2's: PoE2's own
   past leagues and live poe.ninja prices, priced in **Exalted / Divine**, with the same model (it
   beat the alternatives on PoE2 too; `ml/README.md` section 13). A PoE2 row's name opens its PoE2
   item page; the icon opens poe2wiki. No trade link or Exchange Price column for PoE2 yet. PoE2's
@@ -152,8 +156,8 @@ followed: instant buyout, from the searches in [`sold-tracker/searches.md`](sold
 
 ### Item detail page
 
-Reached from any item name, or from the header search (which lists both games; PoE2 results say
-"PoE 2"). PoE2 items have their own page at `/poe2/item/...` (title ends "(PoE 2)"), in Exalted /
+Reached from any item name, or from the header search (the current game's items only). Opening an
+item page switches the site to that item's game. PoE2 items have their own page at `/poe2/item/...` (title ends "(PoE 2)"), in Exalted /
 Divine, without the Currency Exchange, divination card, poe.ninja and trade site parts. It shows:
 
 - a **Days ahead** slider and a large price chart with the detailed forecast line;
@@ -537,6 +541,7 @@ The app deploys to Vercel as a normal Next.js project; nothing is trained in pro
 | File | What it is |
 | --- | --- |
 | `app-header.tsx`, `global-search.tsx` | Header, page links and search |
+| `game-toggle.tsx`, `poe1-only.tsx`, `lib/use-game.ts` | The site-wide PoE 1 / PoE 2 switch, kept in localStorage; `Poe1Only` wraps PoE 1-only pages |
 | `item-history-row.tsx`, `item-history-card.tsx` | Shared table row (desktop) and card (mobile) every table uses |
 | `price-history-chart.tsx` | The price chart (past leagues gray, spotlight on hover or chip click, zoom brush) |
 | `item-detail-panel.tsx` | Item detail page content |
