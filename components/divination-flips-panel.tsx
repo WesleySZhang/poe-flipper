@@ -32,7 +32,7 @@ type SortKey = "cost" | "reward" | "profitPercent" | "profitAbs";
 
 // Same variant-as-state vocabulary as ConfidenceBadge/the Currency Exchange Flip page - no
 // green/amber, red stays reserved for warnings.
-const LIQUIDITY_VARIANT = { high: "default", medium: "secondary", low: "outline" } as const;
+const LIQUIDITY_VARIANT = { high: "highlight", medium: "secondary", low: "outline" } as const;
 const LIQUIDITY_LABEL = { high: "High", medium: "Medium", low: "Low" } as const;
 
 // Instant-buy figures are undefined for a card with no exchange market; such rows are filtered out
@@ -241,9 +241,7 @@ export function DivinationFlipsPanel() {
           />
         )}
         {!isPending && flips.length > 0 && (
-          // -mx-4 cancels CardContent's own px-4, so these rows bleed out to the Card's edge -
-          // same pattern as flip-suggestions-panel.tsx's own mobile card list.
-          <div className="-mx-4 flex flex-col gap-2 sm:hidden">
+          <div className="flex flex-col gap-2 sm:hidden">
             {paged.map((f) => (
               <ItemHistoryCard
                 key={f.name}

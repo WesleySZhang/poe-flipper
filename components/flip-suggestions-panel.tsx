@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CategoryFilter } from "@/components/category-filter";
+import { ChangeValue } from "@/components/change-value";
 import { ConfidenceBadge } from "@/components/confidence-badge";
 import { ConfidenceTierFilter } from "@/components/confidence-tier-filter";
 import { isTradeSiteItem, tradeSearchUrl } from "@/lib/trade-site";
@@ -32,7 +33,6 @@ import { sortByKey, toggleSort, type SortState } from "@/lib/sort";
 import {
   activePrice,
   activeRatio,
-  formatPercentChange,
   formatPriceValue,
   priceUnitLabel,
   type PriceUnit,
@@ -131,9 +131,6 @@ export function FlipSuggestionsPanel() {
 
   const currentDay = currentLeagueDay(GAMES[game].leagueStartDate);
   const categories = categoriesFor(game);
-  // Backtesting shows the model's predictions correlate well with what actually happens early in a
-  // league, but that correlation collapses past ~day 30 once the economy has largely settled.
-  const isStaleLeagueDay = currentDay > 30;
 
   // Once, on mount - not keyed on anything, since the file itself only changes once a day and
   // covers every duration this page can show. See fetchPrecomputedFile's own doc.
@@ -385,12 +382,6 @@ export function FlipSuggestionsPanel() {
         </div>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        {isStaleLeagueDay && (
-          <p className="text-xs font-medium text-red-600 dark:text-red-500">
-            Warning: It is Day-{currentDay} of the current league - the economy has largely settled by this point, so
-            predictions can be misleading.
-          </p>
-        )}
         <CategoryFilter
           categories={categories}
           selected={new Set(categories.filter((c) => !hiddenCategories.has(c)))}
@@ -449,10 +440,7 @@ export function FlipSuggestionsPanel() {
           />
         )}
         {hasData && (
-          // -mx-4 cancels CardContent's own px-4, so these rows bleed out to the Card's edge
-          // instead of sitting doubly-inset (Card's padding + the card's own) - only Dashboard's
-          // outer p-2 remains as the gap to the actual screen edge on mobile.
-          <div className="-mx-4 flex flex-col gap-2 sm:hidden">
+          <div className="flex flex-col gap-2 sm:hidden">
             {pagedSuggestions.map((s) => (
               <ItemHistoryCard
                 key={`${game}-${s.category}-${s.name}`}
@@ -500,7 +488,7 @@ export function FlipSuggestionsPanel() {
                   { label: `Predicted (${priceUnitLabel(priceUnit)})`, value: formatPriceValue(s.predictedChaosValue, s.predictedDivineValue, priceUnit) },
                   {
                     label: "Change",
-                    value: formatPercentChange(s.avgGrowthRatio, s.avgGrowthRatioDivine, priceUnit),
+                    value: <ChangeValue chaosRatio={s.avgGrowthRatio} divineRatio={s.avgGrowthRatioDivine} unit={priceUnit} />,
                     emphasized: true,
                   },
                 ]}
@@ -590,7 +578,7 @@ export function FlipSuggestionsPanel() {
                     {formatPriceValue(s.predictedChaosValue, s.predictedDivineValue, priceUnit)}
                   </TableCell>
                   <TableCell className="text-right">
-                    {formatPercentChange(s.avgGrowthRatio, s.avgGrowthRatioDivine, priceUnit)}
+                    <ChangeValue chaosRatio={s.avgGrowthRatio} divineRatio={s.avgGrowthRatioDivine} unit={priceUnit} />
                   </TableCell>
                   <TableCell>
                     <div className="flex justify-center">

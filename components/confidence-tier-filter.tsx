@@ -53,11 +53,10 @@ export function ConfidenceTierFilter({
               }
             }}
             className="shrink-0 cursor-pointer select-none justify-center p-0 text-xs"
-            // Inline, not Tailwind classes, for the actual circle geometry - the base Badge's own
-            // w-fit/rounded-4xl kept winning out over size-*/rounded-full despite those correctly
-            // overriding it in the merged class *string*, so this guarantees the shape rather than
-            // depending on class merge/specificity ordering.
-            style={{ width: large ? "2rem" : "1.5rem", height: large ? "2rem" : "1.5rem", borderRadius: "9999px" }}
+            // Inline, not Tailwind classes, for the square's geometry - the base Badge's own w-fit
+            // kept winning out over size-* despite that correctly overriding it in the merged class
+            // *string*, so this guarantees the shape rather than depending on class merge order.
+            style={{ width: large ? "2rem" : "1.5rem", height: large ? "2rem" : "1.5rem" }}
           >
             {TIER_LETTER[tier]}
           </Badge>

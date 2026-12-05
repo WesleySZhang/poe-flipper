@@ -141,7 +141,7 @@ export function ItemHistoryCard({
           <div className="flex min-w-0 flex-1 flex-wrap gap-x-3 gap-y-1.5">
             {fields.map((f, i) => (
               <div key={i} className="flex flex-col">
-                <span className="text-[10px] uppercase tracking-wide text-muted-foreground">{f.label}</span>
+                <span className="text-xs text-muted-foreground">{f.label}</span>
                 <span className={cn(f.emphasized ? "text-sm font-semibold" : "text-xs text-muted-foreground")}>
                   {f.value}
                 </span>
@@ -151,7 +151,7 @@ export function ItemHistoryCard({
           <div className="flex shrink-0 gap-3">
             {rightFields.map((f, i) => (
               <div key={i} className="flex flex-col items-end">
-                <span className="text-[10px] uppercase tracking-wide text-muted-foreground">{f.label}</span>
+                <span className="text-xs text-muted-foreground">{f.label}</span>
                 <span className={cn(f.emphasized ? "text-sm font-bold" : "text-sm font-semibold")}>{f.value}</span>
               </div>
             ))}

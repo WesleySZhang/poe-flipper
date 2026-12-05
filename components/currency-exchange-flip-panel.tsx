@@ -26,7 +26,7 @@ const PAGE_SIZE = 25;
 type SortKey = "buy" | "sell" | "profitPercent" | "profitAbs" | "profitPerGold";
 
 // Same variant-as-state vocabulary as ConfidenceBadge - no green/amber, red stays reserved for warnings.
-const LIQUIDITY_VARIANT = { high: "default", medium: "secondary", low: "outline" } as const;
+const LIQUIDITY_VARIANT = { high: "highlight", medium: "secondary", low: "outline" } as const;
 const LIQUIDITY_LABEL = { high: "High", medium: "Medium", low: "Low" } as const;
 
 /** Liquidity badge hover text: what traded on each leg's market. */
@@ -72,9 +72,6 @@ export function CurrencyExchangeFlipPanel() {
   const [isPending, startTransition] = useTransition();
 
   const currentDay = currentLeagueDay(CURRENT_LEAGUE_START_DATE);
-  // Same threshold as the flip-suggestions table's stale-league warning - late in a league most
-  // items' prices have settled, so there's less day-to-day movement left to create a spread at all.
-  const isStaleLeagueDay = currentDay > 30;
 
   useEffect(() => {
     startTransition(async () => {
@@ -180,11 +177,6 @@ export function CurrencyExchangeFlipPanel() {
             <SearchInput value={searchText} onChange={changeSearchText} placeholder="Search items..." />
             <NumericRangeFilter label="buy price (c)" onChange={changeBuyRange} />
           </div>
-          {isStaleLeagueDay && (
-            <p className="text-[11px] text-red-600 dark:text-red-500" title={`Day-${currentDay} is late in the league - flips may not be achievable.`}>
-              Day-{currentDay} is late - flips may not be achievable
-            </p>
-          )}
         </div>
         {isPending && (
           <div className="flex h-48 flex-col items-center justify-center gap-3 text-muted-foreground">
@@ -211,9 +203,7 @@ export function CurrencyExchangeFlipPanel() {
           />
         )}
         {!isPending && spreads.length > 0 && (
-          // -mx-4 cancels CardContent's own px-4, so these rows bleed out to the Card's edge -
-          // same pattern as flip-suggestions-panel.tsx's own mobile card list.
-          <div className="-mx-4 flex flex-col gap-2 sm:hidden">
+          <div className="flex flex-col gap-2 sm:hidden">
             {paged.map((s) => (
               <ItemHistoryCard
                 key={s.name}

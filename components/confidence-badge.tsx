@@ -3,11 +3,11 @@
 import { Badge } from "@/components/ui/badge";
 import { confidenceTier, describeConfidence, formatConfidence } from "@/lib/confidence";
 
-/** Badge variant per tier - reuses the variant-as-state vocabulary already used by the category
- *  filter's selected/unselected badges, rather than introducing green/amber, which appear nowhere
- *  in this app (red is reserved for warnings). */
+/** Badge variant per tier. High gets the highlighter, the app's one colour for "this is the
+ *  opportunity" (see components/change-value.tsx); the rest stay gray and outlined. Red is
+ *  reserved for warnings. */
 const TIER_VARIANT = {
-  high: "default",
+  high: "highlight",
   medium: "secondary",
   low: "outline",
 } as const;

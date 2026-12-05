@@ -49,7 +49,7 @@ export function AppHeader({ title }: { title: string }) {
 
   return (
     <header className="flex flex-col gap-4">
-      <div className="flex h-12 items-center gap-3 border-b border-border pb-1 sm:gap-4">
+      <div className="flex h-14 items-center gap-3 border-b-[3px] border-foreground sm:gap-4">
         {/* Left of the name (the usual spot for a menu button), below xl only. */}
         <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
           <SheetTrigger
@@ -70,8 +70,8 @@ export function AppHeader({ title }: { title: string }) {
                   href={l.href}
                   onClick={() => setSheetOpen(false)}
                   className={cn(
-                    "rounded-md px-2 py-2 text-sm hover:bg-muted",
-                    pathname === l.href ? "bg-muted font-medium" : "text-muted-foreground"
+                    "px-2 py-2 text-sm hover:bg-muted",
+                    pathname === l.href ? "font-bold underline decoration-[3px] underline-offset-[6px]" : "text-muted-foreground"
                   )}
                 >
                   {l.label}
@@ -80,7 +80,7 @@ export function AppHeader({ title }: { title: string }) {
             </nav>
           </SheetContent>
         </Sheet>
-        <Link href="/" className="shrink-0 text-lg font-semibold">
+        <Link href="/" className="shrink-0 text-lg font-black tracking-[-0.03em]">
           PoE Flipper
         </Link>
 
@@ -93,14 +93,19 @@ export function AppHeader({ title }: { title: string }) {
                   render={<Link href={l.href} />}
                   // Tighter from xl, where the links sit inline: the page is capped at max-w-6xl, so
                   // wider screens never add room for them.
-                  className={cn("px-3 py-1.5 font-medium xl:px-2", pathname !== l.href && "text-muted-foreground")}
+                  className={cn(
+                    "px-3 py-1.5 font-medium hover:bg-transparent hover:text-foreground data-active:bg-transparent xl:px-2",
+                    pathname === l.href
+                      ? "font-bold underline decoration-[3px] underline-offset-[8px]"
+                      : "text-muted-foreground"
+                  )}
                 >
                   {l.label}
                 </NavigationMenuLink>
               </NavigationMenuItem>
             ))}
             <NavigationMenuItem>
-              <NavigationMenuTrigger className={cn(isTestingRoute ? "bg-muted/50" : "text-muted-foreground")}>
+              <NavigationMenuTrigger className={cn(isTestingRoute ? "font-bold underline decoration-[3px] underline-offset-[8px]" : "text-muted-foreground")}>
                 Testing
               </NavigationMenuTrigger>
               <NavigationMenuContent>
@@ -126,7 +131,7 @@ export function AppHeader({ title }: { title: string }) {
           <GlobalSearch variant="desktop" />
         </div>
       </div>
-      <h1 className="text-2xl font-semibold">{title}</h1>
+      <h1 className="pt-4 text-4xl font-extrabold tracking-[-0.04em] text-balance sm:pt-6 sm:text-6xl">{title}</h1>
     </header>
   );
 }

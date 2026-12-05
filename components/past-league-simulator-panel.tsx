@@ -88,9 +88,6 @@ export function PastLeagueSimulatorPanel() {
   const targetDay = currentDay + durationDays;
   // The last day a forecast can start on: target days near the league's end have no price to score.
   const maxCurrentDay = (simulatedLeague(league)?.lastDay ?? 0) - SIMULATOR_END_MARGIN_DAYS - 1;
-  // Backtesting shows the model's predictions correlate well with what actually happens early in a
-  // league, but that correlation collapses past ~day 30 once the economy has largely settled.
-  const isStaleLeagueDay = currentDay > 30;
   // Re-sort whenever the unit changes too: in divine mode a price/ratio column should order by real
   // value, not chaos value. Rows with no divine figure for the active sort column sort last.
   const sortedRows = useMemo(
@@ -276,12 +273,6 @@ export function PastLeagueSimulatorPanel() {
         </div>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        {isStaleLeagueDay && (
-          <p className="text-xs font-medium text-red-600 dark:text-red-500">
-            Warning: It is Day-{currentDay} of the current league - the economy has largely settled by this point, so
-            predictions can be misleading.
-          </p>
-        )}
         <CategoryFilter
           categories={ALL_CATEGORIES}
           selected={new Set(ALL_CATEGORIES.filter((c) => !hiddenCategories.has(c)))}
@@ -328,11 +319,7 @@ export function PastLeagueSimulatorPanel() {
           />
         )}
         {!isPending && rows.length > 0 && (
-          // -mx-4 cancels CardContent's own px-4, so these rows bleed out to the Card's edge
-          // instead of sitting doubly-inset (Card's padding + the card's own) - only Dashboard's
-          // outer p-2 remains as the gap to the actual screen edge on mobile. Same pattern as
-          // flip-suggestions-panel.tsx's own mobile card list.
-          <div className="-mx-4 flex flex-col gap-2 sm:hidden">
+          <div className="flex flex-col gap-2 sm:hidden">
             {pagedRows.map((r) => (
               <ItemHistoryCard
                 key={`${r.category}-${r.name}`}

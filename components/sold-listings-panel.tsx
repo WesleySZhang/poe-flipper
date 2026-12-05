@@ -419,8 +419,7 @@ export function SoldListingsPanel() {
         )}
         {!isPending && !file && <p className="text-sm text-muted-foreground">No tracker data yet.</p>}
         {!isPending && file && (
-          // -mx-4 on phones cancels CardContent's own px-4, same as the other panels' card lists.
-          <div className="-mx-4 flex flex-col gap-2 sm:mx-0">
+          <div className="flex flex-col gap-2">
             {paged.map((t) => (
               <div
                 key={t.id}

@@ -803,7 +803,7 @@ export function PriceHistoryChart({
                 x2={xScale(currentDay)}
                 y1={margin.top}
                 y2={VIEW_HEIGHT - margin.bottom}
-                stroke="var(--destructive)"
+                stroke="var(--foreground)"
                 strokeWidth={1.5}
               />
             )}
@@ -813,7 +813,7 @@ export function PriceHistoryChart({
                 x2={xScale(targetDay)}
                 y1={margin.top}
                 y2={VIEW_HEIGHT - margin.bottom}
-                stroke="var(--destructive)"
+                stroke="var(--foreground)"
                 strokeWidth={1.5}
               />
             )}

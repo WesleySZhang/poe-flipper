@@ -54,9 +54,9 @@ export function LiquidityTierFilter({
               }
             }}
             className="shrink-0 cursor-pointer select-none justify-center p-0 text-xs"
-            // Inline, not Tailwind classes, for the actual circle geometry - see
+            // Inline, not Tailwind classes, for the square's geometry - see
             // confidence-tier-filter.tsx's identical comment on why.
-            style={{ width: large ? "2rem" : "1.5rem", height: large ? "2rem" : "1.5rem", borderRadius: "9999px" }}
+            style={{ width: large ? "2rem" : "1.5rem", height: large ? "2rem" : "1.5rem" }}
           >
             {TIER_LETTER[tier]}
           </Badge>

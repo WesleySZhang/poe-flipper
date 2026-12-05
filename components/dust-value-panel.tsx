@@ -31,7 +31,7 @@ const PAGE_SIZE = 25;
 type SortKey = "price" | "dust" | "dustPerPrice";
 
 // Same badge vocabulary as the Divination Card Flips / Currency Exchange Flip pages.
-const LIQUIDITY_VARIANT = { high: "default", medium: "secondary", low: "outline" } as const;
+const LIQUIDITY_VARIANT = { high: "highlight", medium: "secondary", low: "outline" } as const;
 const LIQUIDITY_LABEL = { high: "High", medium: "Medium", low: "Low" } as const;
 
 function formatDust(value: number): string {
@@ -199,8 +199,7 @@ export function DustValuePanel() {
           />
         )}
         {!isPending && rows.length > 0 && (
-          // -mx-4 cancels CardContent's own px-4, same as the other panels' mobile card lists.
-          <div className="-mx-4 flex flex-col gap-2 sm:hidden">
+          <div className="flex flex-col gap-2 sm:hidden">
             {paged.map((r) => (
               <ItemHistoryCard
                 key={r.name}

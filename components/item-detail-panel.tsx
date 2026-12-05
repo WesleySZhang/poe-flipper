@@ -39,7 +39,7 @@ const MIN_DURATION_DAYS = 1;
 // slider still drags (via the live per-duration fallback below), it's just no longer instant.
 const PRECOMPUTED_MAX_DURATION_DAYS = 30;
 
-const LIQUIDITY_VARIANT = { high: "default", medium: "secondary", low: "outline" } as const;
+const LIQUIDITY_VARIANT = { high: "highlight", medium: "secondary", low: "outline" } as const;
 const LIQUIDITY_LABEL = { high: "High", medium: "Medium", low: "Low" } as const;
 
 /** `&game=poe2` for PoE2 requests, nothing for PoE1 (every route defaults to PoE1). */
@@ -494,7 +494,7 @@ export function ItemDetailPanel({ category, historyName, variant, game = "poe1" 
                   )}
                   {liquidity && (
                     <div className="flex flex-col">
-                      <span className="text-[10px] uppercase tracking-wide text-muted-foreground">Liquidity</span>
+                      <span className="text-xs text-muted-foreground">Liquidity</span>
                       <Badge variant={LIQUIDITY_VARIANT[liquidity]} className="w-fit">
                         {LIQUIDITY_LABEL[liquidity]}
                       </Badge>
@@ -572,7 +572,7 @@ export function ItemDetailPanel({ category, historyName, variant, game = "poe1" 
                     value={cardProfit === undefined ? "—" : formatPriceValue(cardProfit, cardProfit, priceUnit)}
                   />
                   <div className="flex flex-col">
-                    <span className="text-[10px] uppercase tracking-wide text-muted-foreground">Confidence</span>
+                    <span className="text-xs text-muted-foreground">Confidence</span>
                     <Badge
                       variant={LIQUIDITY_VARIANT[divinationConfidence]}
                       className="w-fit"
@@ -679,7 +679,7 @@ export function ItemDetailPanel({ category, historyName, variant, game = "poe1" 
 function Stat({ label, value, hint }: { label: string; value: React.ReactNode; hint?: string }) {
   return (
     <div className={hint ? "flex cursor-help flex-col" : "flex flex-col"} title={hint}>
-      <span className="text-[10px] uppercase tracking-wide text-muted-foreground">{label}</span>
+      <span className="text-xs text-muted-foreground">{label}</span>
       <span className="text-sm font-semibold">{value}</span>
     </div>
   );
