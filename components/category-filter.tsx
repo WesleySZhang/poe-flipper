@@ -72,7 +72,9 @@ function BulkActions({
 }
 
 /** One group on one row: label and All / None on the left (above the chips on a phone), chips on
- *  the right - no separate label row, so the filter stays a few lines tall. */
+ *  the right - no separate label row, so the filter stays a few lines tall. The two sides are
+ *  centred on each other: top-aligned, a single row of chips sat level with the label alone and
+ *  looked too high against the two-line label block. */
 function Group({
   label,
   title,
@@ -85,8 +87,8 @@ function Group({
   children?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-1.5 sm:flex-row sm:items-start sm:gap-4">
-      <div className="flex shrink-0 items-center justify-between gap-3 sm:w-28 sm:flex-col sm:items-start sm:gap-0.5 sm:pt-0.5">
+    <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-4">
+      <div className="flex shrink-0 items-center justify-between gap-3 sm:w-28 sm:flex-col sm:items-start sm:gap-0.5">
         <div className="text-xs font-bold" title={title}>
           {label}
         </div>
