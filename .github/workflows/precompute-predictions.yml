@@ -131,6 +131,9 @@ jobs:
           fi
           cp -r history/. /tmp/history/
           echo "Publishing history files:" && (cd /tmp/history && find . -name '*.csv' | sort)
+          # The current league's chart data, pre-parsed from every month's CSVs: the app reads this
+          # one file instead of downloading and parsing ~60 MB of CSVs (lib/current-league-chart.ts).
+          npx tsx scripts/build-current-league-chart.ts /tmp/history /tmp/current-league-chart.json
           cp vercel.json /tmp/vercel.json
           if [ -d poe2 ]; then cp -r poe2/. /tmp/poe2/; fi
           echo "Publishing poe2 files:" && (cd /tmp/poe2 && find . -type f | sort)
@@ -152,6 +155,7 @@ jobs:
           # generated) - force-add to override that on this one-off branch.
           cp /tmp/predictions.json predictions.json
           cp /tmp/prices.json prices.json
+          cp /tmp/current-league-chart.json current-league-chart.json
           # git rm -rf . leaves the gitignored history/ dir behind, so a plain cp -r would nest the
           # copy as history/history/ (doubling the branch) instead of replacing it.
           rm -rf history
@@ -167,7 +171,7 @@ jobs:
           # Same as history/: git rm leaves the gitignored poe2/ behind, so replace it, don't nest.
           rm -rf poe2
           cp -r /tmp/poe2 poe2
-          git add -f predictions.json prices.json history vercel.json
+          git add -f predictions.json prices.json current-league-chart.json history vercel.json
           if [ -n "$(ls -A poe2)" ]; then git add -f poe2; fi
           git commit -m "Update precomputed predictions and price history"
           git push --force origin precompute-data-publish:precompute-data

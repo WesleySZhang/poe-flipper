@@ -234,6 +234,7 @@ never triggers a Vercel deploy. Each run replaces the branch with fresh files:
 | `predictions.json` (~20 MB, ~5 MB gzipped) | `scripts/precompute-predictions.ts` | Every item's prediction for every "Days ahead" from 1 to 30. |
 | `poe2/prices.json`, `poe2/history/<League>/*.csv` | `scripts/precompute-poe2-prices.ts` | Path of Exile 2's price snapshot (item pages and search read it) and daily prices (they extend the current league's chart line past the last poe2scout download; missed days rebuilt from the sparkline, like PoE1's). In Exalted. |
 | `poe2/predictions.json` (~1.5 MB) | `scripts/precompute-predictions.ts --game poe2` | The same predictions for Path of Exile 2. The PoE2 steps may fail without blocking PoE1; the branch then keeps the previous PoE2 files. |
+| `current-league-chart.json` (~4 MB) | `scripts/build-current-league-chart.ts` | The current league's chart lines, pre-parsed from the CSVs below, so the server reads one small file instead of ~60 MB of CSVs. If it's missing or for another league, the server parses the CSVs (slow). |
 | `history/<League>/*.csv` | `scripts/precompute-price-history.ts` | The current league's daily prices, one CSV pair per month. Earlier months and ended leagues' folders are kept (the job copies them forward). A missed day within the last 6 is rebuilt from poe.ninja's sparkline (see below). |
 
 How the app uses them:
@@ -583,7 +584,7 @@ The app deploys to Vercel as a normal Next.js project; nothing is trained in pro
 | `lib/sold-tracker.ts`, `lib/sold-listings.ts`, `lib/sold-tracker-searches.ts` | The sold listing tracker's data model, sale rules and limits; reading its file for the page; reading `searches.md` |
 | `lib/item-text.ts` | A stored item rebuilt as the game's Ctrl+C text (Sold Listings' Copy item) |
 | `lib/price-history.ts` | Past-league history for the chart |
-| `lib/current-league-history.ts` | Current league's history from the `precompute-data` branch CSVs |
+| `lib/current-league-history.ts`, `lib/current-league-chart.ts` | Current league's history: `current-league-chart.json` from the `precompute-data` branch (CSV fallback), cached 2 min and refreshed in the background |
 | `lib/spark-backfill.ts` | Rebuilding missed days from poe.ninja's sparkline |
 | `lib/item-detail.ts`, `lib/item-search.ts`, `lib/ninja-link.ts` | Detail page data, search, poe.ninja links |
 | `lib/divination-cards.ts`, `lib/divination-flips.ts` | Card data (generated) and card flip scoring |

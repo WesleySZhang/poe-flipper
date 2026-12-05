@@ -120,6 +120,12 @@ owner's play knowledge, `[unsure]` unchecked - never present these as settled.
   headers, don't hard-code them; they differ per endpoint and can change. `Retry-After` on a 429.
   Every user of a server-side caller shares the server's IP - prefer links (the search runs in the
   user's browser). `[verified]`
+- poe.ninja's stash-scrape currency overview (the only non-exchange source left for Currency and
+  Fragment) can be wildly low early in a league: on Covens day ~1 (2026-12-05) it read Synthesising
+  Fragment 1c (one data point, 35 listings) vs 21c on the exchange with 42k chaos traded; Simulacrum
+  1c vs 306c. poe.ninja's site shows the exchange number. The app now lets the exchange win for both
+  types (`EXCHANGE_WINS_TYPES` in `lib/poe-ninja.ts`); stash fills only items the exchange lacks
+  (some Reliquary Keys). `[verified]`
 - poe.ninja's exchange overview lines carry `volumePrimaryValue`: chaos traded, on about the same
   scale as GGG's hourly exchange volume (median ratio ~0.85, p10-p90 ~0.3-3, across Currency,
   Scarab, Essence, DivinationCard on 2026-09-28), so hourly chaos-volume tiers apply to it. It covers
