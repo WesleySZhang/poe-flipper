@@ -73,6 +73,7 @@ export const UNIQUE_CATEGORIES_ORDERED: string[] = [
   "Scarab",
   "UniqueJewel",
   "ClusterJewel",
+  "ForbiddenJewel", // Forbidden Flame/Flesh: priced by which ascendancy notables are in the meta
   "UniqueFlask",
   "UniqueAccessory",
   "UniqueArmour",
