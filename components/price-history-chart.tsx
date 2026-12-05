@@ -83,6 +83,17 @@ const AXIS_LABEL_COLOR = "var(--muted-foreground)";
 // forecast) is the only thing in black. A past league turns black only when spotlit - picked from
 // the legend, or hovered on the chart - see spotLeague below. The tooltip names every league.
 const PAST_LEAGUE_COLOR = "var(--chart-past)";
+// Hovering a past league's line spotlights the nearest one within this many screen pixels.
+const HOVER_LINE_TOLERANCE_PX = 10;
+
+/** Screen distance from point (px, py) to the segment a-b. */
+function segmentDistance(px: number, py: number, a: readonly [number, number], b: readonly [number, number]): number {
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  const lengthSq = dx * dx + dy * dy;
+  const t = lengthSq === 0 ? 0 : Math.max(0, Math.min(1, ((px - a[0]) * dx + (py - a[1]) * dy) / lengthSq));
+  return Math.hypot(px - (a[0] + t * dx), py - (a[1] + t * dy));
+}
 const SPOTLIGHT_COLOR = "var(--foreground)";
 
 function leagueColor(league: string, game: Game): string {
@@ -663,24 +674,37 @@ export function PriceHistoryChart({
       setChartDragCurrentDay(day);
     } else {
       setHoverDay(Math.round(day));
-      setHoveredLeague(pastLeagueNear(Math.round(day), e.clientY));
+      setHoveredLeague(pastLeagueNear(e.clientX, e.clientY));
     }
   }
 
-  // The past league whose line passes within a few pixels of the pointer on this day, if any.
-  function pastLeagueNear(day: number, clientY: number): string | undefined {
-    const svg = svgRef.current;
-    if (!svg) return undefined;
-    const rect = svg.getBoundingClientRect();
-    const viewY = ((clientY - rect.top) / rect.height) * VIEW_HEIGHT;
-    const tolerance = (8 / rect.height) * VIEW_HEIGHT; // 8 screen pixels
+  // The past league whose drawn line passes closest to the pointer, within a few screen pixels.
+  // Measured in screen pixels against every segment of the polyline (not just the price on one
+  // day): leagues don't have a point every day, and a steep segment can pass right under the
+  // pointer while its endpoints' prices are far away vertically.
+  function pastLeagueNear(clientX: number, clientY: number): string | undefined {
+    const ctm = svgRef.current?.getScreenCTM();
+    if (!ctm) return undefined;
+    const toScreen = (day: number, value: number) => {
+      const x = xScale(day);
+      const y = yScale(value);
+      return [ctm.a * x + ctm.c * y + ctm.e, ctm.b * x + ctm.d * y + ctm.f] as const;
+    };
+    const distanceTo = (s: PlottedSeries) => {
+      let min = Infinity;
+      let prev: readonly [number, number] | undefined;
+      for (const p of s.points) {
+        const cur = toScreen(p.dayOffset, p.value);
+        min = Math.min(min, prev ? segmentDistance(clientX, clientY, prev, cur) : Math.hypot(clientX - cur[0], clientY - cur[1]));
+        prev = cur;
+      }
+      return min;
+    };
     let best: string | undefined;
-    let bestDistance = tolerance;
+    let bestDistance = HOVER_LINE_TOLERANCE_PX;
     for (const s of plotted) {
       if (s.color !== PAST_LEAGUE_COLOR) continue;
-      const point = s.points.find((p) => p.dayOffset === day);
-      if (!point) continue;
-      const distance = Math.abs(yScale(point.value) - viewY);
+      const distance = distanceTo(s);
       if (distance < bestDistance) {
         bestDistance = distance;
         best = s.league;
@@ -1010,7 +1034,8 @@ export function PriceHistoryChart({
 
         {hoverDay !== undefined && !isChartDragging && hoverRows.length > 0 && (
           <div
-            className="pointer-events-none absolute top-2 z-10 bg-foreground px-2.5 py-2 text-xs text-background"
+            // Slightly see-through (bg-foreground/80) so the lines under it stay readable.
+            className="pointer-events-none absolute top-2 z-10 bg-foreground/80 px-2.5 py-2 text-xs text-background"
             style={{ left: `${hoverPercent.toFixed(2)}%`, transform: `translateX(${tooltipTranslateX})` }}
           >
             <div className="mb-1 font-bold">
