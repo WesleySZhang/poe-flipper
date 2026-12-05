@@ -7,6 +7,8 @@ import {
 } from "./growth-ratios";
 import { itemPriceKey, formatItemDisplayName } from "./poe-ninja";
 import { getCurrencyPricesPreferSnapshot } from "./price-snapshot";
+import { getPoe2PricesPreferSnapshot } from "./poe2-price-snapshot";
+import { GAMES, type Game } from "./games";
 import { SIMULATED_LEAGUE } from "./mirage-league";
 import { CURRENT_LEAGUE } from "./league-recency";
 import { predictGrowth, resolveMode, type PredictorMode, type PredictorRuntime } from "./prediction-model";
@@ -83,14 +85,20 @@ export async function simulateMirageLeague(
   durationDays: number,
   /** Testing seam (scripts/backtest-predictor.ts): score with a specific mode / model instead of the app's
    *  configured one, e.g. a model trained WITHOUT Mirage so the replay is genuinely out-of-sample. */
-  overrides: { mode?: PredictorMode; runtime?: PredictorRuntime; league?: string } = {}
+  overrides: { mode?: PredictorMode; runtime?: PredictorRuntime; league?: string; game?: Game } = {}
 ): Promise<MirageSimulationRow[]> {
   const targetDay = currentDay + durationDays;
   // The league to replay (the Past league simulator's picker, scripts/backtest-predictor.ts --league).
   // Out-of-sample twice over: it's excluded from the growth ratios below, and scored with a model
   // trained without it (lib/simulator-models.ts) unless a caller passes its own.
   const league = overrides.league ?? SIMULATED_LEAGUE;
-  const runtime = overrides.runtime ?? holdoutRuntime(league);
+  const game = overrides.game ?? "poe1";
+  // PoE 2 is scored with the shipped model (undefined = the default runtime), as its live Flip
+  // Predictions are: it trains on PoE 1 only, so every PoE 2 league is already out-of-sample.
+  const runtime = overrides.runtime ?? (game === "poe2" ? undefined : holdoutRuntime(league));
+  // PoE 2's history DB also holds the league in progress (PoE 1's doesn't): leave it out too, so a
+  // replay only learns from finished leagues, as PoE 1's does.
+  const excludeLeagues = game === "poe2" ? [league, GAMES.poe2.currentLeague] : [league];
 
   const [
     currencyTrends,
@@ -101,24 +109,26 @@ export async function simulateMirageLeague(
     actualFutureItem,
     currencyTypes,
   ] = await Promise.all([
-    getCurrencyGrowthRatios({ currentDay, durationDays, excludeLeague: league }),
-    getItemGrowthRatios({ currentDay, durationDays, excludeLeague: league }),
-    getActualCurrencyValueAtDay(league, currentDay, ACTUAL_VALUE_TOLERANCE_DAYS),
-    getActualCurrencyValueAtDay(league, targetDay, ACTUAL_VALUE_TOLERANCE_DAYS),
-    getActualItemValueAtDay(league, currentDay, ACTUAL_VALUE_TOLERANCE_DAYS),
-    getActualItemValueAtDay(league, targetDay, ACTUAL_VALUE_TOLERANCE_DAYS),
+    getCurrencyGrowthRatios({ currentDay, durationDays, excludeLeagues, game }),
+    getItemGrowthRatios({ currentDay, durationDays, excludeLeagues, game }),
+    getActualCurrencyValueAtDay(league, currentDay, ACTUAL_VALUE_TOLERANCE_DAYS, game),
+    getActualCurrencyValueAtDay(league, targetDay, ACTUAL_VALUE_TOLERANCE_DAYS, game),
+    getActualItemValueAtDay(league, currentDay, ACTUAL_VALUE_TOLERANCE_DAYS, game),
+    getActualItemValueAtDay(league, targetDay, ACTUAL_VALUE_TOLERANCE_DAYS, game),
     // Mirage has ended, so poe.ninja no longer serves live prices for it to read a type bucket
     // from (that's the whole reason the historical DB exists). Its type-bucket taxonomy (Scarab,
     // Essence, Fossil, ...) is fixed and league-agnostic though, so the current league's live
     // buckets are a safe proxy purely for categorizing a currency name - not for its price.
-    getCurrencyPricesPreferSnapshot(CURRENT_LEAGUE),
+    game === "poe2"
+      ? getPoe2PricesPreferSnapshot(GAMES.poe2.currentLeague).then((p) => p.currency)
+      : getCurrencyPricesPreferSnapshot(CURRENT_LEAGUE),
   ]);
 
   // Predict for EVERY item that has a price on the replayed day - not only those with a known outcome later - so the
   // model's cross-sectional features rank an item among the same set of items the live app would see.
   // The configured predictor (PREDICTOR), downgraded to what THIS league's model can do.
   const mode = overrides.mode ?? resolveMode(process.env.PREDICTOR, runtime);
-  const matrix = await loadLeagueDailyMatrix(league, currentDay - 9, currentDay);
+  const matrix = await loadLeagueDailyMatrix(league, currentDay - 9, currentDay, game);
   const now = historyNowAtDay(matrix, currentDay);
   const candidates: Array<{ kind: "currency" | "item"; trend: (typeof currencyTrends)[number]; key: string }> = [];
   const inputs: PredictionInput[] = [];

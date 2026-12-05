@@ -7,7 +7,7 @@ import { setGame, useGame } from "@/lib/use-game";
 
 /** Paths that work in both games without leaving the page. Anything else is PoE 1-only, except item
  *  pages, which belong to one game - switching from one goes to Flip Predictions. */
-const BOTH_GAMES_PATHS = new Set(["/"]);
+const BOTH_GAMES_PATHS = new Set(["/", "/past-league-simulator"]);
 
 /** Header switch between PoE 1 and PoE 2, for the whole site (see lib/use-game.ts). */
 export function GameToggle() {

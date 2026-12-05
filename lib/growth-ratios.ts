@@ -678,9 +678,10 @@ export interface ActualValue {
 export async function getActualCurrencyValueAtDay(
   league: string,
   day: number,
-  toleranceDays = DEFAULT_TOLERANCE_DAYS
+  toleranceDays = DEFAULT_TOLERANCE_DAYS,
+  game: Game = "poe1"
 ): Promise<Map<string, ActualValue>> {
-  const db = await getDb();
+  const db = await getDb(game);
   const reader = await db.runAndReadAll(
     `
     WITH nearest AS (
@@ -715,9 +716,10 @@ export interface ActualItemValue extends ActualValue {
 export async function getActualItemValueAtDay(
   league: string,
   day: number,
-  toleranceDays = DEFAULT_TOLERANCE_DAYS
+  toleranceDays = DEFAULT_TOLERANCE_DAYS,
+  game: Game = "poe1"
 ): Promise<Map<string, ActualItemValue>> {
-  const db = await getDb();
+  const db = await getDb(game);
   const reader = await db.runAndReadAll(
     `
     WITH nearest AS (
@@ -767,8 +769,8 @@ export interface KnownName {
  * legitimately appear here yet still return "not enough data" for a specific day/duration the user
  * later picks.
  */
-export async function getKnownNames(): Promise<KnownName[]> {
-  const db = await getDb();
+export async function getKnownNames(game: Game = "poe1"): Promise<KnownName[]> {
+  const db = await getDb(game);
   const [currencyReader, itemReader] = await Promise.all([
     db.runAndReadAll("SELECT DISTINCT name FROM currency_history_dayed ORDER BY name"),
     db.runAndReadAll("SELECT DISTINCT name, variant FROM item_history_dayed ORDER BY name, variant"),

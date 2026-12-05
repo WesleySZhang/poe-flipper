@@ -5,7 +5,7 @@ import type { Game } from "./games";
 
 /**
  * The site-wide game (PoE 1 or PoE 2), remembered per browser in localStorage. PoE 1 has every
- * page; PoE 2 only Flip Predictions (and its item pages).
+ * page; PoE 2 only Flip Predictions (and its item pages) and the Past league simulator.
  *
  * Kept in the browser, not a cookie: a cookie read on the server would make every page dynamic, and
  * each dynamic route is its own Vercel function (Hobby allows 12; see app/api/[...path]/route.ts).

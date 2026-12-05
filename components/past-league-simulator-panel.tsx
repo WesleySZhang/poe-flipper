@@ -19,7 +19,10 @@ import { SearchInput } from "@/components/search-input";
 import { SortableHeader } from "@/components/sortable-header";
 import { NumericRangeFilter, isWithinRange, type NumericRange } from "@/components/numeric-range-filter";
 import { ALL_CATEGORIES, isDefaultEnabledCategory, humanizeCategoryName } from "@/lib/category-reliability";
-import { SIMULATED_LEAGUES, SIMULATOR_END_MARGIN_DAYS, simulatedLeague } from "@/lib/mirage-league";
+import { SIMULATED_LEAGUES_BY_GAME, SIMULATOR_END_MARGIN_DAYS, simulatedLeague } from "@/lib/mirage-league";
+import { GAMES, type Game } from "@/lib/games";
+import { POE2_CATEGORIES } from "@/lib/poe2-ninja";
+import { useGame } from "@/lib/use-game";
 import { activeConfidence, confidenceTier, type ConfidenceTier } from "@/lib/confidence";
 import { sortByKey, toggleSort, type SortState } from "@/lib/sort";
 import {
@@ -33,15 +36,16 @@ import {
 import type { MirageSimulationRow } from "@/lib/mirage-simulator";
 import { rankKnownNameMatches, type KnownItemName } from "@/components/item-name-combobox";
 
-async function fetchSimulation(league: string, currentDay: number, durationDays: number): Promise<MirageSimulationRow[]> {
+async function fetchSimulation(game: Game, league: string, currentDay: number, durationDays: number): Promise<MirageSimulationRow[]> {
   const params = new URLSearchParams({ league, currentDay: String(currentDay), durationDays: String(durationDays) });
+  if (game !== "poe1") params.set("game", game);
   const res = await fetch(`/api/past-league-simulation?${params}`);
   if (!res.ok) return [];
   return res.json();
 }
 
-async function fetchKnownNames(): Promise<KnownItemName[]> {
-  const res = await fetch("/api/item-names");
+async function fetchKnownNames(game: Game): Promise<KnownItemName[]> {
+  const res = await fetch(`/api/item-names${game === "poe1" ? "" : `?game=${game}`}`);
   if (!res.ok) return [];
   return res.json();
 }
@@ -50,21 +54,31 @@ const PAGE_SIZE = 25;
 
 type SortKey = "now" | "predicted" | "actualFuture" | "predictedX" | "actualX";
 
-/** Replays a finished league (SIMULATED_LEAGUES in lib/mirage-league.ts) - see lib/mirage-simulator.ts. */
-export function PastLeagueSimulatorPanel() {
-  const [league, setLeague] = useState(SIMULATED_LEAGUES[0].name);
+/** The page's body: the panel for the site-wide game (lib/use-game.ts), remounted per game so
+ *  nothing (league, unit, categories) carries over. Nothing until the stored game is known. */
+export function PastLeagueSimulator() {
+  const game = useGame();
+  return game && <PastLeagueSimulatorPanel key={game} game={game} />;
+}
+
+/** Replays a finished league (SIMULATED_LEAGUES_BY_GAME in lib/mirage-league.ts) - see lib/mirage-simulator.ts. */
+export function PastLeagueSimulatorPanel({ game }: { game: Game }) {
+  const leagues = SIMULATED_LEAGUES_BY_GAME[game];
+  const { baseUnit } = GAMES[game];
+  const categories = game === "poe2" ? [...POE2_CATEGORIES] : ALL_CATEGORIES;
+  const [league, setLeague] = useState(leagues[0].name);
   const [currentDay, setCurrentDay] = useState(3);
   const [durationDays, setDurationDays] = useState(7);
   const [rows, setRows] = useState<MirageSimulationRow[]>([]);
   const [knownNames, setKnownNames] = useState<KnownItemName[]>([]);
   const [hiddenCategories, setHiddenCategories] = useState<Set<string>>(
-    () => new Set(ALL_CATEGORIES.filter((c) => !isDefaultEnabledCategory(c)))
+    () => new Set(categories.filter((c) => !isDefaultEnabledCategory(c, game)))
   );
   const [page, setPage] = useState(0);
   const [searchText, setSearchText] = useState("");
   const [nowRange, setNowRange] = useState<NumericRange>({});
   const [sort, setSort] = useState<SortState<SortKey>>({ key: "predictedX", direction: "desc" });
-  const [priceUnit, setPriceUnit] = useState<PriceUnit>("chaos");
+  const [priceUnit, setPriceUnit] = useState<PriceUnit>(baseUnit);
   // Low starts hidden - High/Medium only by default, same "curated by default" philosophy as the
   // category filter (see lib/category-reliability.ts's isDefaultEnabledCategory).
   const [hiddenConfidenceTiers, setHiddenConfidenceTiers] = useState<Set<ConfidenceTier>>(() => new Set(["low"]));
@@ -72,22 +86,22 @@ export function PastLeagueSimulatorPanel() {
 
   useEffect(() => {
     startTransition(async () => {
-      setRows(await fetchSimulation(league, currentDay, durationDays));
+      setRows(await fetchSimulation(game, league, currentDay, durationDays));
       setPage(0);
     });
-  }, [league, currentDay, durationDays]);
+  }, [game, league, currentDay, durationDays]);
 
   // Fetched once (not scenario-dependent) purely to explain an empty search result: a name can be
   // real - always in the pricing data - and still be absent from `rows` for THIS specific day/
   // duration, e.g. its price tracking in the replayed league started partway through the league (see
   // missingKnownMatch below), which looks identical to a typo/nonexistent item without this check.
   useEffect(() => {
-    fetchKnownNames().then(setKnownNames);
-  }, []);
+    fetchKnownNames(game).then(setKnownNames);
+  }, [game]);
 
   const targetDay = currentDay + durationDays;
   // The last day a forecast can start on: target days near the league's end have no price to score.
-  const maxCurrentDay = (simulatedLeague(league)?.lastDay ?? 0) - SIMULATOR_END_MARGIN_DAYS - 1;
+  const maxCurrentDay = (simulatedLeague(league, game)?.lastDay ?? 0) - SIMULATOR_END_MARGIN_DAYS - 1;
   // Re-sort whenever the unit changes too: in divine mode a price/ratio column should order by real
   // value, not chaos value. Rows with no divine figure for the active sort column sort last.
   const sortedRows = useMemo(
@@ -198,7 +212,7 @@ export function PastLeagueSimulatorPanel() {
   function changeLeague(name: string) {
     setLeague(name);
     // Another league can be shorter: keep the start day inside it.
-    const last = (simulatedLeague(name)?.lastDay ?? 0) - SIMULATOR_END_MARGIN_DAYS - 1;
+    const last = (simulatedLeague(name, game)?.lastDay ?? 0) - SIMULATOR_END_MARGIN_DAYS - 1;
     setCurrentDay((d) => Math.min(d, last));
     setPage(0);
   }
@@ -221,10 +235,11 @@ export function PastLeagueSimulatorPanel() {
             <span />
           )}
           <div className="flex flex-wrap items-end gap-4">
-            <Tabs value={league} onValueChange={(value) => changeLeague(value as string)}>
-              <TabsList>
-                {SIMULATED_LEAGUES.map((l) => (
-                  <TabsTrigger key={l.name} value={l.name}>
+            <Tabs value={league} onValueChange={(value) => changeLeague(value as string)} className="max-w-full">
+              {/* Wraps on a phone: PoE 2 league names are long. */}
+              <TabsList className="max-w-full flex-wrap justify-start group-data-horizontal/tabs:h-auto">
+                {leagues.map((l) => (
+                  <TabsTrigger key={l.name} value={l.name} className="h-7 flex-none">
                     {l.name}
                   </TabsTrigger>
                 ))}
@@ -265,7 +280,7 @@ export function PastLeagueSimulatorPanel() {
           <div className="flex items-center gap-2">
             <Tabs value={priceUnit} onValueChange={(value) => changePriceUnit(value as PriceUnit)}>
               <TabsList>
-                <TabsTrigger value="chaos">Chaos</TabsTrigger>
+                <TabsTrigger value={baseUnit}>{baseUnit === "exalted" ? "Exalted" : "Chaos"}</TabsTrigger>
                 <TabsTrigger value="divine">Divine</TabsTrigger>
               </TabsList>
             </Tabs>
@@ -274,11 +289,12 @@ export function PastLeagueSimulatorPanel() {
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <CategoryFilter
-          categories={ALL_CATEGORIES}
-          selected={new Set(ALL_CATEGORIES.filter((c) => !hiddenCategories.has(c)))}
+          categories={categories}
+          selected={new Set(categories.filter((c) => !hiddenCategories.has(c)))}
           onToggle={toggleCategory}
           onSelectAll={selectAllCategories}
           onDeselectAll={deselectAllCategories}
+          game={game}
         />
         <div className="flex flex-wrap items-end gap-4">
           <SearchInput value={searchText} onChange={changeSearchText} />
@@ -293,8 +309,7 @@ export function PastLeagueSimulatorPanel() {
           <div className="flex h-48 flex-col items-center justify-center gap-3 text-muted-foreground">
             <Loader2 className="size-6 animate-spin" />
             <p className="text-sm">
-              Predicting day {currentDay} &rarr; day {targetDay}... first run after a server restart can take a while
-              (it has to scan the full price history once).
+              Forecasting day {currentDay} &rarr; day {targetDay}&hellip; The first one can take a moment.
             </p>
           </div>
         )}
@@ -332,15 +347,16 @@ export function PastLeagueSimulatorPanel() {
                 currentValue={activePrice(r.actualNowChaos, r.actualNowDivine, priceUnit)}
                 predictedValue={activePrice(r.predictedChaosValue, r.predictedDivineValue, priceUnit)}
                 priceUnit={priceUnit}
+                game={game}
                 fields={[
                   {
                     label: "Confidence",
                     value: (
                       <ConfidenceBadge
                         score={activeConfidence(r.confidence, r.confidenceDivine, priceUnit)}
-                        upFraction={priceUnit === "chaos" ? r.upFraction : r.upFractionDivine}
-                        leagueCount={priceUnit === "chaos" ? r.leagueCount : r.leagueCountDivine}
-                        forecastSpread={priceUnit === "chaos" ? r.forecastSpread : undefined}
+                        upFraction={priceUnit !== "divine" ? r.upFraction : r.upFractionDivine}
+                        leagueCount={priceUnit !== "divine" ? r.leagueCount : r.leagueCountDivine}
+                        forecastSpread={priceUnit !== "divine" ? r.forecastSpread : undefined}
                       />
                     ),
                     emphasized: true,
@@ -418,6 +434,7 @@ export function PastLeagueSimulatorPanel() {
                   currentValue={activePrice(r.actualNowChaos, r.actualNowDivine, priceUnit)}
                   predictedValue={activePrice(r.predictedChaosValue, r.predictedDivineValue, priceUnit)}
                   priceUnit={priceUnit}
+                  game={game}
                   colSpan={8}
                 >
                   <TableCell className="hidden sm:table-cell">
@@ -444,9 +461,9 @@ export function PastLeagueSimulatorPanel() {
                     <div className="flex justify-center">
                       <ConfidenceBadge
                         score={activeConfidence(r.confidence, r.confidenceDivine, priceUnit)}
-                        upFraction={priceUnit === "chaos" ? r.upFraction : r.upFractionDivine}
-                        leagueCount={priceUnit === "chaos" ? r.leagueCount : r.leagueCountDivine}
-                        forecastSpread={priceUnit === "chaos" ? r.forecastSpread : undefined}
+                        upFraction={priceUnit !== "divine" ? r.upFraction : r.upFractionDivine}
+                        leagueCount={priceUnit !== "divine" ? r.leagueCount : r.leagueCountDivine}
+                        forecastSpread={priceUnit !== "divine" ? r.forecastSpread : undefined}
                       />
                     </div>
                   </TableCell>

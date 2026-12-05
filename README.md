@@ -25,7 +25,7 @@ See [`TODO.md`](TODO.md) for open ideas and known gaps.
 ## Pages
 
 The header's **PoE 1 / PoE 2** switch sets the game for the whole site and is remembered per browser.
-PoE 2 has only Flip Predictions (and its item pages) so far; the other pages are PoE 1 only and leave
+PoE 2 has only Flip Predictions (and its item pages) and the Past league simulator so far; the other pages are PoE 1 only and leave
 the nav in PoE 2 mode.
 
 | Page | Path | What it's for |
@@ -36,7 +36,7 @@ the nav in PoE 2 mode.
 | **Dust Value** | `/dust-value` | Uniques ranked by Thaumaturgic Dust per chaos, for disenchanting in Kingsmarch. |
 | **Sold Listings** | `/sold-listings` | Trade site listings the sold listing tracker followed: what sold, at what price, after how long. |
 | **Item detail** | `/item/<category>/<Item_Name>`, PoE2: `/poe2/item/<category>/<Item_Name>` | Everything the app knows about one item. |
-| **Past league simulator** | `/past-league-simulator` | Replays a finished league (Allflame or Mirage) to compare predictions with what happened, scored by a model trained without that league. |
+| **Past league simulator** | `/past-league-simulator` | Replays a finished league to compare predictions with what happened. PoE 1 (Allflame, Mirage) is scored by a model trained without that league; PoE 2 (Runes of Aldur, Fate of the Vaal, Rise of the Abyssal, Dawn of the Hunt) by the shipped model, which never trains on PoE 2. |
 | **League tester** | `/current-league-tester` | Applies an item's historical growth to a price you type in. |
 
 ### Flip Predictions
@@ -558,7 +558,7 @@ The app deploys to Vercel as a normal Next.js project; nothing is trained in pro
 | --- | --- |
 | `lib/growth-ratios.ts` | Historical growth queries against DuckDB |
 | `lib/prediction-features.ts`, `lib/prediction-model.ts` | Model inputs and evaluator; `lib/models/predictor.json` is the trained model |
-| `lib/mirage-simulator.ts`, `lib/mirage-league.ts`, `lib/simulator-models.ts`, `lib/models/holdout/` | The Past league simulator: replays a league in `SIMULATED_LEAGUES` with a model trained without it (copied from the retrain's `model_holdout_<League>.json`) |
+| `lib/mirage-simulator.ts`, `lib/mirage-league.ts`, `lib/simulator-models.ts`, `lib/models/holdout/` | The Past league simulator: replays a league in `SIMULATED_LEAGUES_BY_GAME` (PoE 1: with a model trained without it (copied from the retrain's `model_holdout_<League>.json`; PoE 2: the shipped model, its own and the in-progress league left out of the growth ratios) |
 | `lib/flip-suggestions.ts` | Ranks live prices by predicted growth (live path) |
 | `lib/confidence.ts` | Confidence tiers |
 | `lib/precomputed-predictions.ts` | Reads `predictions.json` from the `precompute-data` branch |

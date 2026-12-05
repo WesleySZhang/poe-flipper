@@ -10,6 +10,7 @@
  * cannot see the future it is being scored against.
  */
 import { getDb } from "./db";
+import type { Game } from "./games";
 import { itemPriceKey } from "./poe-ninja";
 import { SPARK_POINTS } from "./prediction-features";
 
@@ -32,8 +33,8 @@ export interface LeagueDailyMatrix {
 }
 
 /** All prices for one league between minDay and maxDay (inclusive). */
-export async function loadLeagueDailyMatrix(league: string, minDay: number, maxDay: number): Promise<LeagueDailyMatrix> {
-  const db = await getDb();
+export async function loadLeagueDailyMatrix(league: string, minDay: number, maxDay: number, game: Game = "poe1"): Promise<LeagueDailyMatrix> {
+  const db = await getDb(game);
   const params = { league, minDay: Math.max(0, minDay), maxDay };
   const [cur, itm, div] = await Promise.all([
     db.runAndReadAll(

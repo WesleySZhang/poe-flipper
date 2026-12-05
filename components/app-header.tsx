@@ -20,7 +20,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { GameToggle } from "@/components/game-toggle";
 
 // `poe1Only`: hidden in PoE 2 mode (the site-wide game, lib/use-game.ts) - PoE 2 has only Flip
-// Predictions so far. Hidden with CSS (`poe2:hidden`), so there's no flash before hydration.
+// Predictions and the Past league simulator so far. Hidden with CSS (`poe2:hidden`), so there's no flash before hydration.
 const NAV_LINKS = [
   { href: "/", label: "Flip Predictions" },
   { href: "/currency_exchange_flip", label: "Currency Exchange Flip", poe1Only: true },
@@ -32,7 +32,7 @@ const NAV_LINKS = [
 // Testing/simulation utilities, not same-day-actionable tools - grouped under one "Testing" menu so
 // the nav doesn't read as five equal destinations.
 const TESTING_LINKS = [
-  { href: "/past-league-simulator", label: "Past league simulator", poe1Only: true },
+  { href: "/past-league-simulator", label: "Past league simulator", poe1Only: false },
   { href: "/current-league-tester", label: "League tester", poe1Only: true },
 ];
 
@@ -109,15 +109,14 @@ export function AppHeader({ title }: { title: string }) {
                 </NavigationMenuLink>
               </NavigationMenuItem>
             ))}
-            {/* Every testing tool is PoE 1-only. */}
-            <NavigationMenuItem className="poe2:hidden">
+            <NavigationMenuItem>
               <NavigationMenuTrigger className={cn("whitespace-nowrap xl:px-1.5", isTestingRoute ? "font-bold underline decoration-[3px] underline-offset-[8px]" : "text-muted-foreground")}>
                 Testing
               </NavigationMenuTrigger>
               <NavigationMenuContent>
                 <ul className="flex w-56 flex-col">
                   {TESTING_LINKS.map((l) => (
-                    <li key={l.href}>
+                    <li key={l.href} className={cn(l.poe1Only && "poe2:hidden")}>
                       <NavigationMenuLink active={pathname === l.href} render={<Link href={l.href} />}>
                         {l.label}
                       </NavigationMenuLink>

@@ -1,20 +1,36 @@
 // Plain constants shared by the server-only simulator (lib/mirage-simulator.ts) and the client
 // panel that renders it (the Past league simulator) - kept in their own file, with no "server-only"
 // or DuckDB imports, so the client component can import the actual values rather than just types.
+import type { Game } from "./games";
 
-/** A finished league the Past league simulator can replay. Each needs a model trained without it in
- *  lib/models/holdout/<name>.json (see lib/simulator-models.ts) and its history in db/history.duckdb. */
+/** A finished league the Past league simulator can replay. A PoE 1 league needs a model trained
+ *  without it in lib/models/holdout/<name>.json (see lib/simulator-models.ts); a PoE 2 league is
+ *  scored with the shipped model, which never trains on PoE 2. Its history must be in the game's DB
+ *  (lib/games.ts dbPath). */
 export interface SimulatedLeague {
   name: string;
-  /** The league's last day in db/history.duckdb (day 0 = launch). */
+  /** The league's last day in the game's history DB (day 0 = launch). */
   lastDay: number;
 }
 
-/** Newest first - the first is the page's default. */
-export const SIMULATED_LEAGUES: readonly SimulatedLeague[] = [
-  { name: "Allflame", lastDay: 110 },
-  { name: "Mirage", lastDay: 136 },
-];
+/** Per game, newest first - the first is the page's default. */
+export const SIMULATED_LEAGUES_BY_GAME: Record<Game, readonly SimulatedLeague[]> = {
+  poe1: [
+    { name: "Allflame", lastDay: 110 },
+    { name: "Mirage", lastDay: 136 },
+  ],
+  // db/history-poe2.duckdb (scripts/ingest-poe2-history.ts). The current league (lib/games.ts) is in
+  // there too, but isn't finished, so it's not replayable.
+  poe2: [
+    { name: "Runes of Aldur", lastDay: 97 },
+    { name: "Fate of the Vaal", lastDay: 164 },
+    { name: "Rise of the Abyssal", lastDay: 101 },
+    { name: "Dawn of the Hunt", lastDay: 144 },
+  ],
+};
+
+/** PoE 1's - what the scripts replay. */
+export const SIMULATED_LEAGUES = SIMULATED_LEAGUES_BY_GAME.poe1;
 
 /** The league scripts replay by default (scripts/backtest-predictor.ts, the retrain workflow's backtest). */
 export const SIMULATED_LEAGUE = "Mirage";
@@ -23,6 +39,6 @@ export const SIMULATED_LEAGUE = "Mirage";
  *  target day right at the end would be scored against a price from days before it. */
 export const SIMULATOR_END_MARGIN_DAYS = 3;
 
-export function simulatedLeague(name: string | null | undefined): SimulatedLeague | undefined {
-  return SIMULATED_LEAGUES.find((l) => l.name === name);
+export function simulatedLeague(name: string | null | undefined, game: Game = "poe1"): SimulatedLeague | undefined {
+  return SIMULATED_LEAGUES_BY_GAME[game].find((l) => l.name === name);
 }
