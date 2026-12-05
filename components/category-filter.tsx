@@ -88,7 +88,7 @@ function Group({
 }) {
   return (
     <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-4">
-      <div className="flex shrink-0 items-center justify-between gap-3 sm:w-28 sm:flex-col sm:items-start sm:gap-0.5">
+      <div className="flex shrink-0 items-center justify-between gap-3 sm:-mt-1.5 sm:w-28 sm:flex-col sm:items-start sm:gap-0.5">
         <div className="text-xs font-bold" title={title}>
           {label}
         </div>
