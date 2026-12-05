@@ -1,10 +1,9 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { cn } from "cn";
-import { allKnownLeagues, CURRENT_LEAGUE } from "@/lib/league-recency";
-import { GAMES, POE2_LEAGUES, type Game } from "@/lib/games";
+import { GAMES, type Game } from "@/lib/games";
 import { activePrice, priceUnitLabel, type PriceUnit } from "@/lib/price-unit";
 import type { LeagueSeries } from "@/lib/price-history";
 
@@ -22,14 +21,14 @@ const VIEW_HEIGHT = 240;
 // left is sized to fit the Y-axis price labels drawn next to each gridline (formatTick's longest
 // typical output, e.g. "123.4c"). bottom fits two stacked rows of x-axis text: the current/target
 // day labels, and below them the plotted day-range labels.
-const MARGIN = { top: 12, right: 16, bottom: 34, left: 38 };
+const MARGIN = { top: 22, right: 16, bottom: 22, left: 38 };
 // The SVG's viewBox is a FIXED logical size (600x240) regardless of the container's real rendered
 // width - on a narrow mobile card (a couple hundred real px), that fixed viewBox is scaled down a
 // lot more than on a wide desktop table cell, so the same viewBox-unit font size that reads fine on
 // desktop shrinks to illegible real pixels on mobile. Bigger axis text needs a bigger margin to fit
 // without crowding/clipping, hence both are bumped together here.
 const MOBILE_AXIS_FONT_SIZE = 15;
-const MOBILE_MARGIN = { top: 16, right: 16, bottom: 60, left: 66 };
+const MOBILE_MARGIN = { top: 36, right: 16, bottom: 36, left: 66 };
 const PLOT_WIDTH = VIEW_WIDTH - MARGIN.left - MARGIN.right;
 const PLOT_HEIGHT = VIEW_HEIGHT - MARGIN.top - MARGIN.bottom;
 const MOBILE_PLOT_WIDTH = VIEW_WIDTH - MOBILE_MARGIN.left - MOBILE_MARGIN.right;
@@ -80,23 +79,17 @@ const Y_AXIS_PADDING_FRACTION = 0.08;
 const AXIS_FONT_SIZE = 7;
 const AXIS_LABEL_COLOR = "var(--muted-foreground)";
 
-const CHART_COLOR_VARS = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)"];
-// Stable per-league color assignment - an index into whichever subset of leagues happen to have
-// data for one particular item would shift colors inconsistently between different items' charts
-// whenever a league is missing a name. allKnownLeagues() always lists the same leagues in the same
-// order, so excluding the current league (given its own dedicated color below) from this list gives
-// a fixed, reusable name->color mapping for the rest.
-const COLOR_LEAGUES: Record<Game, string[]> = {
-  poe1: allKnownLeagues().filter((league) => league !== CURRENT_LEAGUE),
-  poe2: POE2_LEAGUES.filter((league) => league !== GAMES.poe2.currentLeague),
-};
+// "Spotlight" (2026-12-05): every past league is one quiet gray, so the current league (and its
+// forecast) is the only thing in black. A past league turns black only when spotlit - picked from
+// the legend, or hovered on the chart - see spotLeague below. The tooltip names every league.
+const PAST_LEAGUE_COLOR = "var(--chart-past)";
+const SPOTLIGHT_COLOR = "var(--foreground)";
+
 function leagueColor(league: string, game: Game): string {
   // The current league's own real history (lib/current-league-history.ts) gets the SAME color as the
-  // "Predicted" series, not a slot from the training-league palette - together they're one visual
-  // story (solid = actually happened, dashed = forecast), not just another comparison league.
-  if (league === GAMES[game].currentLeague) return "var(--foreground)";
-  const idx = COLOR_LEAGUES[game].indexOf(league);
-  return CHART_COLOR_VARS[idx >= 0 ? idx % CHART_COLOR_VARS.length : 0];
+  // "Predicted" series - together they're one visual story (solid = actually happened, dashed =
+  // forecast), not just another comparison league.
+  return league === GAMES[game].currentLeague ? "var(--foreground)" : PAST_LEAGUE_COLOR;
 }
 
 function formatTick(value: number, unit: PriceUnit): string {
@@ -288,19 +281,19 @@ function RangeBrush({
       <div
         onPointerDown={handleMovePointerDown}
         className={cn(
-          "absolute top-0 h-full border-x-2 border-foreground/70 bg-primary/20",
+          "absolute top-0 h-full border-y-2 border-foreground bg-transparent",
           isDragging ? "cursor-grabbing" : "cursor-grab"
         )}
         style={{ left: `${leftPct}%`, width: `${Math.max(0, rightPct - leftPct)}%` }}
       />
       <div
         onPointerDown={handleLeftPointerDown}
-        className="absolute top-0 h-full w-2.5 -translate-x-1/2 cursor-ew-resize rounded-sm bg-foreground/60 hover:bg-foreground"
+        className="absolute top-0 h-full w-2.5 -translate-x-1/2 cursor-ew-resize bg-foreground"
         style={{ left: `${leftPct}%` }}
       />
       <div
         onPointerDown={handleRightPointerDown}
-        className="absolute top-0 h-full w-2.5 -translate-x-1/2 cursor-ew-resize rounded-sm bg-foreground/60 hover:bg-foreground"
+        className="absolute top-0 h-full w-2.5 -translate-x-1/2 cursor-ew-resize bg-foreground"
         style={{ left: `${rightPct}%` }}
       />
     </div>
@@ -360,6 +353,10 @@ export function PriceHistoryChart({
   const svgRef = useRef<SVGSVGElement>(null);
   const clipId = useId();
   const [hoverDay, setHoverDay] = useState<number | undefined>();
+  // A past league shown in black with its name: the one picked from the legend (pinned, stays until
+  // clicked again) or, when none is pinned, the gray line the mouse is on.
+  const [pinnedLeague, setPinnedLeague] = useState<string | undefined>();
+  const [hoveredLeague, setHoveredLeague] = useState<string | undefined>();
   const [zoomDomain, setZoomDomain] = useState<[number, number] | undefined>();
   const [chartDragStartDay, setChartDragStartDay] = useState<number | undefined>();
   const [chartDragCurrentDay, setChartDragCurrentDay] = useState<number | undefined>();
@@ -666,7 +663,30 @@ export function PriceHistoryChart({
       setChartDragCurrentDay(day);
     } else {
       setHoverDay(Math.round(day));
+      setHoveredLeague(pastLeagueNear(Math.round(day), e.clientY));
     }
+  }
+
+  // The past league whose line passes within a few pixels of the pointer on this day, if any.
+  function pastLeagueNear(day: number, clientY: number): string | undefined {
+    const svg = svgRef.current;
+    if (!svg) return undefined;
+    const rect = svg.getBoundingClientRect();
+    const viewY = ((clientY - rect.top) / rect.height) * VIEW_HEIGHT;
+    const tolerance = (8 / rect.height) * VIEW_HEIGHT; // 8 screen pixels
+    let best: string | undefined;
+    let bestDistance = tolerance;
+    for (const s of plotted) {
+      if (s.color !== PAST_LEAGUE_COLOR) continue;
+      const point = s.points.find((p) => p.dayOffset === day);
+      if (!point) continue;
+      const distance = Math.abs(yScale(point.value) - viewY);
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        best = s.league;
+      }
+    }
+    return best;
   }
 
   function commitChartDrag() {
@@ -725,6 +745,17 @@ export function PriceHistoryChart({
           // alone speaks for today and every day up to it; Predicted only for days strictly after.
           .filter(({ league }) => !(league === "Predicted" && hoverDay <= currentDay));
 
+  // The spotlit past league: a pinned one wins over the one under the mouse.
+  const spotLeague = pinnedLeague ?? hoveredLeague;
+  const spotSeries = plotted.find((s) => s.league === spotLeague && s.color === PAST_LEAGUE_COLOR);
+  const spotLabelPoint = spotSeries?.points.filter((p) => p.dayOffset >= dayMin && p.dayOffset <= dayMax).at(-1);
+  // Draw order: gray past leagues, then the spotlit one, then ours on top.
+  const orderedSeries = [
+    ...plotted.filter((s) => s.color === PAST_LEAGUE_COLOR && s !== spotSeries),
+    ...(spotSeries ? [spotSeries] : []),
+    ...plotted.filter((s) => s.color !== PAST_LEAGUE_COLOR),
+  ];
+
   const hoverPercent = hoverDay === undefined ? 0 : (xScale(hoverDay) / VIEW_WIDTH) * 100;
   // Centered on the hover point normally, but flipped to hang off the near edge instead once the
   // cursor gets close to either side of the chart - otherwise a centered tooltip near the right
@@ -772,19 +803,7 @@ export function PriceHistoryChart({
             </g>
           ))}
 
-          {/* X-axis labels - current/target day markers on the row closest to the plot, the
-              plotted day-range underneath. Rendered outside the clipped group below (which only
-              covers the plot area itself) since these live in the bottom margin. */}
-          {currentDay >= dayMin && currentDay <= dayMax && (
-            <text x={xScale(currentDay)} y={VIEW_HEIGHT - margin.bottom + 10} textAnchor="middle" fontSize={axisFontSize} fill={AXIS_LABEL_COLOR}>
-              Today (Day {currentDay})
-            </text>
-          )}
-          {targetDay !== undefined && targetDay >= dayMin && targetDay <= dayMax && (
-            <text x={xScale(targetDay)} y={VIEW_HEIGHT - margin.bottom + 10} textAnchor="middle" fontSize={axisFontSize} fill={AXIS_LABEL_COLOR}>
-              Day {targetDay}
-            </text>
-          )}
+          {/* Day range under the plot, at its two edges. */}
           <text x={margin.left} y={VIEW_HEIGHT - 6} textAnchor="start" fontSize={axisFontSize} fill={AXIS_LABEL_COLOR}>
             Day {Math.round(dayMin)}
           </text>
@@ -792,19 +811,45 @@ export function PriceHistoryChart({
             Day {Math.round(dayMax)}
           </text>
 
+          {/* Today / Target labels above the plot. Today's reads leftwards from its line and
+              Target's rightwards, so the two never collide however close the days are - unless a
+              line sits too near the plot's edge for that, where the label flips inwards. */}
+          {currentDay >= dayMin && currentDay <= dayMax && (
+            <text
+              x={xScale(currentDay)}
+              y={margin.top - axisFontSize * 0.6}
+              textAnchor={xScale(currentDay) - margin.left < axisFontSize * 6 ? "start" : "end"}
+              fontSize={axisFontSize}
+              fontWeight={700}
+              fill="var(--foreground)"
+            >
+              Today · day {currentDay}
+            </text>
+          )}
+          {targetDay !== undefined && targetDay >= dayMin && targetDay <= dayMax && (
+            <text
+              x={xScale(targetDay)}
+              y={margin.top - axisFontSize * 0.6}
+              textAnchor={VIEW_WIDTH - margin.right - xScale(targetDay) < axisFontSize * 6 ? "end" : "start"}
+              fontSize={axisFontSize}
+              fontWeight={700}
+              fill="var(--foreground)"
+            >
+              {"\u2002"}Target · day {targetDay}
+            </text>
+          )}
+
           <g clipPath={`url(#${clipId})`}>
-            {/* Vertical "current day" / "target day" markers - the start and end of the prediction
-                window being checked against history. Solid (not dashed) so they read as firm
-                reference lines; identical styling for both since their text labels above (outside
-                this clipped group) already say which is which. */}
+            {/* Today / Target markers in the highlighter: the prediction window's start and end. */}
             {currentDay >= dayMin && currentDay <= dayMax && (
               <line
                 x1={xScale(currentDay)}
                 x2={xScale(currentDay)}
                 y1={margin.top}
                 y2={VIEW_HEIGHT - margin.bottom}
-                stroke="var(--foreground)"
-                strokeWidth={1.5}
+                stroke="var(--highlight)"
+                strokeWidth={3}
+                vectorEffect="non-scaling-stroke"
               />
             )}
             {targetDay !== undefined && targetDay >= dayMin && targetDay <= dayMax && (
@@ -813,8 +858,9 @@ export function PriceHistoryChart({
                 x2={xScale(targetDay)}
                 y1={margin.top}
                 y2={VIEW_HEIGHT - margin.bottom}
-                stroke="var(--foreground)"
-                strokeWidth={1.5}
+                stroke="var(--highlight)"
+                strokeWidth={3}
+                vectorEffect="non-scaling-stroke"
               />
             )}
 
@@ -828,33 +874,80 @@ export function PriceHistoryChart({
                 stroke="var(--foreground)"
                 strokeWidth={1}
                 strokeOpacity={0.3}
+                vectorEffect="non-scaling-stroke"
               />
             )}
 
-            {/* One line per league, plus an end-dot so the last point stays legible where lines cross. */}
-            {plotted.map((s) => (
-              <g key={s.league}>
+            {/* Past leagues first (gray, the spotlit one on top in black), then the current league
+                and its forecast over everything. Stroke widths are screen pixels
+                (non-scaling-stroke), so the lines weigh the same on a phone as on a desktop. */}
+            {orderedSeries.map((s) => {
+              const isPast = s.color === PAST_LEAGUE_COLOR;
+              const isSpot = isPast && s.league === spotLeague;
+              return (
                 <polyline
+                  key={s.league}
                   fill="none"
-                  stroke={s.color}
-                  strokeWidth={1}
-                  strokeDasharray={s.dashed ? "1.5 2" : undefined}
+                  stroke={isSpot ? SPOTLIGHT_COLOR : s.color}
+                  strokeWidth={isSpot ? 2 : isPast ? 1.25 : 2.5}
+                  strokeDasharray={s.dashed ? "5 4" : undefined}
                   strokeLinejoin="round"
                   strokeLinecap="round"
+                  vectorEffect="non-scaling-stroke"
                   points={s.points.map((p) => `${xScale(p.dayOffset)},${yScale(p.value)}`).join(" ")}
                 />
-                {s.points.length > 0 && (
-                  <circle
-                    cx={xScale(s.points[s.points.length - 1].dayOffset)}
-                    cy={yScale(s.points[s.points.length - 1].value)}
-                    r={3.5}
-                    fill={s.color}
-                    stroke="var(--card)"
-                    strokeWidth={2}
-                  />
-                )}
-              </g>
-            ))}
+              );
+            })}
+
+            {/* Today's price: a dot on the line, the number beside it. */}
+            {currentValue !== undefined && currentValue > 0 && currentDay >= dayMin && currentDay <= dayMax && (
+              <>
+                <circle cx={xScale(currentDay)} cy={yScale(currentValue)} r={axisFontSize * 0.5} fill="var(--foreground)" />
+                <text
+                  x={xScale(currentDay) - axisFontSize * 0.7}
+                  y={yScale(currentValue) + axisFontSize * 1.5}
+                  textAnchor="end"
+                  fontSize={axisFontSize}
+                  fontWeight={800}
+                  fill="var(--foreground)"
+                  stroke="var(--card)"
+                  strokeWidth={axisFontSize * 0.35}
+                  paintOrder="stroke"
+                >
+                  {formatTick(currentValue, priceUnit)}
+                </text>
+              </>
+            )}
+            {/* The forecast's end: a highlighter square on the line. */}
+            {targetDay !== undefined && predictedValue !== undefined && predictedValue > 0 && targetDay >= dayMin && targetDay <= dayMax && (
+              <rect
+                x={xScale(targetDay) - axisFontSize * 0.6}
+                y={yScale(predictedValue) - axisFontSize * 0.6}
+                width={axisFontSize * 1.2}
+                height={axisFontSize * 1.2}
+                fill="var(--highlight)"
+                stroke="var(--foreground)"
+                strokeWidth={2}
+                vectorEffect="non-scaling-stroke"
+              />
+            )}
+
+            {/* The spotlit league's name, at its last point in view. */}
+            {spotSeries && spotLabelPoint && (
+              <text
+                x={Math.min(xScale(spotLabelPoint.dayOffset), VIEW_WIDTH - margin.right) - 2}
+                y={yScale(spotLabelPoint.value) - axisFontSize * 0.7}
+                textAnchor="end"
+                fontSize={axisFontSize}
+                fontWeight={700}
+                fill="var(--foreground)"
+                stroke="var(--card)"
+                strokeWidth={axisFontSize * 0.35}
+                paintOrder="stroke"
+              >
+                {spotSeries.league}
+              </text>
+            )}
 
             {/* Drag-to-zoom selection - dragging directly on the chart is a shortcut for the same
                 zoom the range brush below controls; both drive the same zoomDomain state. */}
@@ -871,6 +964,25 @@ export function PriceHistoryChart({
               />
             )}
           </g>
+
+          {/* The forecast price in a black box beside the target square - right of it, or left
+              when the target sits near the plot's right edge. Outside the clip so it's never cut. */}
+          {targetDay !== undefined && predictedValue !== undefined && predictedValue > 0 && targetDay >= dayMin && targetDay <= dayMax && (() => {
+            const label = formatTick(predictedValue, priceUnit);
+            const boxWidth = label.length * axisFontSize * 0.62 + axisFontSize;
+            const boxHeight = axisFontSize * 1.6;
+            const right = xScale(targetDay) + axisFontSize * 1.2;
+            const x = right + boxWidth > VIEW_WIDTH - margin.right ? xScale(targetDay) - axisFontSize * 1.2 - boxWidth : right;
+            const y = Math.min(Math.max(yScale(predictedValue) - boxHeight / 2, margin.top), VIEW_HEIGHT - margin.bottom - boxHeight);
+            return (
+              <g>
+                <rect x={x} y={y} width={boxWidth} height={boxHeight} fill="var(--foreground)" />
+                <text x={x + boxWidth / 2} y={y + boxHeight / 2} textAnchor="middle" dominantBaseline="central" fontSize={axisFontSize} fontWeight={800} fill="var(--background)">
+                  {label}
+                </text>
+              </g>
+            );
+          })()}
 
           {/* Transparent overlay capturing pointer position for hover + drag-to-zoom. */}
           <rect
@@ -890,6 +1002,7 @@ export function PriceHistoryChart({
               // the next tap moves it (handleChartPointerDown) instead.
               if (e.pointerType === "touch") return;
               setHoverDay(undefined);
+              setHoveredLeague(undefined);
               if (isChartDragging) commitChartDrag();
             }}
           />
@@ -897,32 +1010,33 @@ export function PriceHistoryChart({
 
         {hoverDay !== undefined && !isChartDragging && hoverRows.length > 0 && (
           <div
-            className="pointer-events-none absolute top-2 overflow-hidden rounded-md border border-border shadow-sm"
+            className="pointer-events-none absolute top-2 z-10 bg-foreground px-2.5 py-2 text-xs text-background"
             style={{ left: `${hoverPercent.toFixed(2)}%`, transform: `translateX(${tooltipTranslateX})` }}
           >
-            {/* Translucent/blurred backdrop as its own layer, behind the text - keeps the text at
-                full opacity regardless of how transparent this background is. */}
-            <div className="absolute inset-0 bg-popover/55 backdrop-blur-[1px]" />
-            <div className="relative flex flex-col gap-0.5 p-2 text-xs">
-              <span className="font-medium text-popover-foreground">Day {hoverDay}</span>
-              {hoverRows.map(({ league, color, point, changePercent }) => (
-                <span key={league} className="flex items-center gap-1.5">
-                  <span className="inline-block size-2 shrink-0 rounded-full" style={{ backgroundColor: color }} />
-                  <span className="text-popover-foreground">{league}</span>
-                  <span className="font-medium text-popover-foreground">{formatTick(point.value, priceUnit)}</span>
-                  {changePercent !== undefined && (
-                    <span
-                      className={cn(
-                        "font-medium",
-                        changePercent >= 0 ? "text-green-600 dark:text-green-500" : "text-red-600 dark:text-red-500"
-                      )}
-                    >
-                      {changePercent >= 0 ? "+" : ""}
-                      {changePercent.toFixed(0)}%
+            <div className="mb-1 font-bold">
+              Day {hoverDay}
+              {hoverDay === currentDay ? " · today" : hoverDay === targetDay ? " · target" : ""}
+            </div>
+            <div className="grid grid-cols-[auto_auto_auto] gap-x-3 gap-y-0.5">
+              {hoverRows.map(({ league, color, point, changePercent }) => {
+                const isOurs = color !== PAST_LEAGUE_COLOR;
+                return (
+                  <Fragment key={league}>
+                    <span className={cn("whitespace-nowrap", isOurs || league === spotLeague ? "font-bold" : "opacity-75")}>
+                      {league}
                     </span>
-                  )}
-                </span>
-              ))}
+                    <span className={cn("text-right", isOurs && "font-bold")}>{formatTick(point.value, priceUnit)}</span>
+                    <span className="text-right">
+                      {changePercent !== undefined &&
+                        (changePercent > 0 ? (
+                          <span className="bg-highlight px-0.5 font-bold text-highlight-foreground">+{changePercent.toFixed(0)}%</span>
+                        ) : (
+                          <span className="opacity-75">{changePercent.toFixed(0)}%</span>
+                        ))}
+                    </span>
+                  </Fragment>
+                );
+              })}
             </div>
           </div>
         )}
@@ -953,15 +1067,41 @@ export function PriceHistoryChart({
         )}
       </div>
 
-      {/* Legend - always paired with text, never color alone, since a couple of the palette's hues
-          read with weak contrast in light mode. */}
-      <div className="flex flex-wrap gap-x-3 gap-y-1">
-        {plotted.map((s) => (
-          <span key={s.league} className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <span className="inline-block h-0.5 w-3 shrink-0" style={{ backgroundColor: s.color }} />
-            {s.league}
-          </span>
-        ))}
+      {/* Legend: the current league and its forecast as line swatches, then one chip per past
+          league - click to spotlight it on the chart (black, named), click again to let go. */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-muted-foreground">
+        {plotted
+          .filter((s) => s.color !== PAST_LEAGUE_COLOR)
+          .map((s) => (
+            <span key={s.league} className="flex items-center gap-1.5">
+              <span
+                className="inline-block w-4 shrink-0 border-t-2 border-foreground"
+                style={{ borderTopStyle: s.dashed ? "dashed" : "solid" }}
+              />
+              {s.league}
+            </span>
+          ))}
+        {plotted
+          .filter((s) => s.color === PAST_LEAGUE_COLOR)
+          .map((s) => (
+            <button
+              key={s.league}
+              type="button"
+              aria-pressed={pinnedLeague === s.league}
+              onClick={(e) => {
+                e.stopPropagation();
+                setPinnedLeague(pinnedLeague === s.league ? undefined : s.league);
+              }}
+              className={cn(
+                "border px-1.5 py-px transition-colors",
+                pinnedLeague === s.league
+                  ? "border-foreground bg-foreground text-background"
+                  : "border-border hover:border-foreground hover:text-foreground"
+              )}
+            >
+              {s.league}
+            </button>
+          ))}
       </div>
     </div>
   );

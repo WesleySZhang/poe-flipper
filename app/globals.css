@@ -20,11 +20,6 @@
   --color-sidebar-primary: var(--sidebar-primary);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -73,16 +68,9 @@
   --ring: oklch(0.15 0 0);
   --highlight: oklch(0.93 0.19 118);
   --highlight-foreground: oklch(0.15 0 0);
-  /* Categorical palette for the price-history chart's per-league lines
-     (components/price-history-chart.tsx) - these were an unused grayscale shadcn leftover before
-     (5 shades of gray, useless for a multi-line legend). Hues spread across the wheel for maximum
-     distinction; avoids the destructive token's red/orange-red (hue ~27) since red is reserved for
-     warnings elsewhere in this app. */
-  --chart-1: oklch(0.55 0.18 250);
-  --chart-2: oklch(0.68 0.16 50);
-  --chart-3: oklch(0.6 0.14 165);
-  --chart-4: oklch(0.55 0.18 320);
-  --chart-5: oklch(0.75 0.15 90);
+  /* Every past league in the price chart (components/price-history-chart.tsx) - one quiet gray,
+     so the current league in black is what reads. */
+  --chart-past: oklch(0.82 0 0);
   --radius: 0rem;
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
@@ -115,12 +103,7 @@
   --ring: oklch(0.96 0 0);
   --highlight: oklch(0.93 0.19 118);
   --highlight-foreground: oklch(0.15 0 0);
-  /* Same categorical palette as :root, lightened for visibility against a dark card. */
-  --chart-1: oklch(0.7 0.16 250);
-  --chart-2: oklch(0.75 0.15 50);
-  --chart-3: oklch(0.72 0.13 165);
-  --chart-4: oklch(0.7 0.16 320);
-  --chart-5: oklch(0.8 0.14 90);
+  --chart-past: oklch(0.42 0 0);
   --sidebar: oklch(0.205 0 0);
   --sidebar-foreground: oklch(0.985 0 0);
   --sidebar-primary: oklch(0.488 0.243 264.376);

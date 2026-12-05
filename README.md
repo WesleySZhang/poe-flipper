@@ -43,7 +43,8 @@ live calculation). Each row shows the current price, predicted price, change and
 - **Click a row** to expand a price chart across every past league, with markers for today and
   the target day, and the model's day-by-day forecast as a dotted line. The solid line's last point is
   today's live price, and the dotted line starts from it (the forecast is today's price times each
-  day's predicted growth).
+  day's predicted growth). Past leagues are gray; hover a line, or click a league chip under the chart,
+  to spotlight it in black with its name.
 - **Click an item's name** to open its detail page. The small icon next to it opens poewiki; a cart
   icon on uniques opens a trade site search.
 - **Filters:** category, price range, search, and confidence tier (Low is hidden by default).
@@ -537,7 +538,7 @@ The app deploys to Vercel as a normal Next.js project; nothing is trained in pro
 | --- | --- |
 | `app-header.tsx`, `global-search.tsx` | Header, page links and search |
 | `item-history-row.tsx`, `item-history-card.tsx` | Shared table row (desktop) and card (mobile) every table uses |
-| `price-history-chart.tsx` | The price chart |
+| `price-history-chart.tsx` | The price chart (past leagues gray, spotlight on hover or chip click, zoom brush) |
 | `item-detail-panel.tsx` | Item detail page content |
 | `*-panel.tsx` | Each page's main panel |
 | `mobile-sort-control.tsx` | Mobile sort and confidence/liquidity filter |
