@@ -22,7 +22,8 @@ collection only began 2026-09-21, so Allflame has nothing before that.
 1. **Freshness.** `git fetch origin precompute-data`, then:
    - `git log origin/precompute-data -1 --format=%cd` - last publish time.
    - `git ls-tree -r --name-only origin/precompute-data` - expect `predictions.json`, `prices.json`,
-     `vercel.json`, and `history/<League>/*.csv` with **one pair per month since collection began**
+     `current-league-chart.json` (charts read it; without it every chart falls back to parsing ~60 MB
+     of CSVs, slow), `vercel.json`, and `history/<League>/*.csv` with **one pair per month since collection began**
      (plus ended leagues' folders). A missing earlier month means the carry-forward failed; the
      run log lists "Publishing history files". There must be no `history/history/`.
    - `git show origin/precompute-data:prices.json | head -c 200` - check `league` and `fetchedAt` (< 36h old,

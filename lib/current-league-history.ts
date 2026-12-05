@@ -1,8 +1,14 @@
 import "server-only";
 import { PRECOMPUTE_DATA_BRANCH } from "./data-branches";
 import { CURRENT_LEAGUE, CURRENT_LEAGUE_START_DATE } from "./league-recency";
-import { daysBetweenUtc } from "./league-day";
 import { itemPriceKey } from "./poe-ninja";
+import {
+  decodeChartFile,
+  parseCurrencyCsvs,
+  parseItemCsvs,
+  type CurrentLeagueChartData,
+  type CurrentLeagueChartFile,
+} from "./current-league-chart";
 import type { LeagueSeries, PriceHistoryPoint } from "./price-history";
 
 /**
@@ -36,48 +42,17 @@ const USER_AGENT = "poe-flipper/0.1.0 (personal, non-commercial; unaffiliated wi
 // up to a further 20 minutes on top of however late the job itself ran.
 const CACHE_TTL_MS = 2 * 60 * 1000;
 
-function repoRawUrl(filePath: string): string {
+function branchRawUrl(filePath: string): string {
   const repo = process.env.PREDICTIONS_REPO ?? DEFAULT_REPO;
-  return `https://raw.githubusercontent.com/${repo}/${PRECOMPUTE_DATA_BRANCH}/history/${filePath}`;
+  return `https://raw.githubusercontent.com/${repo}/${PRECOMPUTE_DATA_BRANCH}/${filePath}`;
 }
 
-/**
- * Minimal semicolon-delimited CSV line parser matching scripts/precompute-price-history.ts's own
- * csvField() quoting exactly (a field is wrapped in "..." with internal quotes doubled, but ONLY
- * when it contains a delimiter/quote/newline - most fields are plain, unquoted text). A bare
- * `.split(";")` would misparse a quoted field's own internal semicolons; this handles both cases.
- */
-export function parseCsvLine(line: string): string[] {
-  const fields: string[] = [];
-  let i = 0;
-  while (i <= line.length) {
-    let field = "";
-    if (line[i] === '"') {
-      i++;
-      while (i < line.length) {
-        if (line[i] === '"') {
-          if (line[i + 1] === '"') {
-            field += '"';
-            i += 2;
-            continue;
-          }
-          i++;
-          break;
-        }
-        field += line[i++];
-      }
-    } else {
-      while (i < line.length && line[i] !== ";") field += line[i++];
-    }
-    fields.push(field);
-    if (line[i] === ";") {
-      i++;
-      continue;
-    }
-    break;
-  }
-  return fields;
+function repoRawUrl(filePath: string): string {
+  return branchRawUrl(`history/${filePath}`);
 }
+
+// Moved to the shared module (the build script needs it too); re-exported for existing importers.
+export { parseCsvLine } from "./current-league-chart";
 
 /** Every calendar month from the league's launch through today, "YYYY-MM" - the exact chunk
  *  filenames scripts/precompute-price-history.ts writes (see that file for why it's chunked). A
@@ -116,114 +91,71 @@ function toSeriesPoints(byDay: Map<number, number>, divinePerDay: Map<number, nu
   }).sort((a, b) => a.dayOffset - b.dayOffset);
 }
 
-interface CurrencyCache {
-  // Map<name, Map<dayOffset, chaosValue>> - the inner Map dedupes by day (keeping the last-seen
-  // row for that day) rather than just pushing every row, as a safety net against a boundary date
-  // somehow appearing in two month-chunks; the outer array flatten only happens on actual lookup.
-  byName: Map<string, Map<number, number>>;
-  divinePerDay: Map<number, number>;
+/** current-league-chart.json, the daily job's pre-parsed form of the CSVs (lib/current-league-chart.ts).
+ *  Undefined if it's missing or for another league (e.g. the first run after a league swap). */
+async function fetchChartFile(): Promise<CurrentLeagueChartData | undefined> {
+  try {
+    const res = await fetch(branchRawUrl("current-league-chart.json"), { headers: { "User-Agent": USER_AGENT } });
+    if (!res.ok) return undefined;
+    const file = (await res.json()) as CurrentLeagueChartFile;
+    if (file.league !== CURRENT_LEAGUE) return undefined;
+    return decodeChartFile(file);
+  } catch {
+    return undefined;
+  }
 }
 
-let currencyCache: { data: CurrencyCache; expiresAt: number } | undefined;
+/** Fallback: download and parse the raw CSVs (slow - ~60 MB of item rows by mid-league). */
+async function parseCsvsFromBranch(): Promise<CurrentLeagueChartData> {
+  const months = monthsSinceLeagueStart();
+  const [currencyTexts, itemTexts] = await Promise.all([
+    Promise.all(months.map((m) => fetchMonth("currency", m))),
+    Promise.all(months.map((m) => fetchMonth("items", m))),
+  ]);
+  const { byName, divinePerDay } = parseCurrencyCsvs(currencyTexts, CURRENT_LEAGUE_START_DATE);
+  return { currency: byName, items: parseItemCsvs(itemTexts, CURRENT_LEAGUE_START_DATE), divinePerDay };
+}
 
-async function loadCurrencyHistory(): Promise<CurrencyCache> {
-  if (currencyCache && currencyCache.expiresAt > Date.now()) return currencyCache.data;
+let cache: { data: CurrentLeagueChartData; fetchedAt: number } | undefined;
+let inFlight: Promise<CurrentLeagueChartData> | undefined;
 
-  const texts = await Promise.all(monthsSinceLeagueStart().map((m) => fetchMonth("currency", m)));
-  const byName = new Map<string, Map<number, number>>();
-  const divinePerDay = new Map<number, number>();
-  const leagueStart = new Date(CURRENT_LEAGUE_START_DATE);
-
-  for (const text of texts) {
-    if (!text) continue;
-    const lines = text.split(/\r?\n/);
-    for (let i = 1; i < lines.length; i++) {
-      if (!lines[i]) continue;
-      const [, date, get, pay, value] = parseCsvLine(lines[i]);
-      // Same filter ingest-history.ts's own currency_daily view applies: "Get" priced in Chaos
-      // Orb, Chaos Orb itself never a row (nothing is priced in itself).
-      if (pay !== "Chaos Orb" || get === "Chaos Orb") continue;
-      const dayOffset = daysBetweenUtc(leagueStart, new Date(date));
-      const chaosValue = Number(value);
-      if (!Number.isFinite(chaosValue)) continue;
-
-      const points = byName.get(get) ?? new Map<number, number>();
-      points.set(dayOffset, chaosValue);
-      byName.set(get, points);
-
-      if (get === "Divine Orb") divinePerDay.set(dayOffset, chaosValue);
+function refresh(): Promise<CurrentLeagueChartData> {
+  // One load at a time: concurrent requests share it instead of each downloading.
+  inFlight ??= (async () => {
+    try {
+      const data = (await fetchChartFile()) ?? (await parseCsvsFromBranch());
+      cache = { data, fetchedAt: Date.now() };
+      return data;
+    } finally {
+      inFlight = undefined;
     }
-  }
-
-  const data = { byName, divinePerDay };
-  currencyCache = { data, expiresAt: Date.now() + CACHE_TTL_MS };
-  return data;
+  })();
+  return inFlight;
 }
 
-interface ItemCache {
-  byKey: Map<string, Map<number, number>>;
-}
-
-let itemCache: { data: ItemCache; expiresAt: number } | undefined;
-
-async function loadItemHistory(): Promise<ItemCache> {
-  if (itemCache && itemCache.expiresAt > Date.now()) return itemCache.data;
-
-  const texts = await Promise.all(monthsSinceLeagueStart().map((m) => fetchMonth("items", m)));
-  // Several rows can share one (name, variant, day) - e.g. a base type has a separate poe.ninja line
-  // per item level/influence that all collapse to the same key here. They're averaged, exactly as
-  // scripts/ingest-history.ts does for past leagues; keeping just the last row seen drew a line
-  // that disagreed with both that and today's live price.
-  const sums = new Map<string, Map<number, { sum: number; n: number }>>();
-  const leagueStart = new Date(CURRENT_LEAGUE_START_DATE);
-
-  for (const text of texts) {
-    if (!text) continue;
-    const lines = text.split(/\r?\n/);
-    for (let i = 1; i < lines.length; i++) {
-      if (!lines[i]) continue;
-      // League;Date;Id;Type;Name;BaseType;Variant;Links;Value;Confidence - Id/Type/BaseType/Links
-      // aren't needed here (item_history_dayed itself is keyed on name+variant only, same as
-      // lib/price-history.ts's getItemPriceHistory query).
-      const [, date, , , name, , variant, , value] = parseCsvLine(lines[i]);
-      const dayOffset = daysBetweenUtc(leagueStart, new Date(date));
-      const chaosValue = Number(value);
-      if (!Number.isFinite(chaosValue)) continue;
-
-      const key = itemPriceKey(name, variant);
-      const days = sums.get(key) ?? new Map<number, { sum: number; n: number }>();
-      const acc = days.get(dayOffset) ?? { sum: 0, n: 0 };
-      acc.sum += chaosValue;
-      acc.n += 1;
-      days.set(dayOffset, acc);
-      sums.set(key, days);
-    }
-  }
-  const byKey = new Map<string, Map<number, number>>();
-  for (const [key, days] of sums) {
-    byKey.set(key, new Map(Array.from(days, ([day, { sum, n }]) => [day, sum / n])));
-  }
-
-  const data = { byKey };
-  itemCache = { data, expiresAt: Date.now() + CACHE_TTL_MS };
-  return data;
+/** Stale-while-revalidate: past the TTL, the previous data is returned at once and a fresh copy
+ *  loads in the background, so only an instance's very first request ever waits. */
+async function loadChartData(): Promise<CurrentLeagueChartData> {
+  if (!cache) return refresh();
+  if (Date.now() - cache.fetchedAt > CACHE_TTL_MS) refresh().catch(() => {});
+  return cache.data;
 }
 
 /** The current league's own history for one currency name - undefined if nothing's been collected
  *  for it yet (a brand-new currency this league, or the daily job hasn't run at all). */
 export async function getCurrentLeagueCurrencyHistory(name: string): Promise<LeagueSeries | undefined> {
-  const { byName, divinePerDay } = await loadCurrencyHistory();
-  const byDay = byName.get(name);
+  const { currency, divinePerDay } = await loadChartData();
+  const byDay = currency.get(name);
   if (!byDay || byDay.size === 0) return undefined;
   return { league: CURRENT_LEAGUE, points: toSeriesPoints(byDay, divinePerDay) };
 }
 
 /** Same as getCurrentLeagueCurrencyHistory but for items/uniques/gems, keyed by (name, variant) -
- *  needs the currency file too (via loadCurrencyHistory, independently cached) purely for its
+ *  needs the currency data too purely for its
  *  Divine Orb rate, same reason lib/price-history.ts's getItemPriceHistory joins divine_rate_dayed. */
 export async function getCurrentLeagueItemHistory(name: string, variant?: string): Promise<LeagueSeries | undefined> {
-  const [{ byKey }, { divinePerDay }] = await Promise.all([loadItemHistory(), loadCurrencyHistory()]);
-  const byDay = byKey.get(itemPriceKey(name, variant));
+  const { items, divinePerDay } = await loadChartData();
+  const byDay = items.get(itemPriceKey(name, variant));
   if (!byDay || byDay.size === 0) return undefined;
   return { league: CURRENT_LEAGUE, points: toSeriesPoints(byDay, divinePerDay) };
 }
