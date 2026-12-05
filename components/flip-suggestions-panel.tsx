@@ -46,7 +46,7 @@ function categoriesFor(game: Game): string[] {
 
 /** Hidden by default: everything outside the curated tier, same for both games. */
 function defaultHiddenCategories(game: Game): Set<string> {
-  return new Set(categoriesFor(game).filter((c) => !isDefaultEnabledCategory(c)));
+  return new Set(categoriesFor(game).filter((c) => !isDefaultEnabledCategory(c, game)));
 }
 
 const PAGE_SIZE = 25;
@@ -397,6 +397,7 @@ export function FlipSuggestionsPanel() {
           onToggle={toggleCategory}
           onSelectAll={selectAllCategories}
           onDeselectAll={deselectAllCategories}
+          game={game}
         />
         <div className="flex flex-wrap items-end gap-4">
           <SearchInput value={searchText} onChange={changeSearchText} />

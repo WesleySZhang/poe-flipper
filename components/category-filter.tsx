@@ -12,6 +12,7 @@ import {
   UNIQUE_CATEGORIES_ORDERED,
   humanizeCategoryName,
 } from "@/lib/category-reliability";
+import type { Game } from "@/lib/games";
 
 function BadgeRow({
   categories,
@@ -83,12 +84,15 @@ export function CategoryFilter({
   onToggle,
   onSelectAll,
   onDeselectAll,
+  game = "poe1",
 }: {
   categories: string[];
   selected: Set<string>;
   onToggle: (category: string) => void;
   onSelectAll: (categories: string[]) => void;
   onDeselectAll: (categories: string[]) => void;
+  /** Whose categories (lib/games.ts) - PoE1's are grouped into tiers, PoE2's aren't (see GROUP_CATEGORIES_BY_TIER). */
+  game?: Game;
 }) {
   const [unreliableOpen, setUnreliableOpen] = useState(false);
 
@@ -99,7 +103,7 @@ export function CategoryFilter({
   const unreliable = categories.filter((c) => !isReliableCategory(c) && !isUniqueCategory(c));
 
   // Tiers off (see GROUP_CATEGORIES_BY_TIER): one group, still in tier order.
-  if (!GROUP_CATEGORIES_BY_TIER) {
+  if (!GROUP_CATEGORIES_BY_TIER[game]) {
     const all = [...reliable, ...uniques, ...unreliable];
     return (
       <div className="flex flex-col gap-1.5">

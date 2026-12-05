@@ -1,3 +1,4 @@
+import type { Game } from "./games";
 import { CURRENCY_OVERVIEW_TYPES, ITEM_OVERVIEW_TYPES } from "./poe-ninja";
 
 // The full known category taxonomy (poe.ninja's currency + item type buckets), independent of
@@ -98,17 +99,17 @@ export function isUniqueCategory(category: string): boolean {
 }
 
 /**
- * Whether the category filter splits categories into tiers ("Categories", "Meta items", "Etc.")
- * with only the first enabled by default. Off for now (owner's call, 2026-12-01): every category
- * sits in one "Categories" group, in tier order, all enabled. Set true to bring the tiers back.
+ * Whether a game's category filter splits categories into tiers ("Categories", "Meta items",
+ * "Etc.") with only the first enabled by default. PoE1: yes. PoE2: no for now (owner's call,
+ * 2026-12-01) - every PoE2 category sits in one "Categories" group, in tier order, all enabled.
  */
-export const GROUP_CATEGORIES_BY_TIER = false;
+export const GROUP_CATEGORIES_BY_TIER: Record<Game, boolean> = { poe1: true, poe2: false };
 
 // With tiers, only the reliable-categories tier is enabled by default. Meta items and "Etc." both
 // start disabled - Meta items because every category in it shifts with the league's meta in a way
 // the historical growth ratio can't see coming (see UNIQUE_CATEGORIES_ORDERED above), so it's
 // opt-in rather than something a first-time view leads with; "Etc." because it's the least-curated,
 // catch-all group. Without tiers (GROUP_CATEGORIES_BY_TIER), everything starts enabled.
-export function isDefaultEnabledCategory(category: string): boolean {
-  return GROUP_CATEGORIES_BY_TIER ? isReliableCategory(category) : true;
+export function isDefaultEnabledCategory(category: string, game: Game = "poe1"): boolean {
+  return GROUP_CATEGORIES_BY_TIER[game] ? isReliableCategory(category) : true;
 }
