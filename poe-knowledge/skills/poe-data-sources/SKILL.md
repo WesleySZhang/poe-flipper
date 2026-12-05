@@ -28,6 +28,20 @@ owner's play knowledge, `[unsure]` unchecked - never present these as settled.
   reading's noise: a thin exchange market's live price can jump day to day (Timeless Templar
   Splinter read 22c, 3c, 0.3c, 0.02c, 20c on consecutive days) while the sparkline is steadier.
   `[verified]` (tested 2026-09-27; `lib/spark-backfill.ts`)
+- PoE 2 has the same Currency Exchange history API under `/poe2` (`web.poecdn.com/api/currency-exchange/poe2/<hour>`).
+  Its ids are PoE 2 game-file paths, named by RePoE's PoE 2 dump (`repoe-fork.github.io/poe2/base_items.json`).
+  That dump named all 669 ids traded in Forbidden Rites over 24 hours, with no name collisions. Most items trade
+  against Exalted (`CurrencyAddModToRare`), Divine (`CurrencyModValues`) and Chaos (`CurrencyRerollRare`).
+  `[verified]` (2026-12-05; `lib/poe2-exchange.ts`)
+- `volume_traded` on a pair is the two legs of the same trades, so `paid / units` is the hour's average rate.
+  It matched poe.ninja where the midpoint of `lowest_ratio` / `highest_ratio` didn't: PoE 2 Divine/Exalted ran
+  1:100 to 1:479 in one hour (midpoint 289), while the volume average was 393, against poe.ninja's 388. An item's
+  markets also disagree within the hour: Orb of Annulment averaged 71 ex on Exalted and 211 ex on Divine, 197
+  combined, against poe.ninja 179. Over 460 PoE 2 items, the combined average's ratio to poe.ninja had a median
+  of 0.99 (p25-p75 0.77-1.18), with a wide spread on items that traded only a few units. PoE 1's `lib/faustus.ts`
+  still uses the midpoint. `[verified]` (2026-12-05)
+- In PoE 2, poe.ninja and the exchange can disagree wildly on thin items: Essence of the Body 1,476 ex on poe.ninja
+  (Greater Essence of the Body 1.6 ex) against one 3 ex trade. Which one is right is unchecked. `[unsure]`
 - GGG's Currency Exchange `lowest_stock` / `highest_stock` are each side's lowest and highest
   listed stock during the hour, not stock at the low or high price: the API has no order-book depth
   and no split of stock by price. A pair can trade with 0 of the item listed at both extremes (orders

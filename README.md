@@ -58,7 +58,7 @@ live calculation). Each row shows the current price, predicted price, change and
 - **In PoE 2 mode** (the header switch) the table is Path of Exile 2's: PoE2's own
   past leagues and live poe.ninja prices, priced in **Exalted / Divine**, with the same model (it
   beat the alternatives on PoE2 too; `ml/README.md` section 13). A PoE2 row's name opens its PoE2
-  item page; the icon opens poe2wiki. No trade link or Exchange Price column for PoE2 yet. PoE2's
+  item page; the icon opens poe2wiki. No trade link for PoE2 yet; its Exchange Price button and filter read GGG's PoE2 exchange (`lib/poe2-exchange.ts`). PoE2's
   current league is set by hand in `lib/games.ts`.
 
 ### Currency Exchange Flip
@@ -453,6 +453,7 @@ To regenerate one list by hand (prints by default; `--write` writes the file):
 | Command | Regenerates |
 | --- | --- |
 | `npx tsx scripts/generate-faustus-mapping.ts --write` | Currency Exchange name ↔ id map in `lib/faustus.ts` (replaces it with what's traded this hour) |
+| `npx tsx scripts/generate-faustus-mapping.ts --poe2 --write` | PoE2's map in `lib/poe2-exchange.ts`, from RePoE's PoE2 dump and the last 24 hours of trades. Rerun when a league adds exchange items |
 | `npx tsx scripts/generate-faustus-doc.ts` | `docs/faustus-mapping.md` |
 | `npx tsx scripts/generate-divination-cards.ts --write` | `lib/divination-cards.ts` (stack sizes, rewards) |
 | `npx tsx scripts/generate-disenchant-values.ts --write` | `lib/disenchant-values.ts` (each unique's dust value, from poedb; not part of the daily check) |
@@ -577,6 +578,7 @@ The app deploys to Vercel as a normal Next.js project; nothing is trained in pro
 | `lib/poe2-price-snapshot.ts`, `lib/poe2-current-league-history.ts` | PoE2's `poe2/prices.json` and `poe2/history/` from the `precompute-data` branch |
 | `lib/price-snapshot.ts` | Reads/builds `prices.json` |
 | `lib/faustus.ts`, `lib/faustus-gold.ts` | Currency Exchange client (Chaos and Divine markets per item) and gold costs |
+| `lib/poe2-exchange.ts` | PoE2's Currency Exchange prices in Exalted (the hour's average across an item's Exalted, Divine and Chaos markets) and name map |
 | `lib/exchange-route.ts` | Picking a flip's buy/sell markets, and which currency to show profit in |
 | `lib/liquidity.ts` | Liquidity tiers (exchange volume, and poe.ninja seller count for uniques) |
 | `lib/trade-site.ts` | Official trade site search links |

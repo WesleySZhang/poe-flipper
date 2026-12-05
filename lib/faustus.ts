@@ -780,7 +780,7 @@ export function isFaustusTradeable(name: string): boolean {
   return Object.prototype.hasOwnProperty.call(FAUSTUS_NAME_TO_ID, name);
 }
 
-interface ExchangeMarket {
+export interface ExchangeMarket {
   league: string;
   market_pair: [string, string];
   volume_traded: Record<string, number>;
@@ -802,20 +802,27 @@ const cache = new Map<string, CacheEntry>();
  * (2024-era, verified during development), not the most recent one. Two hours back is comfortably
  * inside a fully-closed hour while staying as fresh as the endpoint allows.
  */
-async function fetchExchangeMarkets(league: string): Promise<ExchangeMarket[]> {
-  const cached = cache.get(league);
+export async function fetchExchangeMarkets(
+  league: string,
+  game: "poe1" | "poe2" = "poe1",
+  /** Which closed hour: 2 = the latest one served. PoE 2's button looks further back on a miss. */
+  hoursBack = 2
+): Promise<ExchangeMarket[]> {
+  // PoE 2's exchange is the same API under /poe2 (lib/poe2-exchange.ts).
+  const cacheKey = `${game}:${league}:${hoursBack}`;
+  const cached = cache.get(cacheKey);
   if (cached && cached.expiresAt > Date.now()) return cached.data;
 
-  const hourTimestamp = Math.floor(Date.now() / 1000 / 3600) * 3600 - 2 * 3600;
+  const hourTimestamp = Math.floor(Date.now() / 1000 / 3600) * 3600 - hoursBack * 3600;
   try {
-    const res = await fetch(`${EXCHANGE_URL}/${hourTimestamp}`, { headers: { "User-Agent": USER_AGENT } });
+    const res = await fetch(`${EXCHANGE_URL}${game === "poe2" ? "/poe2" : ""}/${hourTimestamp}`, { headers: { "User-Agent": USER_AGENT } });
     if (!res.ok) {
       console.warn(`GGG currency-exchange request failed (${res.status})`);
       return cached?.data ?? [];
     }
     const data = (await res.json()) as { markets?: ExchangeMarket[] };
     const markets = (data.markets ?? []).filter((m) => m.league === league);
-    cache.set(league, { data: markets, expiresAt: Date.now() + CACHE_TTL_MS });
+    cache.set(cacheKey, { data: markets, expiresAt: Date.now() + CACHE_TTL_MS });
     return markets;
   } catch (err) {
     console.warn("GGG currency-exchange request errored:", err);
@@ -824,7 +831,7 @@ async function fetchExchangeMarkets(league: string): Promise<ExchangeMarket[]> {
 }
 
 /** Chaos-per-unit rate for `id`, using the pair's ratio midpoint - undefined if `id` isn't one side of this pair. */
-function rateFromPair(market: ExchangeMarket, id: string, chaosSideId: string): number | undefined {
+export function rateFromPair(market: ExchangeMarket, id: string, chaosSideId: string): number | undefined {
   if (!market.market_pair.includes(id) || !market.market_pair.includes(chaosSideId)) return undefined;
   const idLow = market.lowest_ratio[id];
   const idHigh = market.highest_ratio[id];
@@ -989,6 +996,10 @@ export interface FaustusPrice {
   divineValue?: number;
   /** True when divineValue is the item's own Divine market quote rather than chaosValue converted. */
   divineQuoted?: boolean;
+  /** PoE 2 only (lib/poe2-exchange.ts): units of the item traded that hour, and how many hours ago
+   *  it was (2 = the latest the API serves; more when the item didn't trade then). */
+  unitsTraded?: number;
+  hoursAgo?: number;
 }
 
 /**

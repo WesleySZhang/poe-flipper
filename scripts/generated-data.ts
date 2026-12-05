@@ -15,8 +15,18 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 
-const REPOE_BASE_ITEMS_URL = "https://repoe-fork.github.io/base_items.json";
-const EXCHANGE_URL = "https://web.poecdn.com/api/currency-exchange";
+import type { Game } from "../lib/games";
+
+/** RePoE's dump of each game's files (PoE 2's has its own path). */
+const REPOE_BASE_ITEMS_URL: Record<Game, string> = {
+  poe1: "https://repoe-fork.github.io/base_items.json",
+  poe2: "https://repoe-fork.github.io/poe2/base_items.json",
+};
+/** GGG's Currency Exchange history; PoE 2's is the same API under /poe2. */
+const EXCHANGE_URL: Record<Game, string> = {
+  poe1: "https://web.poecdn.com/api/currency-exchange",
+  poe2: "https://web.poecdn.com/api/currency-exchange/poe2",
+};
 // A descriptive app User-Agent, as poe.ninja's API docs ask, not a fake browser one ("Mozilla/5.0"
 // gets Cloudflare's challenge page on poe.ninja since ~2026-11-19). See fetchNinjaPage for the rest.
 const USER_AGENT = "poe-flipper/0.1.0 (personal, non-commercial; unaffiliated with GGG)";
@@ -33,8 +43,8 @@ export interface RePoEEntry {
   properties?: { stack_size?: number; description?: string };
 }
 
-export async function fetchRePoEBaseItems(): Promise<Record<string, RePoEEntry>> {
-  const res = await fetch(REPOE_BASE_ITEMS_URL, { headers: { "User-Agent": USER_AGENT } });
+export async function fetchRePoEBaseItems(game: Game = "poe1"): Promise<Record<string, RePoEEntry>> {
+  const res = await fetch(REPOE_BASE_ITEMS_URL[game], { headers: { "User-Agent": USER_AGENT } });
   if (!res.ok) throw new Error(`RePoE fetch failed: ${res.status}`);
   return (await res.json()) as Record<string, RePoEEntry>;
 }
@@ -47,13 +57,26 @@ interface Market {
   market_pair: [string, string];
 }
 
-/** Every GGG id with an open market in `league` in a recent closed hour. The latest hours can still
+/** Every GGG id with an open market in `league` in a recent closed hour - or, with `hours` > 1, in
+ *  any of that many recent hours (a quiet item can miss a single hour). The latest hours can still
  *  be missing, so a few are tried. */
-export async function fetchExchangeIds(league: string): Promise<Set<string>> {
+export async function fetchExchangeIds(league: string, game: Game = "poe1", hours = 1): Promise<Set<string>> {
   const nowHour = Math.floor(Date.now() / 1000 / 3600) * 3600;
+  if (hours > 1) {
+    const ids = new Set<string>();
+    for (let back = 2; back < 2 + hours; back++) {
+      try {
+        for (const id of await fetchExchangeIdsAt(league, game, nowHour - back * 3600)) ids.add(id);
+      } catch {
+        // A missing hour is fine - the others cover it.
+      }
+    }
+    if (ids.size === 0) throw new Error(`GGG exchange endpoint returned no ${league} markets in ${hours} hours`);
+    return ids;
+  }
   let lastStatus = 0;
   for (const hoursBack of [2, 3, 4]) {
-    const res = await fetch(`${EXCHANGE_URL}/${nowHour - hoursBack * 3600}`, { headers: { "User-Agent": USER_AGENT } });
+    const res = await fetch(`${EXCHANGE_URL[game]}/${nowHour - hoursBack * 3600}`, { headers: { "User-Agent": USER_AGENT } });
     lastStatus = res.status;
     if (!res.ok) continue;
     const data = (await res.json()) as { markets: Market[] };
@@ -62,6 +85,15 @@ export async function fetchExchangeIds(league: string): Promise<Set<string>> {
     if (ids.size > 0) return ids;
   }
   throw new Error(`GGG exchange endpoint returned no ${league} markets (last status ${lastStatus})`);
+}
+
+async function fetchExchangeIdsAt(league: string, game: Game, hour: number): Promise<Set<string>> {
+  const res = await fetch(`${EXCHANGE_URL[game]}/${hour}`, { headers: { "User-Agent": USER_AGENT } });
+  if (!res.ok) throw new Error(`${res.status}`);
+  const data = (await res.json()) as { markets: Market[] };
+  const ids = new Set<string>();
+  for (const m of data.markets) if (m.league === league) for (const id of m.market_pair) ids.add(id);
+  return ids;
 }
 
 // Classes reachable through the Currency Exchange - uniques never are, so this is mostly defensive.
@@ -75,7 +107,7 @@ export interface FaustusMapResult {
 }
 
 /** Resolves every exchange id to its display name via RePoE (scoped to ids actually traded). */
-export function buildFaustusMap(repoe: Record<string, RePoEEntry>, idsSeen: Set<string>): FaustusMapResult {
+export function buildFaustusMap(repoe: Record<string, RePoEEntry>, idsSeen: Set<string>, game: Game = "poe1"): FaustusMapResult {
   const nameToId = new Map<string, string>();
   const noRepoeEntry: string[] = [];
   const wrongClass: string[] = [];
@@ -86,7 +118,8 @@ export function buildFaustusMap(repoe: Record<string, RePoEEntry>, idsSeen: Set<
       noRepoeEntry.push(id);
       continue;
     }
-    if (!ELIGIBLE_ITEM_CLASSES.has(entry.item_class)) {
+    // PoE 2's exchange also trades soul cores, gems, idols, ... - every id it lists is tradeable.
+    if (game === "poe1" && !ELIGIBLE_ITEM_CLASSES.has(entry.item_class)) {
       wrongClass.push(`${id} (${entry.item_class})`);
       continue;
     }
@@ -118,6 +151,14 @@ export function formatFaustusEntries(map: Map<string, string>): string {
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([name, id]) => `  ${JSON.stringify(name)}: ${JSON.stringify(id)},`)
     .join("\n");
+}
+
+/** PoE 2's map (lib/poe2-exchange.ts's POE2_EXCHANGE_NAME_TO_ID). */
+export const POE2_EXCHANGE_PATH = path.join(ROOT, "lib", "poe2-exchange.ts");
+const POE2_EXCHANGE_START = "export const POE2_EXCHANGE_NAME_TO_ID: Readonly<Record<string, string>> = {";
+
+export function writePoe2ExchangeMap(map: Map<string, string>): boolean {
+  return replaceBlock(POE2_EXCHANGE_PATH, POE2_EXCHANGE_START, "\n};", `\n${formatFaustusEntries(map)}`);
 }
 
 export function writeFaustusMap(map: Map<string, string>): boolean {

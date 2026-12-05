@@ -354,7 +354,6 @@ export function FlipSuggestionsPanel({ game }: { game: Game }) {
             onChange={changeCurrentRange}
             initialMin={priceUnit === "divine" ? 1 : undefined}
           />
-          {game === "poe1" && (
           <Badge
             variant={faustusOnly ? "default" : "outline"}
             role="button"
@@ -371,7 +370,6 @@ export function FlipSuggestionsPanel({ game }: { game: Game }) {
           >
             Exchange price available
           </Badge>
-          )}
         </div>
         {!hasData && isPending && (
           <div className="flex h-48 flex-col items-center justify-center gap-3 text-muted-foreground">
@@ -430,14 +428,10 @@ export function FlipSuggestionsPanel({ game }: { game: Game }) {
                     emphasized: true,
                   },
                   { label: "Category", value: humanizeCategoryName(s.filterCategory) },
-                  ...(game === "poe1"
-                    ? [
-                        {
-                          label: "Exchange",
-                          value: s.faustusTradeable ? <FaustusPriceButton name={s.name} priceUnit={priceUnit} /> : "—",
-                        },
-                      ]
-                    : []),
+                  {
+                    label: "Exchange",
+                    value: s.faustusTradeable ? <FaustusPriceButton name={s.name} priceUnit={priceUnit} game={game} /> : "—",
+                  },
                 ]}
                 rightFields={[
                   { label: `Current (${priceUnitLabel(priceUnit)})`, value: formatPriceValue(s.currentChaosValue, s.currentDivineValue, priceUnit) },
@@ -472,7 +466,7 @@ export function FlipSuggestionsPanel({ game }: { game: Game }) {
                   sort={sort}
                   onSort={handleSort}
                 />
-                {game === "poe1" && <TableHead className="hidden text-center sm:table-cell">Exchange Price</TableHead>}
+                <TableHead className="hidden text-center sm:table-cell">Exchange Price</TableHead>
                 <SortableHeader
                   label={`Predicted (${priceUnitLabel(priceUnit)})`}
                   sortKey="predicted"
@@ -509,7 +503,7 @@ export function FlipSuggestionsPanel({ game }: { game: Game }) {
                   }
                   priceUnit={priceUnit}
                   game={game}
-                  colSpan={game === "poe1" ? 7 : 6}
+                  colSpan={7}
                 >
                   <TableCell className="hidden sm:table-cell">
                     <div className="flex justify-center">
@@ -519,17 +513,15 @@ export function FlipSuggestionsPanel({ game }: { game: Game }) {
                   <TableCell className="text-right">
                     {formatPriceValue(s.currentChaosValue, s.currentDivineValue, priceUnit)}
                   </TableCell>
-                  {game === "poe1" && (
-                    <TableCell className="hidden sm:table-cell">
-                      <div className="flex justify-center">
-                        {s.faustusTradeable ? (
-                          <FaustusPriceButton name={s.name} priceUnit={priceUnit} />
-                        ) : (
-                          <span className="text-muted-foreground">—</span>
-                        )}
-                      </div>
-                    </TableCell>
-                  )}
+                  <TableCell className="hidden sm:table-cell">
+                    <div className="flex justify-center">
+                      {s.faustusTradeable ? (
+                        <FaustusPriceButton name={s.name} priceUnit={priceUnit} game={game} />
+                      ) : (
+                        <span className="text-muted-foreground">—</span>
+                      )}
+                    </div>
+                  </TableCell>
                   <TableCell className="text-right">
                     {formatPriceValue(s.predictedChaosValue, s.predictedDivineValue, priceUnit)}
                   </TableCell>

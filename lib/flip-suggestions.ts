@@ -7,6 +7,7 @@ import type { PredictionInput } from "./prediction-features";
 import { buildFlipRationale } from "./predicted-suggestion";
 import type { Game } from "./games";
 import { getPoe2Prices } from "./poe2-ninja";
+import { isPoe2ExchangeTradeable } from "./poe2-exchange";
 
 // Guards against one specific failure mode: a rare item/variant (a corrupted 21/23% quality gem, an
 // influence-exalted base) with only a handful of live sellers, where the historical training data
@@ -282,8 +283,9 @@ async function computeFlipSuggestions(
 /**
  * The same ranking for Path of Exile 2: PoE2's own past leagues (db/history-poe2.duckdb) and live
  * poe.ninja PoE2 prices, everything in Exalted Orbs (the `chaos*` fields hold Exalted - see
- * lib/games.ts). No Currency Exchange (Faustus) fallback - lib/faustus.ts is PoE1's exchange - and
- * no thin-market filter beyond the one items get here too.
+ * lib/games.ts). No Currency Exchange fallback price (PoE 1's fills poe.ninja's gaps); PoE 2's exchange
+ * (lib/poe2-exchange.ts) only backs the on-demand Exchange Price button. No thin-market filter beyond
+ * the one items get here too.
  */
 async function computePoe2FlipSuggestions(
   league: string,
@@ -322,7 +324,7 @@ async function computePoe2FlipSuggestions(
   return candidates
     .map((c, i) => ({
       ...buildSuggestion(c.trend, predictions[i], mode, c.category, c.filterCategory, c.chaosValue, durationDays, prices.divineRate),
-      faustusTradeable: false,
+      faustusTradeable: c.category === "currency" && isPoe2ExchangeTradeable(c.trend.name),
     }))
     .sort((a, b) => b.avgGrowthRatio - a.avgGrowthRatio);
 }

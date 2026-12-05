@@ -5,12 +5,16 @@ import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatPriceValue, type PriceUnit } from "@/lib/price-unit";
 import { otherCurrencyTitle } from "@/lib/exchange-route";
+import type { Game } from "@/lib/games";
 
 interface FaustusPriceResponse {
   chaosValue: number;
   divineValue?: number;
   /** divineValue is the item's own Divine market quote (that market traded more) - see lib/faustus.ts. */
   divineQuoted?: boolean;
+  /** PoE 2 only: units traded that hour, and how many hours ago it was. */
+  unitsTraded?: number;
+  hoursAgo?: number;
 }
 
 type State = { status: "idle" } | { status: "loading" } | { status: "error" } | { status: "loaded"; price: FaustusPriceResponse };
@@ -25,7 +29,16 @@ type State = { status: "idle" } | { status: "loading" } | { status: "error" } | 
  * (divines when its Divine market traded more, else chaos), like the Currency Exchange Flip table;
  * otherwise it follows the page's Chaos/Divine toggle.
  */
-export function FaustusPriceButton({ name, priceUnit }: { name: string; priceUnit: PriceUnit | "market" }) {
+export function FaustusPriceButton({
+  name,
+  priceUnit,
+  game = "poe1",
+}: {
+  name: string;
+  priceUnit: PriceUnit | "market";
+  /** PoE 2 asks lib/poe2-exchange.ts, priced in Exalted. */
+  game?: Game;
+}) {
   const [state, setState] = useState<State>({ status: "idle" });
 
   async function handleClick(e: React.MouseEvent) {
@@ -34,7 +47,7 @@ export function FaustusPriceButton({ name, priceUnit }: { name: string; priceUni
     e.stopPropagation();
     setState({ status: "loading" });
     try {
-      const res = await fetch(`/api/faustus-price?name=${encodeURIComponent(name)}`);
+      const res = await fetch(`/api/faustus-price?name=${encodeURIComponent(name)}${game === "poe2" ? "&game=poe2" : ""}`);
       if (!res.ok) {
         setState({ status: "error" });
         return;
@@ -46,11 +59,13 @@ export function FaustusPriceButton({ name, priceUnit }: { name: string; priceUni
   }
 
   if (state.status === "loaded") {
-    const { chaosValue, divineValue, divineQuoted } = state.price;
-    const unit: PriceUnit = priceUnit === "market" ? (divineQuoted ? "divine" : "chaos") : priceUnit;
+    const { chaosValue, divineValue, divineQuoted, unitsTraded, hoursAgo } = state.price;
+    const base: PriceUnit = game === "poe2" ? "exalted" : "chaos";
+    const unit: PriceUnit = priceUnit === "market" ? (divineQuoted ? "divine" : base) : priceUnit;
+    const traded = unitsTraded !== undefined ? `, ${unitsTraded.toLocaleString()} traded ${hoursAgo ?? 2} hours ago` : "";
     const other = priceUnit === "market" ? otherCurrencyTitle(chaosValue, divineValue, unit) : undefined;
     return (
-      <span className="text-sm tabular-nums" title={`From GGG's Currency Exchange, not poe.ninja${other ? ` (${other})` : ""}`}>
+      <span className="text-sm tabular-nums" title={`From GGG's Currency Exchange, not poe.ninja${traded}${other ? ` (${other})` : ""}`}>
         {formatPriceValue(chaosValue, divineValue, unit)}
       </span>
     );

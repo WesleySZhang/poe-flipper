@@ -25,23 +25,31 @@
  *
  *   npx tsx scripts/generate-faustus-mapping.ts [league]           # print the regenerated map
  *   npx tsx scripts/generate-faustus-mapping.ts [league] --write   # replace the map in lib/faustus.ts
+ *   npx tsx scripts/generate-faustus-mapping.ts --poe2 --write     # PoE 2: RePoE's PoE 2 dump and the
+ *                                                                  # last day of GGG's PoE 2 exchange,
+ *                                                                  # into lib/poe2-exchange.ts
  *
  * --write replaces the whole map with what is traded this hour, so a quiet item can drop out;
  * check-new-items.ts only ever adds.
  */
-import { CURRENT_LEAGUE } from "../lib/league-recency";
-import { buildFaustusMap, fetchExchangeIds, fetchRePoEBaseItems, formatFaustusEntries, writeFaustusMap } from "./generated-data";
+import { GAMES } from "../lib/games";
+import { buildFaustusMap, fetchExchangeIds, fetchRePoEBaseItems, formatFaustusEntries, writeFaustusMap, writePoe2ExchangeMap } from "./generated-data";
 import { writeFaustusDoc } from "./generate-faustus-doc";
+
+/** PoE 2's map takes every id traded in the last day, not one hour: it's written whole (there's no
+ *  add-only daily check for PoE 2), and a quiet item can miss a single hour. */
+const POE2_HOURS = 24;
 
 async function main() {
   const args = process.argv.slice(2);
   const write = args.includes("--write");
-  const league = args.find((a) => !a.startsWith("--")) || CURRENT_LEAGUE;
+  const game = args.includes("--poe2") ? "poe2" : "poe1";
+  const league = args.find((a) => !a.startsWith("--")) || GAMES[game].currentLeague;
   console.log(`Fetching live ${league} exchange markets and RePoE's base item data...`);
-  const [ids, repoe] = await Promise.all([fetchExchangeIds(league), fetchRePoEBaseItems()]);
+  const [ids, repoe] = await Promise.all([fetchExchangeIds(league, game, game === "poe2" ? POE2_HOURS : 1), fetchRePoEBaseItems(game)]);
   console.log(`${ids.size} distinct ids seen in live ${league} exchange data; ${Object.keys(repoe).length} RePoE entries.`);
 
-  const { nameToId, noRepoeEntry, wrongClass, collisions } = buildFaustusMap(repoe, ids);
+  const { nameToId, noRepoeEntry, wrongClass, collisions } = buildFaustusMap(repoe, ids, game);
   console.log(`\nResolved ${nameToId.size} name->id pairs.`);
   console.log(`${noRepoeEntry.length} ids had no RePoE entry at all (sample):`, noRepoeEntry.slice(0, 10));
   console.log(`${wrongClass.length} ids had an unexpected item_class (sample):`, wrongClass.slice(0, 10));
@@ -50,7 +58,9 @@ async function main() {
     collisions.forEach((c) => console.log(" ", c));
   }
 
-  if (write) {
+  if (write && game === "poe2") {
+    console.log(writePoe2ExchangeMap(nameToId) ? "Wrote lib/poe2-exchange.ts." : "lib/poe2-exchange.ts already up to date.");
+  } else if (write) {
     const changed = writeFaustusMap(nameToId);
     writeFaustusDoc();
     console.log(changed ? "Wrote lib/faustus.ts and docs/faustus-mapping.md." : "lib/faustus.ts already up to date.");
