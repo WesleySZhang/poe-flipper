@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 
 export interface NumericRange {
   min?: number;
@@ -45,36 +44,36 @@ export function NumericRangeFilter({
     });
   }
 
+  // One line, label first - "Cost (c) [0] - [inf]" - so the controls row it sits in stays one input tall.
+  const heading = label.charAt(0).toUpperCase() + label.slice(1);
   return (
-    <div className="flex items-end gap-2">
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor={`${label}-min`}>Min {label}</Label>
-        <Input
-          id={`${label}-min`}
-          type="number"
-          placeholder="0"
-          value={minText}
-          onChange={(e) => {
-            setMinText(e.target.value);
-            emit(e.target.value, maxText);
-          }}
-          className="w-24"
-        />
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor={`${label}-max`}>Max {label}</Label>
-        <Input
-          id={`${label}-max`}
-          type="number"
-          placeholder="∞"
-          value={maxText}
-          onChange={(e) => {
-            setMaxText(e.target.value);
-            emit(minText, e.target.value);
-          }}
-          className="w-24"
-        />
-      </div>
+    <div role="group" aria-label={heading} className="flex items-center gap-2">
+      <span className="text-sm font-medium whitespace-nowrap">{heading}</span>
+      <Input
+        aria-label={`Min ${label}`}
+        type="number"
+        placeholder="0"
+        value={minText}
+        onChange={(e) => {
+          setMinText(e.target.value);
+          emit(e.target.value, maxText);
+        }}
+        className="w-20"
+      />
+      <span aria-hidden className="text-muted-foreground">
+        –
+      </span>
+      <Input
+        aria-label={`Max ${label}`}
+        type="number"
+        placeholder="∞"
+        value={maxText}
+        onChange={(e) => {
+          setMaxText(e.target.value);
+          emit(minText, e.target.value);
+        }}
+        className="w-20"
+      />
     </div>
   );
 }

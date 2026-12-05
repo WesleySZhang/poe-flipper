@@ -318,17 +318,10 @@ export function ItemDetailPanel({ category, historyName, variant, game = "poe1" 
         )}
       </div>
       <Card>
-        <CardHeader className="flex flex-row flex-wrap items-end justify-between gap-4">
-          <div className="flex flex-col gap-1.5">
-            <Label className="flex items-center gap-2">
-              Days ahead
-              {isPending && (
-                <span className="flex items-center gap-1.5 text-xs font-normal text-muted-foreground">
-                  <Loader2 className="size-3.5 animate-spin" />
-                  Loading...
-                </span>
-              )}
-            </Label>
+        {/* One row, like Flip Predictions: label, box, slider, then a spinner while refetching. */}
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <Label>Days ahead</Label>
             <Input
               type="number"
               aria-label="Days ahead (exact)"
@@ -351,10 +344,11 @@ export function ItemDetailPanel({ category, historyName, variant, game = "poe1" 
                 setDurationDays(value);
                 setDragValue(undefined);
               }}
-              className="w-56"
+              className="w-40 sm:w-56"
             />
+            {isPending && <Loader2 aria-label="Loading" className="size-4 animate-spin text-muted-foreground" />}
           </div>
-          <div className="flex flex-col gap-1.5">
+          <div>
             <Tabs value={priceUnit} onValueChange={(value) => setPriceUnit(value as PriceUnit)}>
               <TabsList>
                 <TabsTrigger value={baseUnit}>{baseUnit === "exalted" ? "Exalted" : "Chaos"}</TabsTrigger>

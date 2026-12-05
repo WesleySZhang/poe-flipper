@@ -155,7 +155,7 @@ export function DustValuePanel() {
         <div className="flex flex-wrap items-end gap-4">
           <SearchInput value={searchText} onChange={changeSearchText} placeholder="Search uniques..." />
           <NumericRangeFilter key={priceUnit} label={`price (${unit})`} onChange={changePriceRange} />
-          <div className="flex flex-col gap-1.5">
+          <div className="flex items-center gap-2">
             <Label htmlFor="dust-item-level" title="Dust scales ×1 at item level 65 up to ×20 at 84+. poe.ninja prices don't say a listing's item level.">
               Item level
             </Label>

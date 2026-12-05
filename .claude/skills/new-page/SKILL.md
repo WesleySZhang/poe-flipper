@@ -31,6 +31,10 @@ description: Use when adding a new page to this app, or reworking a page panel's
   Chaos/Divine tabs share a `flex flex-wrap items-end gap-4` row. Put the price tabs last with
   `ml-auto` so they sit at the right on desktop and wrap on a phone. Don't stack a control above
   the search.
+- **Labels sit inline**, left of their input ("Days ahead [7] ---o---", "Cost (c) [0] - [inf]"), never
+  stacked above it: a stacked label makes the whole row taller. A refetch shows a small spinner
+  after the controls, not a "Loading..." row. Category chips: one row per group, label and
+  All / None on the left (`components/category-filter.tsx`). Owner asked for this (2026-12-05).
 - **Chaos/Divine tabs have no label** ("Prices in" was removed everywhere) - the tab text says it.
 - **Small notes stay small**: a warning or caveat goes beside the controls in `text-[11px]`, with the
   full sentence in `title`, not as a full-width paragraph.

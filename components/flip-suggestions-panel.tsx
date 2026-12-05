@@ -279,15 +279,7 @@ export function FlipSuggestionsPanel({ game }: { game: Game }) {
   return (
     <Card>
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-col gap-4">
-          {isPending ? (
-            <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
-              <Loader2 className="size-3.5 animate-spin" />
-              Loading...
-            </span>
-          ) : (
-            <span />
-          )}
+        <div className="flex flex-col">
           <div className="flex flex-wrap items-center gap-3">
             {/* Not htmlFor/id-linked to a <Label> - Base UI's Slider nests the real, focusable
                 <input type="range"> inside its Thumb, not on the root div an id here would land on,
@@ -321,8 +313,10 @@ export function FlipSuggestionsPanel({ game }: { game: Game }) {
                 setDurationDays(value);
                 setDragValue(undefined);
               }}
-              className="w-56"
+              className="w-40 sm:w-56"
             />
+            {/* A refetch in progress: a spinner beside the slider, not a row of its own. */}
+            {isPending && <Loader2 aria-label="Loading" className="size-4 animate-spin text-muted-foreground" />}
             {/* inputValue, not durationDays - so this appears/disappears live while dragging too,
                 instead of waiting for release like the actual fetch does. */}
             {inputValue > PRECOMPUTED_MAX_DURATION_DAYS && (

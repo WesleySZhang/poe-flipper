@@ -57,23 +57,42 @@ function BulkActions({
   onDeselectAll: (categories: string[]) => void;
 }) {
   return (
-    <div className="flex items-center gap-3">
-      <Button
-        type="button"
-        variant="link"
-        className="h-auto p-0 text-xs"
-        onClick={() => onSelectAll(categories)}
-      >
-        Select all
+    <div className="flex items-center gap-2 text-xs">
+      <Button type="button" variant="link" className="h-auto p-0 text-xs" onClick={() => onSelectAll(categories)}>
+        All
       </Button>
-      <Button
-        type="button"
-        variant="link"
-        className="h-auto p-0 text-xs"
-        onClick={() => onDeselectAll(categories)}
-      >
-        Deselect all
+      <span aria-hidden className="text-muted-foreground">
+        /
+      </span>
+      <Button type="button" variant="link" className="h-auto p-0 text-xs" onClick={() => onDeselectAll(categories)}>
+        None
       </Button>
+    </div>
+  );
+}
+
+/** One group on one row: label and All / None on the left (above the chips on a phone), chips on
+ *  the right - no separate label row, so the filter stays a few lines tall. */
+function Group({
+  label,
+  title,
+  actions,
+  children,
+}: {
+  label: React.ReactNode;
+  title?: string;
+  actions?: React.ReactNode;
+  children?: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-1.5 sm:flex-row sm:items-start sm:gap-4">
+      <div className="flex shrink-0 items-center justify-between gap-3 sm:w-28 sm:flex-col sm:items-start sm:gap-0.5 sm:pt-0.5">
+        <div className="text-xs font-bold" title={title}>
+          {label}
+        </div>
+        {actions}
+      </div>
+      {children}
     </div>
   );
 }
@@ -101,65 +120,47 @@ export function CategoryFilter({
   const reliable = RELIABLE_CATEGORIES_ORDERED.filter((c) => categories.includes(c));
   const uniques = UNIQUE_CATEGORIES_ORDERED.filter((c) => categories.includes(c));
   const unreliable = categories.filter((c) => !isReliableCategory(c) && !isUniqueCategory(c));
+  const actions = (group: string[]) => <BulkActions categories={group} onSelectAll={onSelectAll} onDeselectAll={onDeselectAll} />;
 
   // Tiers off (see GROUP_CATEGORIES_BY_TIER): one group, still in tier order.
   if (!GROUP_CATEGORIES_BY_TIER[game]) {
     const all = [...reliable, ...uniques, ...unreliable];
     return (
-      <div className="flex flex-col gap-1.5">
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-xs text-muted-foreground">Categories</p>
-          <BulkActions categories={all} onSelectAll={onSelectAll} onDeselectAll={onDeselectAll} />
-        </div>
+      <Group label="Categories" actions={actions(all)}>
         <BadgeRow categories={all} selected={selected} onToggle={onToggle} />
-      </div>
+      </Group>
     );
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-2.5">
       {reliable.length > 0 && (
-        <div className="flex flex-col gap-1.5">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-xs text-muted-foreground">Categories</p>
-            <BulkActions categories={reliable} onSelectAll={onSelectAll} onDeselectAll={onDeselectAll} />
-          </div>
+        <Group label="Categories" actions={actions(reliable)}>
           <BadgeRow categories={reliable} selected={selected} onToggle={onToggle} />
-        </div>
+        </Group>
       )}
       {uniques.length > 0 && (
-        <div className="flex flex-col gap-1.5">
-          <div className="flex items-center justify-between gap-2">
-            <div>
-              <p className="text-xs font-medium">Meta items</p>
-              <p className="text-xs text-muted-foreground">
-                These can be league-meta dependent.
-              </p>
-            </div>
-            <BulkActions categories={uniques} onSelectAll={onSelectAll} onDeselectAll={onDeselectAll} />
-          </div>
+        <Group label="Meta items" title="Can be league-meta dependent" actions={actions(uniques)}>
           <BadgeRow categories={uniques} selected={selected} onToggle={onToggle} />
-        </div>
+        </Group>
       )}
       {unreliable.length > 0 && (
-        <div className="flex flex-col gap-1.5">
-          <button
-            type="button"
-            className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
-            onClick={() => setUnreliableOpen((open) => !open)}
-          >
-            {unreliableOpen ? <ChevronDown className="size-3.5" /> : <ChevronRight className="size-3.5" />}
-            Etc.
-          </button>
-          {unreliableOpen && (
-            <>
-              <div className="flex justify-end">
-                <BulkActions categories={unreliable} onSelectAll={onSelectAll} onDeselectAll={onDeselectAll} />
-              </div>
-              <BadgeRow categories={unreliable} selected={selected} onToggle={onToggle} />
-            </>
-          )}
-        </div>
+        <Group
+          label={
+            <button
+              type="button"
+              aria-expanded={unreliableOpen}
+              className="flex items-center gap-1 hover:underline"
+              onClick={() => setUnreliableOpen((open) => !open)}
+            >
+              Etc.
+              {unreliableOpen ? <ChevronDown className="size-3.5" /> : <ChevronRight className="size-3.5" />}
+            </button>
+          }
+          actions={unreliableOpen ? actions(unreliable) : undefined}
+        >
+          {unreliableOpen && <BadgeRow categories={unreliable} selected={selected} onToggle={onToggle} />}
+        </Group>
       )}
     </div>
   );

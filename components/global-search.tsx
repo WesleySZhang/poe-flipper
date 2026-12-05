@@ -114,7 +114,7 @@ export function GlobalSearch({ variant }: { variant: "desktop" | "mobile" }) {
               : "hidden"
             : // Narrower from xl, where the page links sit beside it inline (the page is capped at
               // max-w-6xl, so wider screens never add room).
-              "relative hidden w-56 sm:block lg:w-72 xl:w-48"
+              "relative hidden w-56 sm:block lg:w-72 xl:w-36"
         )}
       >
         <div className="relative w-full">
@@ -128,7 +128,7 @@ export function GlobalSearch({ variant }: { variant: "desktop" | "mobile" }) {
             aria-autocomplete="list"
             aria-activedescendant={visible.length > 0 ? `${listId}-${active}` : undefined}
             aria-label="Search items"
-            placeholder="Search items..."
+            placeholder="Search"
             autoComplete="off"
             value={query}
             onChange={(e) => {

@@ -52,7 +52,7 @@ export function AppHeader({ title }: { title: string }) {
 
   return (
     <header className="flex flex-col gap-4">
-      <div className="flex h-14 items-center gap-3 border-b-[3px] border-foreground sm:gap-4">
+      <div className="flex h-14 items-center gap-3 border-b-[3px] border-foreground sm:gap-4 xl:gap-3">
         {/* Left of the name (the usual spot for a menu button), below xl only. */}
         <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
           <SheetTrigger
@@ -96,9 +96,10 @@ export function AppHeader({ title }: { title: string }) {
                   active={pathname === l.href}
                   render={<Link href={l.href} />}
                   // Tighter from xl, where the links sit inline: the page is capped at max-w-6xl, so
-                  // wider screens never add room for them.
+                  // wider screens never add room for them. One line each - a wrapped label doubles
+                  // the bar's height and breaks the underline.
                   className={cn(
-                    "px-3 py-1.5 font-medium hover:bg-transparent hover:text-foreground data-active:bg-transparent xl:px-2",
+                    "px-3 py-1.5 font-medium whitespace-nowrap hover:bg-transparent hover:text-foreground data-active:bg-transparent xl:px-1.5",
                     pathname === l.href
                       ? "font-bold underline decoration-[3px] underline-offset-[8px]"
                       : "text-muted-foreground"
@@ -110,7 +111,7 @@ export function AppHeader({ title }: { title: string }) {
             ))}
             {/* Every testing tool is PoE 1-only. */}
             <NavigationMenuItem className="poe2:hidden">
-              <NavigationMenuTrigger className={cn(isTestingRoute ? "font-bold underline decoration-[3px] underline-offset-[8px]" : "text-muted-foreground")}>
+              <NavigationMenuTrigger className={cn("whitespace-nowrap xl:px-1.5", isTestingRoute ? "font-bold underline decoration-[3px] underline-offset-[8px]" : "text-muted-foreground")}>
                 Testing
               </NavigationMenuTrigger>
               <NavigationMenuContent>
@@ -137,7 +138,7 @@ export function AppHeader({ title }: { title: string }) {
           <GlobalSearch variant="desktop" />
         </div>
       </div>
-      <h1 className="pt-4 text-4xl font-extrabold tracking-[-0.04em] text-balance sm:pt-6 sm:text-6xl">{title}</h1>
+      <h1 className="pt-2 text-4xl font-extrabold tracking-[-0.04em] text-balance sm:pt-3 sm:text-5xl">{title}</h1>
     </header>
   );
 }
