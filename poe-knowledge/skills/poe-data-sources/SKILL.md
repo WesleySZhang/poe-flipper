@@ -43,11 +43,11 @@ owner's play knowledge, `[unsure]` unchecked - never present these as settled.
 - In PoE 2, poe.ninja and the exchange can disagree wildly on thin items: Essence of the Body 1,476 ex on poe.ninja
   (Greater Essence of the Body 1.6 ex) against one 3 ex trade. Which one is right is unchecked. `[unsure]`
 - A thin PoE 2 item's single hour is often one or two trades at an absurd ratio (Uncut Skill Gem (Level 3): 2 for
-  2 Divines one hour, 20 for 3 Exalted the hour before; poe.ninja 17 ex). So the app prices from 24 hours: each
-  market-hour (units, Exalted paid at that hour's rates) is one observation, and the units-weighted median across the
-  Exalted, Divine and Chaos markets is the price. Scored against poe.ninja: within 2x for 78% of items with 10+ units
-  (latest hour: ~74%). Divine and Chaos markets overprice cheap items, but picking one market by price tier scored
-  worse (60-64%) than pooling. `[verified]` (2026-12-05; `lib/poe2-exchange.ts`)
+  2 Divines one hour, 20 for 3 Exalted the hour before; poe.ninja 17 ex). Scored against poe.ninja at league day 92,
+  a 24-hour units-weighted median across the Exalted, Divine and Chaos markets was within 2x for 78% of items with
+  10+ units, the latest hour's combined average ~74%, picking one market by price tier 60-64%. The app uses the
+  latest hour anyway (owner's call): early in a league prices move too fast for a day-old median. `[verified]`
+  (2026-12-05; `lib/poe2-exchange.ts`)
 - The Current column (poe.ninja in the daily `poe2/prices.json` snapshot) can be far from live poe.ninja for a
   thin item: Lesser Adept Rune read 5 ex in the snapshot and 377 ex live on 2026-12-05 (exchange 24h median 365).
   Divine-priced trades made most of its units; its Exalted market (2 units) said 5. `[verified]` (which is the

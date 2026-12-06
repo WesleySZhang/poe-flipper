@@ -1000,9 +1000,9 @@ export interface FaustusPrice {
   divineValue?: number;
   /** True when divineValue is the item's own Divine market quote rather than chaosValue converted. */
   divineQuoted?: boolean;
-  /** PoE 2 only (lib/poe2-exchange.ts): units traded over the hours read, and per market. */
+  /** PoE 2 only (lib/poe2-exchange.ts): units traded in the hour read, how many hours ago it closed, and per market. */
   unitsTraded?: number;
-  hours?: number;
+  hoursAgo?: number;
   markets?: Array<{ currency: "exalted" | "divine" | "chaos"; price: number; units: number }>;
 }
 

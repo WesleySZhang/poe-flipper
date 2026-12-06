@@ -12,9 +12,9 @@ interface FaustusPriceResponse {
   divineValue?: number;
   /** divineValue is the item's own Divine market quote (that market traded more) - see lib/faustus.ts. */
   divineQuoted?: boolean;
-  /** PoE 2 only: units traded over the hours read, and the price on each market (Exalted). */
+  /** PoE 2 only: units traded in the hour read, how many hours ago it closed, and each market's price (Exalted). */
   unitsTraded?: number;
-  hours?: number;
+  hoursAgo?: number;
   markets?: Array<{ currency: "exalted" | "divine" | "chaos"; price: number; units: number }>;
 }
 
@@ -63,17 +63,17 @@ export function FaustusPriceButton({
   }
 
   if (state.status === "loaded") {
-    const { divineValue, divineQuoted, unitsTraded, hours, markets } = state.price;
+    const { divineValue, divineQuoted, unitsTraded, hoursAgo, markets } = state.price;
     const chaosValue = state.price.chaosValue / baseDivisor;
     const base: PriceUnit = game === "poe2" ? "exalted" : "chaos";
     const unit: PriceUnit = priceUnit === "market" ? (divineQuoted ? "divine" : base) : priceUnit;
-    // PoE 2: what traded over the day, and each market's own price - they can differ a lot on a thin item.
+    // PoE 2: what traded in the hour, and each market's own price - they can differ a lot on a thin item.
     const perDivine = divineValue ? state.price.chaosValue / divineValue : undefined;
     const byMarket = markets
       ?.map((m) => `${m.currency[0].toUpperCase()}${m.currency.slice(1)} market ${formatPriceValue(m.price / baseDivisor, perDivine ? m.price / perDivine : undefined, unit)} (${m.units.toLocaleString()})`)
       .join(", ");
     const traded =
-      unitsTraded !== undefined ? `: ${unitsTraded.toLocaleString()} traded in ${hours ?? 24}h${byMarket ? `. ${byMarket}` : ""}` : "";
+      unitsTraded !== undefined ? `: ${unitsTraded.toLocaleString()} traded in the hour ${hoursAgo ?? 2}h ago${byMarket ? `. ${byMarket}` : ""}` : "";
     const other = priceUnit === "market" ? otherCurrencyTitle(chaosValue, divineValue, unit) : undefined;
     return (
       <span className="text-sm tabular-nums" title={`From GGG's Currency Exchange, not poe.ninja${traded}${other ? ` (${other})` : ""}`}>
