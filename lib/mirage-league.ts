@@ -11,21 +11,23 @@ export interface SimulatedLeague {
   name: string;
   /** The league's last day in the game's history DB (day 0 = launch). */
   lastDay: number;
+  /** The game version it launched with (checked against patch news, 2026-12-05). */
+  version: string;
 }
 
 /** Per game, newest first - the first is the page's default. */
 export const SIMULATED_LEAGUES_BY_GAME: Record<Game, readonly SimulatedLeague[]> = {
   poe1: [
-    { name: "Allflame", lastDay: 110 },
-    { name: "Mirage", lastDay: 136 },
+    { name: "Allflame", lastDay: 110, version: "3.29" },
+    { name: "Mirage", lastDay: 136, version: "3.28" },
   ],
   // db/history-poe2.duckdb (scripts/ingest-poe2-history.ts). The current league (lib/games.ts) is in
   // there too, but isn't finished, so it's not replayable.
   poe2: [
-    { name: "Runes of Aldur", lastDay: 97 },
-    { name: "Fate of the Vaal", lastDay: 164 },
-    { name: "Rise of the Abyssal", lastDay: 101 },
-    { name: "Dawn of the Hunt", lastDay: 144 },
+    { name: "Runes of Aldur", lastDay: 97, version: "0.5" },
+    { name: "Fate of the Vaal", lastDay: 164, version: "0.4" },
+    { name: "Rise of the Abyssal", lastDay: 101, version: "0.3" },
+    { name: "Dawn of the Hunt", lastDay: 144, version: "0.2" },
   ],
 };
 

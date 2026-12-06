@@ -258,6 +258,7 @@ export function PastLeagueSimulatorPanel({ game }: { game: Game }) {
                 {leagues.map((l) => (
                   <TabsTrigger key={l.name} value={l.name} className="h-7 flex-none">
                     {l.name}
+                    <span className="font-normal opacity-60">{l.version}</span>
                   </TabsTrigger>
                 ))}
               </TabsList>

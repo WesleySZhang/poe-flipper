@@ -18,7 +18,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/co
 import { GlobalSearch } from "@/components/global-search";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { GameToggle } from "@/components/game-toggle";
-import { GAMES } from "@/lib/games";
+import { GAMES, type Game } from "@/lib/games";
 import { currentLeagueDay } from "@/lib/league-day";
 
 // `poe1Only`: hidden in PoE 2 mode (the site-wide game, lib/use-game.ts) - PoE 2 has only Flip
@@ -47,21 +47,29 @@ const TESTING_LINKS = [
  * fixed. Below `xl` the links don't fit beside the search box, so they move into a side sheet
  * opened by the menu button.
  */
-/** The selected game's league and league day ("Forbidden Rites · day 93"). Both games render and
- *  CSS shows the stored one (`poe2:`), so there's no flash before hydration. */
-function CurrentLeague({ className }: { className?: string }) {
+const leagueText = (g: Game) => `${GAMES[g].currentLeague} · day ${currentLeagueDay(GAMES[g].leagueStartDate)}`;
+
+/**
+ * The current league and league day under the page title ("Forbidden Rites · day 93"), on pages
+ * about the current league only. "selected" follows the site-wide game: both render and CSS shows the
+ * stored one (`poe2:`), so there's no flash before hydration. A game pins it (PoE 1-only pages, items).
+ */
+function CurrentLeague({ league }: { league: "selected" | Game }) {
   return (
-    <span className={cn("text-xs whitespace-nowrap text-muted-foreground tabular-nums", className)}>
-      {(["poe1", "poe2"] as const).map((g) => (
-        <span key={g} className={g === "poe1" ? "poe2:hidden" : "hidden poe2:inline"}>
-          {GAMES[g].currentLeague} · day {currentLeagueDay(GAMES[g].leagueStartDate)}
-        </span>
-      ))}
-    </span>
+    <p className="-mt-2 text-sm text-muted-foreground">
+      {league === "selected" ? (
+        <>
+          <span className="poe2:hidden">{leagueText("poe1")}</span>
+          <span className="hidden poe2:inline">{leagueText("poe2")}</span>
+        </>
+      ) : (
+        leagueText(league)
+      )}
+    </p>
   );
 }
 
-export function AppHeader({ title }: { title: string }) {
+export function AppHeader({ title, league }: { title: string; league?: "selected" | Game }) {
   const pathname = usePathname();
   const [sheetOpen, setSheetOpen] = useState(false);
   const isTestingRoute = TESTING_LINKS.some((l) => l.href === pathname);
@@ -153,9 +161,8 @@ export function AppHeader({ title }: { title: string }) {
           <GlobalSearch variant="desktop" />
         </div>
       </div>
-      {/* Under the bar, by the game switch: the bar has no room for it with every PoE 1 link inline. */}
-      <CurrentLeague className="-mt-2 self-end" />
       <h1 className="pt-2 text-4xl font-extrabold tracking-[-0.04em] text-balance sm:pt-3 sm:text-5xl">{title}</h1>
+      {league && <CurrentLeague league={league} />}
     </header>
   );
 }

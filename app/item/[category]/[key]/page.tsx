@@ -30,7 +30,7 @@ export default async function ItemDetailPage({
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 p-2 sm:p-6">
-      <AppHeader title={game === "poe2" ? `${title} (PoE 2)` : title} />
+      <AppHeader title={game === "poe2" ? `${title} (PoE 2)` : title} league={game} />
       <FollowGame game={game} />
       <ItemDetailPanel category={category} historyName={name} variant={variant} game={game} />
     </div>

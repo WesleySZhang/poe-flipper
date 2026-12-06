@@ -10,7 +10,7 @@ export function Dashboard() {
   const game = useGame();
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-2 sm:p-6">
-      <AppHeader title="Flip Predictions" />
+      <AppHeader title="Flip Predictions" league="selected" />
       {game && <FlipSuggestionsPanel key={game} game={game} />}
     </div>
   );
