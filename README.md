@@ -56,9 +56,9 @@ live calculation). Each row shows the current price, predicted price, change and
   are one group, all on (`GROUP_CATEGORIES_BY_TIER` in `lib/category-reliability.ts`).
 - **Chaos / Divine** toggle switches every price and ratio to that currency.
 - **In PoE 2 mode** (the header switch) the table is Path of Exile 2's: PoE2's own
-  past leagues and live poe.ninja prices, priced in **Exalted / Divine**, with the same model (it
+  past leagues and live poe.ninja prices, priced in **Exalted / Chaos / Divine** (Chaos = Exalted ÷ today's Chaos Orb price), with the same model (it
   beat the alternatives on PoE2 too; `ml/README.md` section 13). A PoE2 row's name opens its PoE2
-  item page; the icon opens poe2wiki. No trade link for PoE2 yet; its Exchange Price button and filter read GGG's PoE2 exchange (`lib/poe2-exchange.ts`). PoE2's
+  item page; the icon opens poe2wiki. No trade link for PoE2 yet; its Exchange Price button and filter read GGG's PoE2 exchange (`lib/poe2-exchange.ts`): the units-weighted median over 24 hours of the item's Exalted, Divine and Chaos markets, each market's own price in the button's tooltip. Current is the daily snapshot, so a thin item's exchange price can be far from it. PoE2's
   current league is set by hand in `lib/games.ts`.
 
 ### Currency Exchange Flip
@@ -158,7 +158,7 @@ followed: instant buyout, from the searches in [`sold-tracker/searches.md`](sold
 
 Reached from any item name, or from the header search (the current game's items only). Opening an
 item page switches the site to that item's game. PoE2 items have their own page at `/poe2/item/...` (title ends "(PoE 2)"), in Exalted /
-Divine, without the Currency Exchange, divination card, poe.ninja and trade site parts. It shows:
+Chaos / Divine, without the Currency Exchange, divination card, poe.ninja and trade site parts. It shows:
 
 - a **Days ahead** slider and a large price chart with the detailed forecast line;
 - **Overview**: current price, predicted price, change, category, seller count;
@@ -578,7 +578,8 @@ The app deploys to Vercel as a normal Next.js project; nothing is trained in pro
 | `lib/poe2-price-snapshot.ts`, `lib/poe2-current-league-history.ts` | PoE2's `poe2/prices.json` and `poe2/history/` from the `precompute-data` branch |
 | `lib/price-snapshot.ts` | Reads/builds `prices.json` |
 | `lib/faustus.ts`, `lib/faustus-gold.ts` | Currency Exchange client (Chaos and Divine markets per item) and gold costs |
-| `lib/poe2-exchange.ts` | PoE2's Currency Exchange prices in Exalted (the hour's average across an item's Exalted, Divine and Chaos markets) and name map |
+| `lib/poe2-exchange.ts` | PoE2's Currency Exchange prices in Exalted (24-hour units-weighted median across an item's Exalted, Divine and Chaos markets) and name map |
+| `lib/use-poe2-chaos-rate.ts` | PoE2's Chaos view: today's Exalted per Chaos, and `inChaos` to rescale a row |
 | `lib/exchange-route.ts` | Picking a flip's buy/sell markets, and which currency to show profit in |
 | `lib/liquidity.ts` | Liquidity tiers (exchange volume, and poe.ninja seller count for uniques) |
 | `lib/trade-site.ts` | Official trade site search links |

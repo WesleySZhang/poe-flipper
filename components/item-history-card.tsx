@@ -43,6 +43,8 @@ interface ItemHistoryCardProps {
   tradeUrl?: string;
   /** See ItemHistoryRow's identical prop. */
   game?: Game;
+  /** See ItemHistoryRow's identical prop. */
+  baseDivisor?: number;
 }
 
 /**
@@ -69,6 +71,7 @@ export function ItemHistoryCard({
   expandable = true,
   tradeUrl,
   game = "poe1",
+  baseDivisor,
 }: ItemHistoryCardProps) {
   const { expanded, hasExpandedOnce, state, predictedCurve, toggle } = useItemHistoryExpand({
     category,
@@ -77,6 +80,7 @@ export function ItemHistoryCard({
     fetchPredictedCurve,
     priceUnit,
     game,
+    baseDivisor,
   });
 
   function handleKeyDown(e: React.KeyboardEvent) {

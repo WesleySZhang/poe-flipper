@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ChevronDown, ExternalLink } from "lucide-react";
 import { cn } from "cn";
@@ -32,6 +32,8 @@ interface UseItemHistoryExpandArgs {
   priceUnit: PriceUnit;
   /** Which game's history and forecast curve to fetch (lib/games.ts); PoE1 by default. */
   game?: Game;
+  /** Divides the history's base-currency values - PoE 2's Chaos view (lib/use-poe2-chaos-rate.ts). */
+  baseDivisor?: number;
 }
 
 /**
@@ -48,6 +50,7 @@ export function useItemHistoryExpand({
   fetchPredictedCurve,
   priceUnit,
   game = "poe1",
+  baseDivisor = 1,
 }: UseItemHistoryExpandArgs) {
   const [expanded, setExpanded] = useState(false);
   // Sticks at true forever once expanded once - the chart stays mounted after that (see callers)
@@ -104,7 +107,21 @@ export function useItemHistoryExpand({
         }))
       : undefined;
 
-  return { expanded, hasExpandedOnce, state, predictedCurve, toggle };
+  const shownState = useMemo<PriceHistoryFetchState | undefined>(
+    () =>
+      state?.status === "loaded" && baseDivisor !== 1
+        ? {
+            status: "loaded",
+            series: state.series.map((s) => ({
+              ...s,
+              points: s.points.map((p) => ({ ...p, chaosValue: p.chaosValue / baseDivisor })),
+            })),
+          }
+        : state,
+    [state, baseDivisor]
+  );
+
+  return { expanded, hasExpandedOnce, state: shownState, predictedCurve, toggle };
 }
 
 interface ItemHistoryRowProps {
@@ -143,6 +160,8 @@ interface ItemHistoryRowProps {
   tradeUrl?: string;
   /** PoE1 by default. A PoE2 row fetches PoE2's history and links to the PoE2 item page and poe2wiki. */
   game?: Game;
+  /** See UseItemHistoryExpandArgs.baseDivisor. */
+  baseDivisor?: number;
 }
 
 /**
@@ -168,6 +187,7 @@ export function ItemHistoryRow({
   expandable = true,
   tradeUrl,
   game = "poe1",
+  baseDivisor,
 }: ItemHistoryRowProps) {
   const { expanded, hasExpandedOnce, state, predictedCurve, toggle } = useItemHistoryExpand({
     category,
@@ -176,6 +196,7 @@ export function ItemHistoryRow({
     fetchPredictedCurve,
     priceUnit,
     game,
+    baseDivisor,
   });
 
   function handleKeyDown(e: React.KeyboardEvent) {

@@ -35,6 +35,7 @@ import { liquidityTier } from "./liquidity";
 
 const EXCHANGE_URL = "https://web.poecdn.com/api/currency-exchange";
 const CACHE_TTL_MS = 20 * 60 * 1000; // same cadence as poe-ninja.ts's other overview caches
+const CLOSED_HOUR_TTL_MS = 25 * 60 * 60 * 1000;
 const USER_AGENT = "poe-flipper/0.1.0 (personal, non-commercial; unaffiliated with GGG)";
 const CHAOS_ID = "Metadata/Items/Currency/CurrencyRerollRare";
 const DIVINE_ID = "Metadata/Items/Currency/CurrencyModValues";
@@ -805,15 +806,18 @@ const cache = new Map<string, CacheEntry>();
 export async function fetchExchangeMarkets(
   league: string,
   game: "poe1" | "poe2" = "poe1",
-  /** Which closed hour: 2 = the latest one served. PoE 2's button looks further back on a miss. */
+  /** Which closed hour: 2 = the latest one served. PoE 2's prices read the last day (lib/poe2-exchange.ts). */
   hoursBack = 2
 ): Promise<ExchangeMarket[]> {
-  // PoE 2's exchange is the same API under /poe2 (lib/poe2-exchange.ts).
-  const cacheKey = `${game}:${league}:${hoursBack}`;
+  const hourTimestamp = Math.floor(Date.now() / 1000 / 3600) * 3600 - hoursBack * 3600;
+  // Keyed by the hour itself: a closed hour's data never changes, so it's kept for a day (PoE 2 reads
+  // 24 of them) - except an empty one, which may just not be published yet.
+  // PoE 2's exchange is the same API under /poe2.
+  const cacheKey = `${game}:${league}:${hourTimestamp}`;
   const cached = cache.get(cacheKey);
   if (cached && cached.expiresAt > Date.now()) return cached.data;
+  for (const [key, entry] of cache) if (entry.expiresAt <= Date.now()) cache.delete(key);
 
-  const hourTimestamp = Math.floor(Date.now() / 1000 / 3600) * 3600 - hoursBack * 3600;
   try {
     const res = await fetch(`${EXCHANGE_URL}${game === "poe2" ? "/poe2" : ""}/${hourTimestamp}`, { headers: { "User-Agent": USER_AGENT } });
     if (!res.ok) {
@@ -822,7 +826,7 @@ export async function fetchExchangeMarkets(
     }
     const data = (await res.json()) as { markets?: ExchangeMarket[] };
     const markets = (data.markets ?? []).filter((m) => m.league === league);
-    cache.set(cacheKey, { data: markets, expiresAt: Date.now() + CACHE_TTL_MS });
+    cache.set(cacheKey, { data: markets, expiresAt: Date.now() + (markets.length > 0 ? CLOSED_HOUR_TTL_MS : CACHE_TTL_MS) });
     return markets;
   } catch (err) {
     console.warn("GGG currency-exchange request errored:", err);
@@ -996,10 +1000,10 @@ export interface FaustusPrice {
   divineValue?: number;
   /** True when divineValue is the item's own Divine market quote rather than chaosValue converted. */
   divineQuoted?: boolean;
-  /** PoE 2 only (lib/poe2-exchange.ts): units of the item traded that hour, and how many hours ago
-   *  it was (2 = the latest the API serves; more when the item didn't trade then). */
+  /** PoE 2 only (lib/poe2-exchange.ts): units traded over the hours read, and per market. */
   unitsTraded?: number;
-  hoursAgo?: number;
+  hours?: number;
+  markets?: Array<{ currency: "exalted" | "divine" | "chaos"; price: number; units: number }>;
 }
 
 /**

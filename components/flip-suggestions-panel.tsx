@@ -26,6 +26,7 @@ import { ALL_CATEGORIES, isDefaultEnabledCategory, humanizeCategoryName } from "
 import type { FlipSuggestion } from "@/lib/flip-suggestions";
 import { reconstructAllFlipSuggestions, type PrecomputedPredictions } from "@/lib/predicted-suggestion";
 import { GAMES, type Game } from "@/lib/games";
+import { inChaos, usePoe2ChaosRate } from "@/lib/use-poe2-chaos-rate";
 import { POE2_CATEGORIES } from "@/lib/poe2-ninja";
 import { currentLeagueDay } from "@/lib/league-day";
 import { activeConfidence, confidenceTier, type ConfidenceTier } from "@/lib/confidence";
@@ -157,7 +158,17 @@ export function FlipSuggestionsPanel({ game }: { game: Game }) {
   // dragging updates the table with zero network round-trips; falls back to the slower server-fetched
   // path (and the committed duration, since that's the only duration `suggestions` can be for) only
   // when the precomputed file can't answer at all, e.g. past PRECOMPUTED_MAX_DURATION_DAYS.
-  const displaySuggestions = clientSuggestions ?? suggestions;
+  // PoE 2's Chaos view: its data is in Exalted, converted at today's rate (lib/use-poe2-chaos-rate.ts).
+  const exaltedPerChaos = usePoe2ChaosRate(game);
+  const chaosDivisor = game === "poe2" && priceUnit === "chaos" && exaltedPerChaos ? exaltedPerChaos : 1;
+  const baseSuggestions = clientSuggestions ?? suggestions;
+  const displaySuggestions = useMemo(
+    () =>
+      chaosDivisor === 1
+        ? baseSuggestions
+        : baseSuggestions.map((s) => inChaos(s, chaosDivisor, ["currentChaosValue", "predictedChaosValue"])),
+    [baseSuggestions, chaosDivisor]
+  );
   const displayDurationDays = clientSuggestions !== undefined ? inputValue : durationDays;
   // Gates the loading/empty states below on "do we have anything to show" rather than on isPending
   // directly - isPending only ever reflects the (now rarer) server-fetch fallback, and once
@@ -331,6 +342,11 @@ export function FlipSuggestionsPanel({ game }: { game: Game }) {
             <Tabs value={priceUnit} onValueChange={(value) => changePriceUnit(value as PriceUnit)}>
               <TabsList>
                 <TabsTrigger value={baseUnit}>{baseUnit === "exalted" ? "Exalted" : "Chaos"}</TabsTrigger>
+                {game === "poe2" && (
+                  <TabsTrigger value="chaos" disabled={!exaltedPerChaos}>
+                    Chaos
+                  </TabsTrigger>
+                )}
                 <TabsTrigger value="divine">Divine</TabsTrigger>
               </TabsList>
             </Tabs>
@@ -414,6 +430,7 @@ export function FlipSuggestionsPanel({ game }: { game: Game }) {
                 }
                 priceUnit={priceUnit}
                 game={game}
+                baseDivisor={chaosDivisor}
                 fields={[
                   {
                     label: "Confidence",
@@ -430,7 +447,7 @@ export function FlipSuggestionsPanel({ game }: { game: Game }) {
                   { label: "Category", value: humanizeCategoryName(s.filterCategory) },
                   {
                     label: "Exchange",
-                    value: s.faustusTradeable ? <FaustusPriceButton name={s.name} priceUnit={priceUnit} game={game} /> : "—",
+                    value: s.faustusTradeable ? <FaustusPriceButton name={s.name} priceUnit={priceUnit} game={game} baseDivisor={chaosDivisor} /> : "—",
                   },
                 ]}
                 rightFields={[
@@ -503,6 +520,7 @@ export function FlipSuggestionsPanel({ game }: { game: Game }) {
                   }
                   priceUnit={priceUnit}
                   game={game}
+                  baseDivisor={chaosDivisor}
                   colSpan={7}
                 >
                   <TableCell className="hidden sm:table-cell">
@@ -516,7 +534,7 @@ export function FlipSuggestionsPanel({ game }: { game: Game }) {
                   <TableCell className="hidden sm:table-cell">
                     <div className="flex justify-center">
                       {s.faustusTradeable ? (
-                        <FaustusPriceButton name={s.name} priceUnit={priceUnit} game={game} />
+                        <FaustusPriceButton name={s.name} priceUnit={priceUnit} game={game} baseDivisor={chaosDivisor} />
                       ) : (
                         <span className="text-muted-foreground">—</span>
                       )}

@@ -4,20 +4,31 @@
  * Backs the Exchange Price button on PoE 2's Flip Predictions: a cross-check against poe.ninja,
  * fetched only when clicked.
  *
- * Prices are in Exalted Orbs (PoE 2's base currency, the pipeline's `chaos*` fields - see
- * lib/games.ts): the hour's average across the item's Exalted, Divine and Chaos markets together -
- * everything paid for it, converted to Exalted, over the units traded. Checked 2026-12-05:
- * - Not the midpoint of the hour's lowest and highest ratio (PoE 1's method): those are single
- *   extreme trades. The Divine/Exalted pair's ran 1:100 to 1:479 (midpoint 289), while the average
- *   of the 268 Divines traded was 393, against poe.ninja's 388.
- * - Not one market alone: the markets disagree within the hour. Orb of Annulment averaged 71 ex on
- *   its Exalted market (78 traded) and 211 ex on its Divine one (1,632 traded); together 197, against
- *   poe.ninja's 179.
- * Divine and Chaos convert at their own Exalted pair's average. Thin items are noisy: many trade a
- * handful of times an hour, so `unitsTraded` goes with each price.
+ * The price is in Exalted Orbs (PoE 2's base currency, the pipeline's `chaos*` fields - see
+ * lib/games.ts): the price most of the units traded at over the last day, across the item's
+ * Exalted, Divine and Chaos markets. Each market-hour is one observation - currency paid / units, in
+ * Exalted at that hour's own rates - weighted by its units, and the weighted median is the price.
+ *
+ * Why not the latest hour (what this did first): a thin item's hour is often one or two trades at an
+ * absurd ratio. Uncut Skill Gem (Level 3) on 2026-12-05 traded 2 for 2 Divines (~393 ex each) one
+ * hour, 20 for 3 Exalted (0.15 ex) the hour before and 4 for 238 Exalted (60 ex) before that, while
+ * poe.ninja said 17. Scored against poe.ninja over 617 items and 24 hours, the weighted median was
+ * within 2x for 81% of items with 50+ units traded (median off by 1.15x); the latest hour's average,
+ * 74% (1.28x); the 24-hour average, 74%; a median of trades ignoring their size, 73%.
+ *
+ * Picking one market by price tier (the Exalted market for cheap items, the Divine market for dear
+ * ones) scored worse than pooling all three: 60-64% within 2x vs 78% (all items with 10+ units,
+ * 2026-12-05). The Divine and Chaos markets do overprice cheap items, but their few units carry
+ * little weight in the pooled median, while a cheap item whose Exalted market is thin still gets a
+ * price from the others.
+ *
+ * Rates per hour: Exalted per Divine from their own pair (by far the deepest: ~100,000 ex an hour);
+ * Exalted per Chaos from Chaos Orb's Exalted and Divine markets together (its direct Exalted pair is
+ * thin). Not the midpoint of an hour's lowest and highest ratio (PoE 1's method): those are single
+ * extreme trades - Divine/Exalted ran 1:100 to 1:479 in one hour, while its average was 393.
  *
  * Items are identified by game-file id, so POE2_EXCHANGE_NAME_TO_ID (below) maps display names to
- * ids: generated from RePoE's PoE 2 dump, scoped to ids the exchange actually trades. Regenerate with
+ * ids: generated from RePoE's PoE 2 dump, scoped to ids the exchange traded in a day. Regenerate with
  * `npx tsx scripts/generate-faustus-mapping.ts --poe2 --write` when a league adds exchange items.
  */
 import "server-only";
@@ -26,98 +37,154 @@ import { fetchExchangeMarkets, type ExchangeMarket, type FaustusPrice } from "./
 const EXALTED_ID = "Metadata/Items/Currency/CurrencyAddModToRare";
 const DIVINE_ID = "Metadata/Items/Currency/CurrencyModValues";
 const CHAOS_ID = "Metadata/Items/Currency/CurrencyRerollRare";
+const PIVOT_NAMES: Record<string, "exalted" | "divine" | "chaos"> = { [EXALTED_ID]: "exalted", [DIVINE_ID]: "divine", [CHAOS_ID]: "chaos" };
+
+/** Closed hours read: the latest the API serves is 2 hours back. Each is a ~1.5 MB fetch, cached
+ *  for a day (lib/faustus.ts), so after the first click only new hours are fetched. */
+const HOURS = 24;
+const FIRST_HOUR_BACK = 2;
+/** The whole result is recomputed at most this often (new hours arrive hourly). */
+const RESULT_TTL_MS = 20 * 60 * 1000;
 
 export function isPoe2ExchangeTradeable(name: string): boolean {
   return Object.prototype.hasOwnProperty.call(POE2_EXCHANGE_NAME_TO_ID, name);
 }
 
-/** `id`'s average price in `pivot` over the hour on their own pair (currency paid / units). */
-function pairAverage(pairs: ExchangeMarket[], id: string, pivot: string): number | undefined {
-  const m = pairs.find((p) => p.market_pair.includes(pivot));
-  const units = m?.volume_traded[id] ?? 0;
-  const paid = m?.volume_traded[pivot] ?? 0;
-  return units > 0 && paid > 0 ? paid / units : undefined;
+interface Observation {
+  /** Exalted per unit. */
+  price: number;
+  units: number;
+  pivot: string;
 }
 
-/**
- * Every mapped item that traded in the exchange's last closed hour (~2 hours old), in Exalted Orbs,
- * keyed by display name. `divineQuoted` marks an item that traded mostly against Divine Orbs.
- */
-export async function getPoe2ExchangePrices(league: string, hoursBack = 2): Promise<Map<string, FaustusPrice>> {
-  const markets = await fetchExchangeMarkets(league, "poe2", hoursBack);
+/** Everything paid for `id` across the markets `rates` can convert, over the units traded. */
+function hourAverage(pairs: ExchangeMarket[], id: string, rates: Map<string, number>): number | undefined {
+  let units = 0;
+  let paid = 0;
+  for (const m of pairs) {
+    const pivot = m.market_pair.find((p) => p !== id);
+    const rate = pivot === undefined ? undefined : rates.get(pivot);
+    const u = m.volume_traded[id] ?? 0;
+    const p = pivot === undefined ? 0 : (m.volume_traded[pivot] ?? 0);
+    if (rate === undefined || !(u > 0) || !(p > 0)) continue;
+    units += u;
+    paid += p * rate;
+  }
+  return units > 0 ? paid / units : undefined;
+}
+
+/** Each of `id`'s Exalted/Divine/Chaos markets that traded this hour, in Exalted. */
+function hourObservations(pairs: ExchangeMarket[], id: string, rates: Map<string, number>): Observation[] {
+  const out: Observation[] = [];
+  for (const m of pairs) {
+    const pivot = m.market_pair.find((p) => p !== id);
+    const rate = pivot === undefined ? undefined : rates.get(pivot);
+    const units = m.volume_traded[id] ?? 0;
+    const paid = pivot === undefined ? 0 : (m.volume_traded[pivot] ?? 0);
+    if (rate !== undefined && units > 0 && paid > 0) out.push({ price: (paid * rate) / units, units, pivot: pivot! });
+  }
+  return out;
+}
+
+/** The price at which half the units traded at or below. */
+function weightedMedian(obs: Observation[]): number {
+  const sorted = [...obs].sort((a, b) => a.price - b.price);
+  const total = sorted.reduce((t, o) => t + o.units, 0);
+  let acc = 0;
+  for (const o of sorted) {
+    acc += o.units;
+    if (acc >= total / 2) return o.price;
+  }
+  return sorted[sorted.length - 1].price;
+}
+
+let memo: { league: string; at: number; result: Promise<Map<string, FaustusPrice>> } | undefined;
+
+/** Every mapped item that traded in the last day, in Exalted Orbs, keyed by display name. */
+export function getPoe2ExchangePrices(league: string): Promise<Map<string, FaustusPrice>> {
+  if (memo && memo.league === league && Date.now() - memo.at < RESULT_TTL_MS) return memo.result;
+  const result = computePrices(league);
+  memo = { league, at: Date.now(), result };
+  result.catch(() => (memo = undefined));
+  return result;
+}
+
+async function computePrices(league: string): Promise<Map<string, FaustusPrice>> {
+  const hours = await Promise.all(
+    Array.from({ length: HOURS }, (_, i) => fetchExchangeMarkets(league, "poe2", FIRST_HOUR_BACK + i))
+  );
+  const observations = new Map<string, Observation[]>();
+  let latestExaltedPerDivine: number | undefined;
+  for (const markets of hours) {
+    const byId = new Map<string, ExchangeMarket[]>();
+    for (const m of markets) {
+      for (const id of m.market_pair) {
+        const list = byId.get(id);
+        if (list) list.push(m);
+        else byId.set(id, [m]);
+      }
+    }
+    const pairsOf = (id: string) => byId.get(id) ?? [];
+    const divinePair = pairsOf(DIVINE_ID).find((m) => m.market_pair.includes(EXALTED_ID));
+    const divUnits = divinePair?.volume_traded[DIVINE_ID] ?? 0;
+    const exPaid = divinePair?.volume_traded[EXALTED_ID] ?? 0;
+    if (!(divUnits > 0 && exPaid > 0)) continue; // no rate this hour: skip it
+    const rates = new Map<string, number>([
+      [EXALTED_ID, 1],
+      [DIVINE_ID, exPaid / divUnits],
+    ]);
+    latestExaltedPerDivine ??= exPaid / divUnits;
+    const exaltedPerChaos = hourAverage(pairsOf(CHAOS_ID), CHAOS_ID, rates);
+    if (exaltedPerChaos) rates.set(CHAOS_ID, exaltedPerChaos);
+
+    for (const [name, id] of Object.entries(POE2_EXCHANGE_NAME_TO_ID)) {
+      if (id === EXALTED_ID) continue;
+      // Divine Orb's price is the rate itself: only its Exalted pair, not Divine -> Chaos -> Exalted.
+      const obs =
+        id === DIVINE_ID
+          ? [{ price: exPaid / divUnits, units: divUnits, pivot: EXALTED_ID }]
+          : hourObservations(pairsOf(id), id, rates);
+      if (obs.length === 0) continue;
+      const list = observations.get(name);
+      if (list) list.push(...obs);
+      else observations.set(name, obs);
+    }
+  }
+
   const result = new Map<string, FaustusPrice>();
-
-  const byId = new Map<string, ExchangeMarket[]>();
-  for (const m of markets) {
-    for (const id of m.market_pair) {
-      const list = byId.get(id);
-      if (list) list.push(m);
-      else byId.set(id, [m]);
-    }
-  }
-  const pairsOf = (id: string) => byId.get(id) ?? [];
-
-  // Divine Orb is the conversion rate itself: its Exalted pair is by far the deepest (105,239 ex
-  // that hour). Chaos Orb converts at its own price from the Exalted and Divine markets - its direct
-  // Exalted pair is thin (422 Chaos traded, 26.8 ex each, against 32 from all its markets).
-  const exaltedPerDivine = pairAverage(pairsOf(DIVINE_ID), DIVINE_ID, EXALTED_ID);
-  if (!exaltedPerDivine) return result;
-  const toExalted = new Map<string, number>([[EXALTED_ID, 1], [DIVINE_ID, exaltedPerDivine]]);
-  const exaltedPerChaos = average(CHAOS_ID)?.exalted;
-  if (exaltedPerChaos) toExalted.set(CHAOS_ID, exaltedPerChaos);
-
-  /** Everything paid for `id` in the markets toExalted can convert, over the units traded. */
-  function average(id: string): { exalted: number; units: number; unitsForDivine: number } | undefined {
-    let units = 0;
-    let paidExalted = 0;
-    let unitsForDivine = 0;
-    for (const m of pairsOf(id)) {
-      const pivot = m.market_pair.find((p) => p !== id);
-      const rate = pivot === undefined ? undefined : toExalted.get(pivot);
-      const u = m.volume_traded[id] ?? 0;
-      const paid = pivot === undefined ? 0 : (m.volume_traded[pivot] ?? 0);
-      if (rate === undefined || !(u > 0) || !(paid > 0)) continue;
-      units += u;
-      paidExalted += paid * rate;
-      if (pivot === DIVINE_ID) unitsForDivine += u;
-    }
-    return units > 0 ? { exalted: paidExalted / units, units, unitsForDivine } : undefined;
-  }
-
+  if (!latestExaltedPerDivine) return result;
+  // Divine conversion at the latest hour's rate.
+  const exaltedPerDivine = latestExaltedPerDivine;
   for (const [name, id] of Object.entries(POE2_EXCHANGE_NAME_TO_ID)) {
     if (id === EXALTED_ID) {
       result.set(name, { chaosValue: 1, divineValue: 1 / exaltedPerDivine });
       continue;
     }
-    if (id === DIVINE_ID) {
-      result.set(name, { chaosValue: exaltedPerDivine, divineValue: 1, unitsTraded: pairsOf(id).find((m) => m.market_pair.includes(EXALTED_ID))?.volume_traded[id], hoursAgo: hoursBack });
-      continue;
-    }
-    const avg = average(id);
-    if (!avg) continue;
+    const obs = observations.get(name);
+    if (!obs) continue;
+    const exalted = weightedMedian(obs);
+    const markets = Object.entries(PIVOT_NAMES)
+      .map(([pivot, currency]) => {
+        const mine = obs.filter((o) => o.pivot === pivot);
+        return mine.length ? { currency, price: weightedMedian(mine), units: mine.reduce((t, o) => t + o.units, 0) } : undefined;
+      })
+      .filter((m) => m !== undefined)
+      .sort((a, b) => b.units - a.units);
     result.set(name, {
-      chaosValue: avg.exalted,
-      divineValue: avg.exalted / exaltedPerDivine,
-      divineQuoted: avg.unitsForDivine * 2 > avg.units,
-      unitsTraded: avg.units,
-      hoursAgo: hoursBack,
+      chaosValue: exalted,
+      divineValue: exalted / exaltedPerDivine,
+      divineQuoted: markets[0]?.currency === "divine",
+      unitsTraded: obs.reduce((t, o) => t + o.units, 0),
+      hours: HOURS,
+      markets,
     });
   }
   return result;
 }
 
-/** The newest hour that traded `name` exchange, up to LOOKBACK_HOURS back: the map holds anything
- *  traded in the last day (scripts/generate-faustus-mapping.ts), and a quiet item can miss an hour.
- *  Each hour is one ~1.5 MB fetch, cached like the latest. */
-const LOOKBACK_HOURS = 6;
-
 export async function getPoe2ExchangePrice(name: string, league: string): Promise<FaustusPrice | undefined> {
   if (!isPoe2ExchangeTradeable(name)) return undefined;
-  for (let hoursBack = 2; hoursBack < 2 + LOOKBACK_HOURS; hoursBack++) {
-    const price = (await getPoe2ExchangePrices(league, hoursBack)).get(name);
-    if (price) return price;
-  }
-  return undefined;
+  return (await getPoe2ExchangePrices(league)).get(name);
 }
 
 // Generated by scripts/generate-faustus-mapping.ts --poe2 from RePoE's PoE 2 dump + a live GGG

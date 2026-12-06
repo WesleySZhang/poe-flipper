@@ -20,6 +20,7 @@ import type { ItemDetail } from "@/lib/item-detail";
 import { isTradeSiteItem, tradeSearchUrl } from "@/lib/trade-site";
 import type { DivinationFlip } from "@/lib/divination-flips";
 import type { LeagueSeries } from "@/lib/price-history";
+import { inChaos, usePoe2ChaosRate } from "@/lib/use-poe2-chaos-rate";
 import { GAMES, wikiUrl, type Game } from "@/lib/games";
 import { currentLeagueDay } from "@/lib/league-day";
 import { liquidityTier } from "@/lib/liquidity";
@@ -142,7 +143,7 @@ export function ItemDetailPanel({ category, historyName, variant, game = "poe1" 
   // toggle as the Divination Card Flips table.
   const [instantBuy, setInstantBuy] = useState(false);
   const [isPending, startTransition] = useTransition();
-  const [detail, setDetail] = useState<ItemDetail | null | undefined>(undefined);
+  const [rawDetail, setDetail] = useState<ItemDetail | null | undefined>(undefined);
   // undefined = still loading/not applicable (never fetched for category "item"); null = fetched
   // but this name isn't a priceable divination card flip (see lib/divination-cards.ts's scoping
   // rule for why most cards, and every non-card currency item, land here).
@@ -220,10 +221,29 @@ export function ItemDetailPanel({ category, historyName, variant, game = "poe1" 
   // "Not enough data to score this item" here, since the suggestion genuinely exists, just filed
   // under the other category. Variant is never set for any of these migrated types, so the
   // historyName+variant pair alone is exact enough to risk no cross-category collision in practice.
-  const suggestion =
+  const rawSuggestion =
     displaySuggestions.find(
       (s) => s.category === category && s.historyName === historyName && (s.variant ?? "") === (variant ?? "")
     ) ?? displaySuggestions.find((s) => s.historyName === historyName && (s.variant ?? "") === (variant ?? ""));
+
+  // PoE 2's Chaos view: its data is in Exalted, converted at today's rate (lib/use-poe2-chaos-rate.ts).
+  const exaltedPerChaos = usePoe2ChaosRate(game);
+  const chaosDivisor = game === "poe2" && priceUnit === "chaos" && exaltedPerChaos ? exaltedPerChaos : 1;
+  const suggestion = rawSuggestion && chaosDivisor !== 1 ? inChaos(rawSuggestion, chaosDivisor, ["currentChaosValue", "predictedChaosValue"]) : rawSuggestion;
+  const detail = rawDetail && chaosDivisor !== 1 ? inChaos(rawDetail, chaosDivisor, ["currentChaosValue"]) : rawDetail;
+  const shownHistory = useMemo<PriceHistoryFetchState>(
+    () =>
+      historyState.status === "loaded" && chaosDivisor !== 1
+        ? {
+            status: "loaded",
+            series: historyState.series.map((s) => ({
+              ...s,
+              points: s.points.map((p) => ({ ...p, chaosValue: p.chaosValue / chaosDivisor })),
+            })),
+          }
+        : historyState,
+    [historyState, chaosDivisor]
+  );
 
   // Falls back to `detail`'s own live price when there's no FlipSuggestion for this duration (see
   // ItemDetail.currentChaosValue's own doc) - today's price/the chart's "current day" stitch don't
@@ -352,6 +372,11 @@ export function ItemDetailPanel({ category, historyName, variant, game = "poe1" 
             <Tabs value={priceUnit} onValueChange={(value) => setPriceUnit(value as PriceUnit)}>
               <TabsList>
                 <TabsTrigger value={baseUnit}>{baseUnit === "exalted" ? "Exalted" : "Chaos"}</TabsTrigger>
+                {game === "poe2" && (
+                  <TabsTrigger value="chaos" disabled={!exaltedPerChaos}>
+                    Chaos
+                  </TabsTrigger>
+                )}
                 <TabsTrigger value="divine">Divine</TabsTrigger>
               </TabsList>
             </Tabs>
@@ -411,7 +436,7 @@ export function ItemDetailPanel({ category, historyName, variant, game = "poe1" 
                   same fixed 2.5:1 aspect ratio (components/price-history-chart.tsx) just renders bigger
                   and more legible as a result, with no changes to the chart component itself. */}
               <PriceHistoryChart
-                state={historyState}
+                state={shownHistory}
                 currentDay={currentDay}
                 targetDay={currentDay + displayDurationDays}
                 currentValue={currentValue}
