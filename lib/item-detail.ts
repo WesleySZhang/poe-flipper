@@ -4,7 +4,7 @@ import { getCurrencyPricesPreferSnapshot, getItemPricesPreferSnapshot } from "./
 import { getFaustusSpreads, isFaustusTradeable, type FaustusSpread } from "./faustus";
 import { liquidityTier, type LiquidityTier } from "./liquidity";
 import { momentumFromPath, sparkToLogPath } from "./prediction-features";
-import { ninjaItemUrl } from "./ninja-link";
+import { ninjaItemUrl, ninjaPoe2ItemUrl } from "./ninja-link";
 import type { Game } from "./games";
 import { getPoe2PricesPreferSnapshot } from "./poe2-price-snapshot";
 
@@ -116,9 +116,8 @@ export async function getItemDetail(
 }
 
 /**
- * PoE2: the same live fields from poe.ninja's PoE2 prices (lib/poe2-ninja.ts), in Exalted. No
- * Currency Exchange spread (lib/faustus.ts is PoE1's exchange) and no poe.ninja link (PoE2's page
- * slugs couldn't be checked: poe.ninja's pages sit behind a Cloudflare check).
+ * PoE2: the same live fields from poe.ninja's PoE2 prices (lib/poe2-ninja.ts), in Exalted, and its
+ * poe.ninja page. No Currency Exchange spread (lib/faustus.ts is PoE1's exchange).
  */
 async function getPoe2ItemDetail(
   league: string,
@@ -134,6 +133,7 @@ async function getPoe2ItemDetail(
     historyName,
     variant,
     filterCategory: price.type,
+    ninjaUrl: ninjaPoe2ItemUrl(league, price.type, historyName, price.detailsId),
     currentChaosValue: price.chaosValue,
     currentDivineValue: prices.divineRate ? price.chaosValue / prices.divineRate : undefined,
     sellerCount: category === "item" ? price.sellerCount : undefined,

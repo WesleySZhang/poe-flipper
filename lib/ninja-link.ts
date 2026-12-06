@@ -81,3 +81,45 @@ export function ninjaItemUrl(league: string, type: string, name: string, details
   if (!id) return undefined;
   return `https://poe.ninja/poe1/economy/${league.toLowerCase()}/${category}/${id}`;
 }
+
+/**
+ * PoE 2's category slugs, from poe.ninja's PoE 2 category config (2026-12-05). Several differ from
+ * the type name: Ritual is "omens", Delirium "liquid-emotions", Abyss "abyssal-bones".
+ */
+export const POE2_CATEGORY_SLUGS: Record<string, string> = {
+  Currency: "currency",
+  Fragments: "fragments",
+  Abyss: "abyssal-bones",
+  UncutGems: "uncut-gems",
+  LineageSupportGems: "lineage-support-gems",
+  Essences: "essences",
+  SoulCores: "soul-cores",
+  Idols: "idols",
+  Runes: "runes",
+  Ritual: "omens",
+  Expedition: "expedition",
+  Delirium: "liquid-emotions",
+  Breach: "breach-catalyst",
+  Verisium: "verisium",
+  UniqueWeapons: "unique-weapons",
+  UniqueArmours: "unique-armours",
+  UniqueAccessories: "unique-accessories",
+  UniqueFlasks: "unique-flasks",
+  UniqueCharms: "unique-charms",
+  UniqueJewels: "unique-jewels",
+  UniqueSanctumRelics: "unique-relics",
+};
+
+/**
+ * PoE 2 item page, e.g. https://poe.ninja/poe2/economy/forbiddenrites/runes/lesser-adept-rune. The
+ * league slug is the name lowercased without spaces ("Forbidden Rites" -> "forbiddenrites", from
+ * /poe2/api/data/index-state). Exchange items' id is the slugified name; uniques need their
+ * `detailsId` (name + base type, e.g. "winters-bite-glass-shank").
+ */
+export function ninjaPoe2ItemUrl(league: string, type: string, name: string, detailsId?: string): string | undefined {
+  const category = POE2_CATEGORY_SLUGS[type];
+  if (!category) return undefined;
+  const id = detailsId ?? (type.startsWith("Unique") ? undefined : ninjaSlug(name));
+  if (!id) return undefined;
+  return `https://poe.ninja/poe2/economy/${league.toLowerCase().replace(/[^a-z0-9]/g, "")}/${category}/${id}`;
+}

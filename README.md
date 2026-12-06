@@ -158,7 +158,7 @@ followed: instant buyout, from the searches in [`sold-tracker/searches.md`](sold
 
 Reached from any item name, or from the header search (the current game's items only). Opening an
 item page switches the site to that item's game. PoE2 items have their own page at `/poe2/item/...` (title ends "(PoE 2)"), in Exalted /
-Chaos / Divine, without the Currency Exchange, divination card, poe.ninja and trade site parts. It shows:
+Chaos / Divine, without the Currency Exchange, divination card and trade site parts. It shows:
 
 - a **Days ahead** slider and a large price chart with the detailed forecast line;
 - **Overview**: current price, predicted price, change, category, seller count;

@@ -178,6 +178,13 @@ owner's play knowledge, `[unsure]` unchecked - never present these as settled.
   item's `detailsId` comes on its API line (it folds in variant + base type), a currency-style one is the
   slugified name with apostrophes dropped. `?search=` on a category page did not filter. `[verified]`
   (`lib/ninja-link.ts`)
+- PoE 2 item pages: `https://poe.ninja/poe2/economy/<league>/<category-slug>/<id>`, league = name lowercased
+  without spaces (`forbiddenrites`, from `/poe2/api/data/index-state`). Several slugs differ from the API type:
+  Ritual `omens`, Delirium `liquid-emotions`, Abyss `abyssal-bones`, Breach `breach-catalyst`, UniqueSanctumRelics
+  `unique-relics`. Exchange items use the slugified name (a bad id is a 404); uniques their `detailsId`
+  (`winters-bite-glass-shank`). Unique pages answer 200 even for a bad id, so those links are unchecked.
+  The pages sit behind Cloudflare for Node fetch; curl with an app User-Agent gets through. `[verified]`
+  (2026-12-05; `ninjaPoe2ItemUrl` in `lib/ninja-link.ts`)
 - The current league has no ingested daily history until it ends; the app collects its own daily
   snapshots into CSVs on the `precompute-data` branch to fill that gap. They're a weaker substitute for
   poe.ninja's export: only items the live API lists, `Confidence` always "High", and only since
