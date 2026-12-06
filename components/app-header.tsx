@@ -18,6 +18,8 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/co
 import { GlobalSearch } from "@/components/global-search";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { GameToggle } from "@/components/game-toggle";
+import { GAMES } from "@/lib/games";
+import { currentLeagueDay } from "@/lib/league-day";
 
 // `poe1Only`: hidden in PoE 2 mode (the site-wide game, lib/use-game.ts) - PoE 2 has only Flip
 // Predictions and the Past league simulator so far. Hidden with CSS (`poe2:hidden`), so there's no flash before hydration.
@@ -45,6 +47,20 @@ const TESTING_LINKS = [
  * fixed. Below `xl` the links don't fit beside the search box, so they move into a side sheet
  * opened by the menu button.
  */
+/** The selected game's league and league day ("Forbidden Rites · day 93"). Both games render and
+ *  CSS shows the stored one (`poe2:`), so there's no flash before hydration. */
+function CurrentLeague({ className }: { className?: string }) {
+  return (
+    <span className={cn("text-xs whitespace-nowrap text-muted-foreground tabular-nums", className)}>
+      {(["poe1", "poe2"] as const).map((g) => (
+        <span key={g} className={g === "poe1" ? "poe2:hidden" : "hidden poe2:inline"}>
+          {GAMES[g].currentLeague} · day {currentLeagueDay(GAMES[g].leagueStartDate)}
+        </span>
+      ))}
+    </span>
+  );
+}
+
 export function AppHeader({ title }: { title: string }) {
   const pathname = usePathname();
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -137,6 +153,8 @@ export function AppHeader({ title }: { title: string }) {
           <GlobalSearch variant="desktop" />
         </div>
       </div>
+      {/* Under the bar, by the game switch: the bar has no room for it with every PoE 1 link inline. */}
+      <CurrentLeague className="-mt-2 self-end" />
       <h1 className="pt-2 text-4xl font-extrabold tracking-[-0.04em] text-balance sm:pt-3 sm:text-5xl">{title}</h1>
     </header>
   );

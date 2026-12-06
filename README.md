@@ -24,7 +24,8 @@ See [`TODO.md`](TODO.md) for open ideas and known gaps.
 
 ## Pages
 
-The header's **PoE 1 / PoE 2** switch sets the game for the whole site and is remembered per browser.
+The header's **PoE 1 / PoE 2** switch sets the game for the whole site and is remembered per browser. Under it, the
+selected game's current league and league day.
 PoE 2 has only Flip Predictions (and its item pages), Currency Exchange Flip and the Past league simulator so far; the other
 pages are PoE 1 only and leave the nav in PoE 2 mode.
 
