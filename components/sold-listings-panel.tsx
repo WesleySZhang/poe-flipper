@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useMemo, useState } from "react";
+import { LoadFailed } from "@/components/load-failed";
+import { fetchJson, useLoad } from "@/lib/use-load";
 import { AlertTriangle, Check, Copy, Loader2 } from "lucide-react";
 import { cn } from "cn";
 import { Card, CardContent } from "@/components/ui/card";
@@ -48,10 +50,8 @@ function tabOf(t: TrackedListing): Tab {
   return t.status === "sold" ? "sold" : "unsold";
 }
 
-async function fetchSoldListings(): Promise<SoldListingsResponse | null> {
-  const res = await fetch("/api/sold-listings");
-  if (!res.ok) return null;
-  return res.json();
+function fetchSoldListings(signal: AbortSignal): Promise<SoldListingsResponse | null> {
+  return fetchJson("/api/sold-listings", signal);
 }
 
 const CURRENCY_SHORT: Record<string, string> = { divine: "d", chaos: "c" };
@@ -221,16 +221,13 @@ export function SoldListingsPanel() {
   const [page, setPage] = useState(0);
   // Most recently sold first (on Unsold: most recently seen or expired).
   const [sort, setSort] = useState<SortState<SortKey>>({ key: "ended", direction: "desc" });
-  const [isPending, startTransition] = useTransition();
   // Durations count up to "now" for anything still open; fixed per load so renders stay pure.
   const [loadedAt, setLoadedAt] = useState(() => new Date(0).toISOString());
 
-  useEffect(() => {
-    startTransition(async () => {
-      setFile(await fetchSoldListings());
-      setLoadedAt(new Date().toISOString());
-      setPage(0);
-    });
+  const { isPending, failed, retry } = useLoad(async (signal) => {
+    setFile(await fetchSoldListings(signal));
+    setLoadedAt(new Date().toISOString());
+    setPage(0);
   }, []);
 
   const listings = useMemo(() => file?.listings ?? [], [file]);
@@ -417,7 +414,8 @@ export function SoldListingsPanel() {
             <p className="text-sm">Loading listings...</p>
           </div>
         )}
-        {!isPending && !file && <p className="text-sm text-muted-foreground">No tracker data yet.</p>}
+        {failed && <LoadFailed onRetry={retry} />}
+        {!isPending && !failed && !file && <p className="text-sm text-muted-foreground">No tracker data yet.</p>}
         {!isPending && file && (
           <div className="flex flex-col gap-2">
             {paged.map((t) => (

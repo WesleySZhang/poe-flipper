@@ -28,6 +28,7 @@
  * lib/category-reliability.ts's correctedItemType) need no special-casing to exclude: they aren't
  * stackable/exchange-tradeable at all, so they never appear in GGG's exchange data to begin with.
  */
+import { upstreamSignal } from "@/lib/upstream-timeout";
 import "server-only";
 import { goldCostFor, type GoldCost } from "./faustus-gold";
 import { pickRoute, type LegOption } from "./exchange-route";
@@ -819,7 +820,7 @@ export async function fetchExchangeMarkets(
   for (const [key, entry] of cache) if (entry.expiresAt <= Date.now()) cache.delete(key);
 
   try {
-    const res = await fetch(`${EXCHANGE_URL}${game === "poe2" ? "/poe2" : ""}/${hourTimestamp}`, { headers: { "User-Agent": USER_AGENT } });
+    const res = await fetch(`${EXCHANGE_URL}${game === "poe2" ? "/poe2" : ""}/${hourTimestamp}`, { headers: { "User-Agent": USER_AGENT }, signal: upstreamSignal() });
     if (!res.ok) {
       console.warn(`GGG currency-exchange request failed (${res.status})`);
       return cached?.data ?? [];

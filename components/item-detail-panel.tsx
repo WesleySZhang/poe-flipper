@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { fetchJson, loadTimeoutSignal, useLoad } from "@/lib/use-load";
 import { ExternalLink, Loader2 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -48,7 +49,7 @@ const gameParam = (game: Game, sep: "?" | "&") => (game === "poe2" ? `${sep}game
 
 async function fetchPrecomputedFile(game: Game): Promise<PrecomputedPredictions | null> {
   try {
-    const res = await fetch(`/api/flip-suggestions/precomputed${gameParam(game, "?")}`);
+    const res = await fetch(`/api/flip-suggestions/precomputed${gameParam(game, "?")}`, { signal: loadTimeoutSignal() });
     if (!res.ok) return null;
     return (await res.json()) as PrecomputedPredictions | null;
   } catch {
@@ -56,10 +57,8 @@ async function fetchPrecomputedFile(game: Game): Promise<PrecomputedPredictions 
   }
 }
 
-async function fetchFlipSuggestions(durationDays: number, game: Game): Promise<FlipSuggestion[]> {
-  const res = await fetch(`/api/flip-suggestions?durationDays=${durationDays}${gameParam(game, "&")}`);
-  if (!res.ok) return [];
-  return res.json();
+function fetchFlipSuggestions(durationDays: number, game: Game, signal: AbortSignal): Promise<FlipSuggestion[]> {
+  return fetchJson(`/api/flip-suggestions?durationDays=${durationDays}${gameParam(game, "&")}`, signal);
 }
 
 async function fetchItemDetail(
@@ -142,7 +141,6 @@ export function ItemDetailPanel({ category, historyName, variant, game = "poe1" 
   // Divination Card Flip section: buy the stack off sell orders instead of with a buy order, same
   // toggle as the Divination Card Flips table.
   const [instantBuy, setInstantBuy] = useState(false);
-  const [isPending, startTransition] = useTransition();
   const [rawDetail, setDetail] = useState<ItemDetail | null | undefined>(undefined);
   // undefined = still loading/not applicable (never fetched for category "item"); null = fetched
   // but this name isn't a priceable divination card flip (see lib/divination-cards.ts's scoping
@@ -167,7 +165,7 @@ export function ItemDetailPanel({ category, historyName, variant, game = "poe1" 
     const params = new URLSearchParams({ category, name: historyName });
     if (variant) params.set("variant", variant);
     if (game !== "poe1") params.set("game", game);
-    fetch(`/api/price-history?${params}`)
+    fetch(`/api/price-history?${params}`, { signal: loadTimeoutSignal() })
       .then((res) => {
         if (!res.ok) throw new Error("price-history request failed");
         return res.json() as Promise<LeagueSeries[]>;
@@ -175,7 +173,7 @@ export function ItemDetailPanel({ category, historyName, variant, game = "poe1" 
       .then((series) => setHistoryState({ status: "loaded", series }))
       .catch(() => setHistoryState({ status: "error" }));
 
-    fetch(`/api/flip-suggestion-curve?${params}`)
+    fetch(`/api/flip-suggestion-curve?${params}`, { signal: loadTimeoutSignal() })
       .then((res) => {
         if (!res.ok) throw new Error("flip-suggestion-curve request failed");
         return res.json() as Promise<PredictionCurvePoint[]>;
@@ -202,12 +200,12 @@ export function ItemDetailPanel({ category, historyName, variant, game = "poe1" 
     [precomputedData, durationDays]
   );
 
-  useEffect(() => {
-    if (committedClientSuggestions !== undefined) return; // already answerable locally
-    startTransition(async () => {
-      setLiveSuggestions(await fetchFlipSuggestions(durationDays, game));
-    });
-  }, [durationDays, committedClientSuggestions, game]);
+  // Only when the precomputed file can't already answer for the committed duration.
+  const { isPending } = useLoad(
+    async (signal) => setLiveSuggestions(await fetchFlipSuggestions(durationDays, game, signal)),
+    [durationDays, game],
+    committedClientSuggestions === undefined
+  );
 
   const displaySuggestions = clientSuggestions ?? liveSuggestions;
   const displayDurationDays = clientSuggestions !== undefined ? inputValue : durationDays;

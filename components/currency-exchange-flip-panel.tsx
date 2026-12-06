@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useMemo, useState } from "react";
+import { LoadFailed } from "@/components/load-failed";
+import { fetchJson, useLoad } from "@/lib/use-load";
 import { Loader2 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -123,10 +125,9 @@ function poe2Row(f: Poe2Flip): FlipRow {
   };
 }
 
-async function fetchFlipRows(game: Game): Promise<FlipRow[]> {
-  const res = await fetch(`/api/faustus-spreads${game === "poe2" ? "?game=poe2" : ""}`);
-  if (!res.ok) return [];
-  return game === "poe2" ? ((await res.json()) as Poe2Flip[]).map(poe2Row) : ((await res.json()) as FaustusSpread[]).map(poe1Row);
+async function fetchFlipRows(game: Game, signal: AbortSignal): Promise<FlipRow[]> {
+  if (game === "poe2") return (await fetchJson<Poe2Flip[]>("/api/faustus-spreads?game=poe2", signal)).map(poe2Row);
+  return (await fetchJson<FaustusSpread[]>("/api/faustus-spreads", signal)).map(poe1Row);
 }
 
 /** The page's panel for the site-wide game (keyed, so switching games starts fresh). */
@@ -162,16 +163,13 @@ export function CurrencyExchangeFlipPanel({ game }: { game: Game }) {
   // confidence filter - a Low-liquidity row's profit % is usually a couple of trades' worth of
   // ratio-rounding noise, not a real opportunity, so it's not worth showing until asked for.
   const [hiddenLiquidityTiers, setHiddenLiquidityTiers] = useState<Set<LiquidityTier>>(() => new Set(["low"]));
-  const [isPending, startTransition] = useTransition();
 
   const currentDay = currentLeagueDay(GAMES[game].leagueStartDate);
   const showGold = game === "poe1";
 
-  useEffect(() => {
-    startTransition(async () => {
-      setSpreads(await fetchFlipRows(game));
-      setPage(0);
-    });
+  const { isPending, failed, retry } = useLoad(async (signal) => {
+    setSpreads(await fetchFlipRows(game, signal));
+    setPage(0);
   }, [game]);
 
   const sorted = useMemo(
@@ -250,7 +248,8 @@ export function CurrencyExchangeFlipPanel({ game }: { game: Game }) {
             <p className="text-sm">Loading Currency Exchange spreads...</p>
           </div>
         )}
-        {!isPending && spreads.length === 0 && (
+        {failed && <LoadFailed onRetry={retry} />}
+        {!isPending && !failed && spreads.length === 0 && (
           <p className="text-sm text-muted-foreground">No Currency Exchange spread data available right now.</p>
         )}
         {!isPending && spreads.length > 0 && (

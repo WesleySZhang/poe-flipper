@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { LoadFailed } from "@/components/load-failed";
+import { fetchJson, useLoad } from "@/lib/use-load";
 import { Loader2 } from "lucide-react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -37,12 +39,10 @@ import {
 import type { MirageSimulationRow } from "@/lib/mirage-simulator";
 import { rankKnownNameMatches, type KnownItemName } from "@/components/item-name-combobox";
 
-async function fetchSimulation(game: Game, league: string, currentDay: number, durationDays: number): Promise<MirageSimulationRow[]> {
+function fetchSimulation(game: Game, league: string, currentDay: number, durationDays: number, signal: AbortSignal): Promise<MirageSimulationRow[]> {
   const params = new URLSearchParams({ league, currentDay: String(currentDay), durationDays: String(durationDays) });
   if (game !== "poe1") params.set("game", game);
-  const res = await fetch(`/api/past-league-simulation?${params}`);
-  if (!res.ok) return [];
-  return res.json();
+  return fetchJson(`/api/past-league-simulation?${params}`, signal);
 }
 
 async function fetchKnownNames(game: Game): Promise<KnownItemName[]> {
@@ -83,13 +83,10 @@ export function PastLeagueSimulatorPanel({ game }: { game: Game }) {
   // Low starts hidden - High/Medium only by default, same "curated by default" philosophy as the
   // category filter (see lib/category-reliability.ts's isDefaultEnabledCategory).
   const [hiddenConfidenceTiers, setHiddenConfidenceTiers] = useState<Set<ConfidenceTier>>(() => new Set(["low"]));
-  const [isPending, startTransition] = useTransition();
 
-  useEffect(() => {
-    startTransition(async () => {
-      setRows(await fetchSimulation(game, league, currentDay, durationDays));
-      setPage(0);
-    });
+  const { isPending, failed, retry } = useLoad(async (signal) => {
+    setRows(await fetchSimulation(game, league, currentDay, durationDays, signal));
+    setPage(0);
   }, [game, league, currentDay, durationDays]);
 
   // Fetched once (not scenario-dependent) purely to explain an empty search result: a name can be
@@ -336,7 +333,8 @@ export function PastLeagueSimulatorPanel({ game }: { game: Game }) {
             </p>
           </div>
         )}
-        {!isPending && rows.length === 0 && (
+        {failed && <LoadFailed onRetry={retry} />}
+        {!isPending && !failed && rows.length === 0 && (
           <p className="text-sm text-muted-foreground">
             No historical matches for day {currentDay} to day {targetDay} - try an earlier day or shorter duration.
           </p>

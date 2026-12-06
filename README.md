@@ -588,6 +588,8 @@ The app deploys to Vercel as a normal Next.js project; nothing is trained in pro
 | `lib/price-snapshot.ts` | Reads/builds `prices.json` |
 | `lib/faustus.ts`, `lib/faustus-gold.ts` | Currency Exchange client (Chaos and Divine markets per item) and gold costs |
 | `lib/poe2-exchange.ts` | PoE2's Currency Exchange prices in Exalted (the latest hour's average across an item's Exalted, Divine and Chaos markets) and name map |
+| `lib/use-load.ts`, `components/load-failed.tsx` | A panel's data load: leaving the page or changing a setting aborts it, it fails after 45s, and the panel shows Retry |
+| `lib/upstream-timeout.ts` | Server calls to poe.ninja, GGG and GitHub give up after 30s |
 | `lib/use-poe2-chaos-rate.ts` | PoE2's Chaos view: today's Exalted per Chaos, and `inChaos` to rescale a row |
 | `lib/exchange-route.ts` | Picking a flip's buy/sell markets, and which currency to show profit in |
 | `lib/liquidity.ts` | Liquidity tiers (exchange volume - PoE 1 in chaos, PoE 2 in Exalted - and poe.ninja seller count for uniques) |

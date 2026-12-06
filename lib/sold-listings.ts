@@ -1,3 +1,4 @@
+import { upstreamSignal } from "@/lib/upstream-timeout";
 import { readFile } from "node:fs/promises";
 import { SOLD_TRACKER_DATA_BRANCH } from "./data-branches";
 import { getCurrencyPricesPreferSnapshot } from "./price-snapshot";
@@ -38,7 +39,7 @@ async function readTrackerFile(league: string): Promise<unknown> {
   const repo = process.env.PREDICTIONS_REPO ?? DEFAULT_REPO;
   const res = await fetch(
     `https://raw.githubusercontent.com/${repo}/${SOLD_TRACKER_DATA_BRANCH}/sold-listings/${encodeURIComponent(league)}.json`,
-    { headers: { "User-Agent": USER_AGENT } }
+    { headers: { "User-Agent": USER_AGENT }, signal: upstreamSignal() }
   );
   return res.ok ? res.json() : null;
 }

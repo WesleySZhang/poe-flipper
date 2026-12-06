@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useState } from "react";
+import { LoadFailed } from "@/components/load-failed";
+import { useLoad } from "@/lib/use-load";
 import { Loader2 } from "lucide-react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -43,7 +45,8 @@ async function fetchNames(): Promise<KnownItemName[]> {
 async function fetchPrediction(
   item: KnownItemName,
   currentDay: number,
-  durationDays: number
+  durationDays: number,
+  signal: AbortSignal
 ): Promise<{ data?: PredictResponse; error?: string }> {
   const params = new URLSearchParams({
     category: item.category,
@@ -52,9 +55,11 @@ async function fetchPrediction(
     durationDays: String(durationDays),
   });
   if (item.variant) params.set("variant", item.variant);
-  const res = await fetch(`/api/predict-item?${params}`);
+  const res = await fetch(`/api/predict-item?${params}`, { signal });
+  // A 404 explains itself in JSON; anything else that isn't 2xx (a timed-out function's HTML 504) throws.
+  if (res.status === 404) return { error: (await res.json()).error ?? "Something went wrong." };
+  if (!res.ok) throw new Error(`predict-item answered ${res.status}`);
   const body = await res.json();
-  if (!res.ok) return { error: body.error ?? "Something went wrong." };
   return { data: body };
 }
 
@@ -67,20 +72,21 @@ export function CurrentLeagueTesterPanel() {
   const [priceUnit, setPriceUnit] = useState<PriceUnit>("chaos");
   const [prediction, setPrediction] = useState<PredictResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [isPending, startTransition] = useTransition();
 
   useEffect(() => {
     fetchNames().then(setNames);
   }, []);
 
-  useEffect(() => {
-    if (!selected) return;
-    startTransition(async () => {
-      const { data, error: err } = await fetchPrediction(selected, currentDay, durationDays);
+  const { isPending, failed, retry } = useLoad(
+    async (signal) => {
+      if (!selected) return;
+      const { data, error: err } = await fetchPrediction(selected, currentDay, durationDays, signal);
       setPrediction(data ?? null);
       setError(err ?? null);
-    });
-  }, [selected, currentDay, durationDays]);
+    },
+    [selected, currentDay, durationDays],
+    selected !== null
+  );
 
   // Clears any stale prediction the moment the selection itself changes (picked, or the text was
   // edited away from it) - rather than in the effect above, so a new/cleared selection never
@@ -174,6 +180,7 @@ export function CurrentLeagueTesterPanel() {
         </div>
 
         {!selected && <p className="text-sm text-muted-foreground">Search for an item above to get a prediction.</p>}
+        {selected && failed && <LoadFailed onRetry={retry} />}
         {selected && error && <p className="text-sm text-red-600 dark:text-red-500">{error}</p>}
         {selected && !error && prediction && (
           <div className="flex flex-wrap gap-8 rounded-lg border p-4">

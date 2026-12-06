@@ -1,3 +1,4 @@
+import { upstreamSignal } from "@/lib/upstream-timeout";
 import "server-only";
 import { PRECOMPUTE_DATA_BRANCH } from "./data-branches";
 import { CURRENT_LEAGUE, CURRENT_LEAGUE_START_DATE } from "./league-recency";
@@ -77,7 +78,7 @@ function monthsSinceLeagueStart(): string[] {
 async function fetchMonth(kind: "currency" | "items", month: string): Promise<string | undefined> {
   const path = `${CURRENT_LEAGUE}/${CURRENT_LEAGUE}.${kind}.${month}.csv`;
   try {
-    const res = await fetch(repoRawUrl(path), { headers: { "User-Agent": USER_AGENT } });
+    const res = await fetch(repoRawUrl(path), { headers: { "User-Agent": USER_AGENT }, signal: upstreamSignal() });
     return res.ok ? await res.text() : undefined;
   } catch {
     return undefined;
@@ -95,7 +96,7 @@ function toSeriesPoints(byDay: Map<number, number>, divinePerDay: Map<number, nu
  *  Undefined if it's missing or for another league (e.g. the first run after a league swap). */
 async function fetchChartFile(): Promise<CurrentLeagueChartData | undefined> {
   try {
-    const res = await fetch(branchRawUrl("current-league-chart.json"), { headers: { "User-Agent": USER_AGENT } });
+    const res = await fetch(branchRawUrl("current-league-chart.json"), { headers: { "User-Agent": USER_AGENT }, signal: upstreamSignal() });
     if (!res.ok) return undefined;
     const file = (await res.json()) as CurrentLeagueChartFile;
     if (file.league !== CURRENT_LEAGUE) return undefined;

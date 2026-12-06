@@ -1,3 +1,4 @@
+import { upstreamSignal } from "@/lib/upstream-timeout";
 import "server-only";
 import { PRECOMPUTE_DATA_BRANCH } from "./data-branches";
 import { GAMES } from "./games";
@@ -43,7 +44,7 @@ async function load(): Promise<Poe2History> {
       const file = encodeURIComponent(`${league}.daily.${month}.csv`);
       const url = `https://raw.githubusercontent.com/${repo}/${PRECOMPUTE_DATA_BRANCH}/poe2/history/${encodeURIComponent(league)}/${file}`;
       try {
-        const res = await fetch(url, { headers: { "User-Agent": USER_AGENT } });
+        const res = await fetch(url, { headers: { "User-Agent": USER_AGENT }, signal: upstreamSignal() });
         return res.ok ? await res.text() : undefined;
       } catch {
         return undefined;

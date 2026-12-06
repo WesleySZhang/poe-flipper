@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useMemo, useState } from "react";
+import { LoadFailed } from "@/components/load-failed";
+import { fetchJson, useLoad } from "@/lib/use-load";
 import { Loader2 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -42,10 +44,8 @@ function confidenceTitle(sellerCount: number | undefined): string {
   return `${sellerCount ?? "?"} sellers on poe.ninja`;
 }
 
-async function fetchDustValues(): Promise<DustValueRow[]> {
-  const res = await fetch("/api/dust-value");
-  if (!res.ok) return [];
-  return res.json();
+function fetchDustValues(signal: AbortSignal): Promise<DustValueRow[]> {
+  return fetchJson("/api/dust-value", signal);
 }
 
 /**
@@ -65,14 +65,11 @@ export function DustValuePanel() {
   // Low hidden by default, same "curated by default" convention as the other tables: a unique with
   // only a few sellers may not really be buyable at the listed price.
   const [hiddenConfidenceTiers, setHiddenConfidenceTiers] = useState<Set<LiquidityTier>>(() => new Set(["low"]));
-  const [isPending, startTransition] = useTransition();
   const currentDay = currentLeagueDay(CURRENT_LEAGUE_START_DATE);
 
-  useEffect(() => {
-    startTransition(async () => {
-      setRows(await fetchDustValues());
-      setPage(0);
-    });
+  const { isPending, failed, retry } = useLoad(async (signal) => {
+    setRows(await fetchDustValues(signal));
+    setPage(0);
   }, []);
 
   const parsedItemLevel = Number(itemLevelText);
@@ -184,7 +181,8 @@ export function DustValuePanel() {
             <p className="text-sm">Loading dust values...</p>
           </div>
         )}
-        {!isPending && rows.length === 0 && <p className="text-sm text-muted-foreground">No priced uniques right now.</p>}
+        {failed && <LoadFailed onRetry={retry} />}
+        {!isPending && !failed && rows.length === 0 && <p className="text-sm text-muted-foreground">No priced uniques right now.</p>}
         {!isPending && rows.length > 0 && (
           <MobileSortControl
             options={[

@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { LoadFailed } from "@/components/load-failed";
+import { fetchJson, loadTimeoutSignal, useLoad } from "@/lib/use-load";
 import { Loader2 } from "lucide-react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -64,10 +66,8 @@ const PRECOMPUTED_MAX_DURATION_DAYS = 30;
 
 type SortKey = "current" | "predicted" | "change";
 
-async function fetchFlipSuggestions(durationDays: number, game: Game): Promise<FlipSuggestion[]> {
-  const res = await fetch(`/api/flip-suggestions?durationDays=${durationDays}${game === "poe2" ? "&game=poe2" : ""}`);
-  if (!res.ok) return [];
-  return res.json();
+function fetchFlipSuggestions(durationDays: number, game: Game, signal: AbortSignal): Promise<FlipSuggestion[]> {
+  return fetchJson(`/api/flip-suggestions?durationDays=${durationDays}${game === "poe2" ? "&game=poe2" : ""}`, signal);
 }
 
 /** Today's whole precomputed file (every item, every duration 1-30) - fetched once so every
@@ -76,7 +76,7 @@ async function fetchFlipSuggestions(durationDays: number, game: Game): Promise<F
  *  contract as fetchFlipSuggestions above - see the component for how that fallback works. */
 async function fetchPrecomputedFile(game: Game): Promise<PrecomputedPredictions | null> {
   try {
-    const res = await fetch(`/api/flip-suggestions/precomputed${game === "poe2" ? "?game=poe2" : ""}`);
+    const res = await fetch(`/api/flip-suggestions/precomputed${game === "poe2" ? "?game=poe2" : ""}`, { signal: loadTimeoutSignal() });
     if (!res.ok) return null;
     return (await res.json()) as PrecomputedPredictions | null;
   } catch {
@@ -125,7 +125,6 @@ export function FlipSuggestionsPanel({ game }: { game: Game }) {
   // Low starts hidden - High/Medium only by default, same "curated by default" philosophy as the
   // category filter (see lib/category-reliability.ts's isDefaultEnabledCategory).
   const [hiddenConfidenceTiers, setHiddenConfidenceTiers] = useState<Set<ConfidenceTier>>(() => new Set(["low"]));
-  const [isPending, startTransition] = useTransition();
 
   const currentDay = currentLeagueDay(GAMES[game].leagueStartDate);
   const categories = categoriesFor(game);
@@ -176,14 +175,15 @@ export function FlipSuggestionsPanel({ game }: { game: Game }) {
   // fetch happens to still be in flight.
   const hasData = displaySuggestions.length > 0;
 
-  useEffect(() => {
-    if (committedClientSuggestions !== undefined) return; // already answerable locally - no request needed
-    startTransition(async () => {
-      const rows = await fetchFlipSuggestions(durationDays, game);
-      setSuggestions(rows);
+  // Only when the precomputed file can't already answer for the committed duration.
+  const { isPending, failed, retry } = useLoad(
+    async (signal) => {
+      setSuggestions(await fetchFlipSuggestions(durationDays, game, signal));
       setPage(0);
-    });
-  }, [durationDays, committedClientSuggestions, game]);
+    },
+    [durationDays, game],
+    committedClientSuggestions === undefined
+  );
 
   // Re-sort whenever the unit changes too: in divine mode a price/change column should order by
   // real value, not chaos value. Rows with no divine figure for the active sort column sort last.
@@ -393,7 +393,8 @@ export function FlipSuggestionsPanel({ game }: { game: Game }) {
             <p className="text-sm">Loading flip predictions...</p>
           </div>
         )}
-        {!hasData && !isPending && (
+        {!hasData && failed && <LoadFailed onRetry={retry} />}
+        {!hasData && !isPending && !failed && (
           <p className="text-sm text-muted-foreground">No historical matches found for current live prices yet.</p>
         )}
         {hasData && (

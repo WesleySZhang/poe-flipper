@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useMemo, useState } from "react";
+import { LoadFailed } from "@/components/load-failed";
+import { fetchJson, useLoad } from "@/lib/use-load";
 import { Loader2 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -45,10 +47,8 @@ function formatOptionalPercent(ratio: number | undefined): string {
   return ratio === undefined ? "—" : `${Math.round((ratio - 1) * 100)}%`;
 }
 
-async function fetchDivinationFlips(): Promise<DivinationFlip[]> {
-  const res = await fetch("/api/divination-flips");
-  if (!res.ok) return [];
-  return res.json();
+function fetchDivinationFlips(signal: AbortSignal): Promise<DivinationFlip[]> {
+  return fetchJson("/api/divination-flips", signal);
 }
 
 /**
@@ -71,14 +71,11 @@ export function DivinationFlipsPanel() {
   // row here means one of the two legs (buying the card, selling the reward) is thinly traded, so
   // the listed profit is more likely to be one lucky listing than an actually fillable flip.
   const [hiddenConfidenceTiers, setHiddenConfidenceTiers] = useState<Set<LiquidityTier>>(() => new Set(["low"]));
-  const [isPending, startTransition] = useTransition();
   const currentDay = currentLeagueDay(CURRENT_LEAGUE_START_DATE);
 
-  useEffect(() => {
-    startTransition(async () => {
-      setFlips(await fetchDivinationFlips());
-      setPage(0);
-    });
+  const { isPending, failed, retry } = useLoad(async (signal) => {
+    setFlips(await fetchDivinationFlips(signal));
+    setPage(0);
   }, []);
 
   // The figures the table shows for the active price unit and buy mode, derived once per change so
@@ -223,7 +220,8 @@ export function DivinationFlipsPanel() {
             <p className="text-sm">Loading divination card flips...</p>
           </div>
         )}
-        {!isPending && flips.length === 0 && (
+        {failed && <LoadFailed onRetry={retry} />}
+        {!isPending && !failed && flips.length === 0 && (
           <p className="text-sm text-muted-foreground">No priceable divination card flips available right now.</p>
         )}
         {!isPending && flips.length > 0 && (

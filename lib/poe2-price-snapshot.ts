@@ -1,3 +1,4 @@
+import { upstreamSignal } from "@/lib/upstream-timeout";
 import { PRECOMPUTE_DATA_BRANCH } from "./data-branches";
 import { getPoe2Prices, type Poe2Price, type Poe2Prices } from "./poe2-ninja";
 
@@ -71,6 +72,7 @@ async function fetchSnapshot(): Promise<Poe2PriceSnapshot | null> {
       const repo = process.env.PREDICTIONS_REPO ?? DEFAULT_REPO;
       const res = await fetch(`https://raw.githubusercontent.com/${repo}/${PRECOMPUTE_DATA_BRANCH}/${DATA_FILE_PATH}`, {
         headers: { "User-Agent": USER_AGENT },
+        signal: upstreamSignal(),
       });
       if (res.ok) {
         const parsed: unknown = await res.json();

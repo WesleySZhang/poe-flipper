@@ -1,3 +1,4 @@
+import { upstreamSignal } from "@/lib/upstream-timeout";
 import "server-only";
 import { PRECOMPUTE_DATA_BRANCH } from "./data-branches";
 import type { Game } from "./games";
@@ -67,7 +68,7 @@ async function fetchPrecomputed(game: Game): Promise<PrecomputedPredictions | nu
 
   let data: PrecomputedPredictions | null = null;
   try {
-    const res = await fetch(rawUrl(game), { headers: { "User-Agent": USER_AGENT } });
+    const res = await fetch(rawUrl(game), { headers: { "User-Agent": USER_AGENT }, signal: upstreamSignal() });
     if (res.ok) {
       const parsed: unknown = await res.json();
       if (isPrecomputedPredictions(parsed)) data = parsed;

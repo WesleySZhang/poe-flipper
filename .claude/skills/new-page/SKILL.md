@@ -39,8 +39,12 @@ description: Use when adding a new page to this app, or reworking a page panel's
 - **Small notes stay small**: a warning or caveat goes beside the controls in `text-[11px]`, with the
   full sentence in `title`, not as a full-width paragraph.
 - **No caption lines** restating what the table shows. AGENTS.md's short-text rule applies.
-- **Loading**: a centred `Loader2` block while the first fetch runs (see `dust-value-panel.tsx`),
-  or a small inline spinner beside the controls for a refetch.
+- **Loading**: load with `useLoad` (`lib/use-load.ts`) and `fetchJson`, never
+  `startTransition(async () => { await fetch(...) })`: React 19 entangles pending transitions with
+  Next's navigation, so a click on another page waited for the fetch (and never happened if it
+  hung). Show a centred `Loader2` block while the first load runs (see `dust-value-panel.tsx`), or
+  a small inline spinner beside the controls for a reload, and `<LoadFailed onRetry={retry} />`
+  when `failed`.
 - **Tables**: reuse `ItemHistoryRow`/`ItemHistoryCard`, `SortableHeader`, `MobileSortControl`,
   `Pagination`, `LiquidityTierFilter` (see AGENTS.md: shared components first). Desktop table is
   `hidden sm:table`; the mobile card list is `sm:hidden` (no `-mx-4`: Cards have no side padding).

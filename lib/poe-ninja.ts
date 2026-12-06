@@ -1,5 +1,7 @@
 // poe.ninja has no official docs; endpoints below were found by inspecting the site's own network calls
 // and may change without notice (last verified 2026-09-12).
+import { upstreamSignal } from "@/lib/upstream-timeout";
+
 const CURRENCY_OVERVIEW_URL = "https://poe.ninja/poe1/api/economy/stash/current/currency/overview";
 const ITEM_OVERVIEW_URL = "https://poe.ninja/poe1/api/economy/stash/current/item/overview";
 // poe.ninja's newer Currency Exchange (Faustus)-backed endpoint - see getExchangeOverview.
@@ -159,7 +161,7 @@ export async function fetchJson<T>(url: string): Promise<T | null> {
   }
 
   try {
-    const res = await fetch(url, { headers: { "User-Agent": USER_AGENT } });
+    const res = await fetch(url, { headers: { "User-Agent": USER_AGENT }, signal: upstreamSignal() });
     if (!res.ok) {
       console.warn(`poe.ninja request failed (${res.status}): ${url}`);
       return cached?.data ?? null;
