@@ -21,6 +21,7 @@ import { NumericRangeFilter, isWithinRange, type NumericRange } from "@/componen
 import { ALL_CATEGORIES, isDefaultEnabledCategory, humanizeCategoryName } from "@/lib/category-reliability";
 import { SIMULATED_LEAGUES_BY_GAME, SIMULATOR_END_MARGIN_DAYS, simulatedLeague } from "@/lib/mirage-league";
 import { GAMES, type Game } from "@/lib/games";
+import { inChaos } from "@/lib/use-poe2-chaos-rate";
 import { POE2_CATEGORIES } from "@/lib/poe2-ninja";
 import { useGame } from "@/lib/use-game";
 import { activeConfidence, confidenceTier, type ConfidenceTier } from "@/lib/confidence";
@@ -69,7 +70,7 @@ export function PastLeagueSimulatorPanel({ game }: { game: Game }) {
   const [league, setLeague] = useState(leagues[0].name);
   const [currentDay, setCurrentDay] = useState(3);
   const [durationDays, setDurationDays] = useState(7);
-  const [rows, setRows] = useState<MirageSimulationRow[]>([]);
+  const [rawRows, setRows] = useState<MirageSimulationRow[]>([]);
   const [knownNames, setKnownNames] = useState<KnownItemName[]>([]);
   const [hiddenCategories, setHiddenCategories] = useState<Set<string>>(
     () => new Set(categories.filter((c) => !isDefaultEnabledCategory(c, game)))
@@ -78,7 +79,7 @@ export function PastLeagueSimulatorPanel({ game }: { game: Game }) {
   const [searchText, setSearchText] = useState("");
   const [nowRange, setNowRange] = useState<NumericRange>({});
   const [sort, setSort] = useState<SortState<SortKey>>({ key: "predictedX", direction: "desc" });
-  const [priceUnit, setPriceUnit] = useState<PriceUnit>(baseUnit);
+  const [chosenUnit, setPriceUnit] = useState<PriceUnit>(baseUnit);
   // Low starts hidden - High/Medium only by default, same "curated by default" philosophy as the
   // category filter (see lib/category-reliability.ts's isDefaultEnabledCategory).
   const [hiddenConfidenceTiers, setHiddenConfidenceTiers] = useState<Set<ConfidenceTier>>(() => new Set(["low"]));
@@ -98,6 +99,22 @@ export function PastLeagueSimulatorPanel({ game }: { game: Game }) {
   useEffect(() => {
     fetchKnownNames(game).then(setKnownNames);
   }, [game]);
+
+  // PoE 2's Chaos view: Exalted values over Chaos Orb's price on the replayed league's "now" day (from
+  // the unfiltered rows, so a filter can't drop it) - the simulated day's rate, not today's. One rate
+  // for every column, as on Flip Predictions, so ratios and confidence stay the Exalted ones.
+  const exaltedPerChaos =
+    game === "poe2" ? rawRows.find((r) => r.category === "currency" && r.name === "Chaos Orb")?.actualNowChaos : undefined;
+  // A replayed day with no Chaos Orb price (or rows still loading) shows Exalted; the choice is kept.
+  const priceUnit: PriceUnit = chosenUnit === "chaos" && !exaltedPerChaos ? baseUnit : chosenUnit;
+  const chaosDivisor = game === "poe2" && priceUnit === "chaos" && exaltedPerChaos ? exaltedPerChaos : 1;
+  const rows = useMemo(
+    () =>
+      chaosDivisor === 1
+        ? rawRows
+        : rawRows.map((r) => inChaos(r, chaosDivisor, ["actualNowChaos", "predictedChaosValue", "actualFutureChaos"])),
+    [rawRows, chaosDivisor]
+  );
 
   const targetDay = currentDay + durationDays;
   // The last day a forecast can start on: target days near the league's end have no price to score.
@@ -281,6 +298,11 @@ export function PastLeagueSimulatorPanel({ game }: { game: Game }) {
             <Tabs value={priceUnit} onValueChange={(value) => changePriceUnit(value as PriceUnit)}>
               <TabsList>
                 <TabsTrigger value={baseUnit}>{baseUnit === "exalted" ? "Exalted" : "Chaos"}</TabsTrigger>
+                {game === "poe2" && (
+                  <TabsTrigger value="chaos" disabled={!exaltedPerChaos}>
+                    Chaos
+                  </TabsTrigger>
+                )}
                 <TabsTrigger value="divine">Divine</TabsTrigger>
               </TabsList>
             </Tabs>
@@ -347,6 +369,7 @@ export function PastLeagueSimulatorPanel({ game }: { game: Game }) {
                 currentValue={activePrice(r.actualNowChaos, r.actualNowDivine, priceUnit)}
                 predictedValue={activePrice(r.predictedChaosValue, r.predictedDivineValue, priceUnit)}
                 priceUnit={priceUnit}
+                baseDivisor={chaosDivisor}
                 game={game}
                 fields={[
                   {
@@ -434,6 +457,7 @@ export function PastLeagueSimulatorPanel({ game }: { game: Game }) {
                   currentValue={activePrice(r.actualNowChaos, r.actualNowDivine, priceUnit)}
                   predictedValue={activePrice(r.predictedChaosValue, r.predictedDivineValue, priceUnit)}
                   priceUnit={priceUnit}
+                  baseDivisor={chaosDivisor}
                   game={game}
                   colSpan={8}
                 >

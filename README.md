@@ -36,7 +36,7 @@ the nav in PoE 2 mode.
 | **Dust Value** | `/dust-value` | Uniques ranked by Thaumaturgic Dust per chaos, for disenchanting in Kingsmarch. |
 | **Sold Listings** | `/sold-listings` | Trade site listings the sold listing tracker followed: what sold, at what price, after how long. |
 | **Item detail** | `/item/<category>/<Item_Name>`, PoE2: `/poe2/item/<category>/<Item_Name>` | Everything the app knows about one item. |
-| **Past league simulator** | `/past-league-simulator` | Replays a finished league to compare predictions with what happened. PoE 1 (Allflame, Mirage) is scored by a model trained without that league; PoE 2 (Runes of Aldur, Fate of the Vaal, Rise of the Abyssal, Dawn of the Hunt) by the shipped model, which never trains on PoE 2. |
+| **Past league simulator** | `/past-league-simulator` | Replays a finished league to compare predictions with what happened. PoE 1 (Allflame, Mirage) is scored by a model trained without that league; PoE 2 (Runes of Aldur, Fate of the Vaal, Rise of the Abyssal, Dawn of the Hunt) by the shipped model, which never trains on PoE 2. PoE 2 has a Chaos tab, at Chaos Orb's price on the replayed day. |
 | **League tester** | `/current-league-tester` | Applies an item's historical growth to a price you type in. |
 
 ### Flip Predictions
