@@ -25,8 +25,8 @@ See [`TODO.md`](TODO.md) for open ideas and known gaps.
 ## Pages
 
 The header's **PoE 1 / PoE 2** switch sets the game for the whole site and is remembered per browser.
-PoE 2 has only Flip Predictions (and its item pages) and the Past league simulator so far; the other pages are PoE 1 only and leave
-the nav in PoE 2 mode.
+PoE 2 has only Flip Predictions (and its item pages), Currency Exchange Flip and the Past league simulator so far; the other
+pages are PoE 1 only and leave the nav in PoE 2 mode.
 
 | Page | Path | What it's for |
 | --- | --- | --- |
@@ -73,6 +73,14 @@ are shown in the currency their market trades in (`c` or `d`; hover for the othe
 divines only when both legs are. There's no Chaos/Divine toggle on this page. Divine legs are valued
 at the hour's Divine rate for sorting and profit. A market more than 2× away from the item's other
 one is ignored as an odd trade.
+
+**PoE 2** works differently (`getPoe2ExchangeFlips` in `lib/poe2-exchange.ts`): buy on the item's
+cheapest of its Exalted, Divine and Chaos markets and sell on its dearest, each at the hour's average
+price. PoE 2's hourly low/high ratios are single outlier trades, so PoE 1's low-to-high spread would
+show Divine Orb itself as a 50-4,650% flip. A market needs 5+ units traded to count, markets over 2×
+apart drop the thinner one, and liquidity tiers are on Exalted traded (30,000 / 3,000). Values in
+Exalted, legs in the currency they trade in (`ex`, `c`, `d`), no gold column (no PoE 2 gold table).
+Converting the currency you end up with back is not counted.
 
 ### Divination Card Flips
 
@@ -581,7 +589,7 @@ The app deploys to Vercel as a normal Next.js project; nothing is trained in pro
 | `lib/poe2-exchange.ts` | PoE2's Currency Exchange prices in Exalted (the latest hour's average across an item's Exalted, Divine and Chaos markets) and name map |
 | `lib/use-poe2-chaos-rate.ts` | PoE2's Chaos view: today's Exalted per Chaos, and `inChaos` to rescale a row |
 | `lib/exchange-route.ts` | Picking a flip's buy/sell markets, and which currency to show profit in |
-| `lib/liquidity.ts` | Liquidity tiers (exchange volume, and poe.ninja seller count for uniques) |
+| `lib/liquidity.ts` | Liquidity tiers (exchange volume - PoE 1 in chaos, PoE 2 in Exalted - and poe.ninja seller count for uniques) |
 | `lib/trade-site.ts` | Official trade site search links |
 | `lib/trade-query.ts`, `lib/trade-api.ts` | Trade site links decoded to their queries; the rate-limited trade API client (tracker only) |
 | `lib/sold-tracker.ts`, `lib/sold-listings.ts`, `lib/sold-tracker-searches.ts` | The sold listing tracker's data model, sale rules and limits; reading its file for the page; reading `searches.md` |

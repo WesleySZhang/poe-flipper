@@ -52,6 +52,12 @@ owner's play knowledge, `[unsure]` unchecked - never present these as settled.
   thin item: Lesser Adept Rune read 5 ex in the snapshot and 377 ex live on 2026-12-05 (exchange 24h median 365).
   Divine-priced trades made most of its units; its Exalted market (2 units) said 5. `[verified]` (which is the
   real price is `[unsure]`)
+- PoE 2's hourly `lowest_ratio` / `highest_ratio` are too wide to read as bid/ask: across 819 traded PoE 2 markets
+  in one hour, markets with 200+ units had a median high/low of 3x (p90 11x); Exalted/Divine (107k units) ran 1:319
+  to 1:497. So PoE 1's buy-at-low/sell-at-high flip shows Divine Orb as a 56-4,650% flip. PoE 2's Currency Exchange
+  Flip uses each market's hourly average instead and compares markets. Liquid items' Chaos markets averaged 10-40%
+  below their Divine markets (Omen of Light 3,990 vs 4,840 ex); whether that is fillable is `[unsure]`.
+  `[verified]` (2026-12-05; `getPoe2ExchangeFlips` in `lib/poe2-exchange.ts`)
 - PoE 2 Chaos prices: the app shows Exalted values divided by Chaos Orb's poe.ninja price in Exalted (~31.6 ex per
   Chaos on 2026-12-05; `lib/use-poe2-chaos-rate.ts`). `[verified]`
 - GGG's Currency Exchange `lowest_stock` / `highest_stock` are each side's lowest and highest

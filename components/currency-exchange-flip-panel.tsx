@@ -14,12 +14,14 @@ import { SearchInput } from "@/components/search-input";
 import { SortableHeader } from "@/components/sortable-header";
 import { NumericRangeFilter, isWithinRange, type NumericRange } from "@/components/numeric-range-filter";
 import type { FaustusSpread } from "@/lib/faustus";
+import type { Poe2Flip, Poe2FlipLeg } from "@/lib/poe2-exchange";
 import { LEG_LABEL, otherCurrencyTitle, profitUnit } from "@/lib/exchange-route";
-import { CURRENT_LEAGUE_START_DATE } from "@/lib/league-recency";
+import { GAMES, type Game } from "@/lib/games";
 import { currentLeagueDay } from "@/lib/league-day";
-import { liquidityTier, type LiquidityTier } from "@/lib/liquidity";
+import { liquidityTier, poe2LiquidityTier, type LiquidityTier } from "@/lib/liquidity";
+import { useGame } from "@/lib/use-game";
 import { sortByKey, toggleSort, type SortState } from "@/lib/sort";
-import { formatPercentChange, formatPriceValue } from "@/lib/price-unit";
+import { formatPercentChange, formatPriceValue, priceUnitLabel } from "@/lib/price-unit";
 
 const PAGE_SIZE = 25;
 
@@ -28,6 +30,27 @@ type SortKey = "buy" | "sell" | "profitPercent" | "profitAbs" | "profitPerGold";
 // Same variant-as-state vocabulary as ConfidenceBadge - no green/amber, red stays reserved for warnings.
 const LIQUIDITY_VARIANT = { high: "highlight", medium: "secondary", low: "outline" } as const;
 const LIQUIDITY_LABEL = { high: "High", medium: "Medium", low: "Low" } as const;
+
+/** One table row, from either game's data. `*Base` values are in the game's base currency (Chaos
+ *  for PoE 1, Exalted for PoE 2): sorting and the buy filter use them. */
+interface FlipRow {
+  name: string;
+  buyBase: number;
+  sellBase: number;
+  profitBase: number;
+  ratio: number;
+  buyText: string;
+  buyTitle?: string;
+  sellText: string;
+  sellTitle?: string;
+  profitText: string;
+  profitTitle?: string;
+  /** PoE 1 only (lib/faustus-gold.ts). */
+  profitPer1000Gold?: number;
+  goldApproximate?: boolean;
+  liquidity: LiquidityTier;
+  liquidityTitle: string;
+}
 
 /** Liquidity badge hover text: what traded on each leg's market. */
 function liquidityTitle(s: FaustusSpread): string {
@@ -39,10 +62,77 @@ function liquidityTitle(s: FaustusSpread): string {
   ].join("\n");
 }
 
-async function fetchFaustusSpreads(): Promise<FaustusSpread[]> {
-  const res = await fetch("/api/faustus-spreads");
+function poe1Row(s: FaustusSpread): FlipRow {
+  const spreadDivineValue =
+    s.buyDivineValue !== undefined && s.sellDivineValue !== undefined ? s.sellDivineValue - s.buyDivineValue : undefined;
+  const profitIn = profitUnit(s.buyIn, s.sellIn);
+  return {
+    name: s.name,
+    buyBase: s.buyChaosValue,
+    sellBase: s.sellChaosValue,
+    profitBase: s.spreadChaosValue,
+    ratio: s.sellChaosValue / s.buyChaosValue,
+    buyText: formatPriceValue(s.buyChaosValue, s.buyDivineValue, s.buyIn),
+    buyTitle: otherCurrencyTitle(s.buyChaosValue, s.buyDivineValue, s.buyIn),
+    sellText: formatPriceValue(s.sellChaosValue, s.sellDivineValue, s.sellIn),
+    sellTitle: otherCurrencyTitle(s.sellChaosValue, s.sellDivineValue, s.sellIn),
+    profitText: formatPriceValue(s.spreadChaosValue, spreadDivineValue, profitIn),
+    profitTitle: otherCurrencyTitle(s.spreadChaosValue, spreadDivineValue, profitIn),
+    // Gold is charged on the BUY side per unit (see lib/faustus-gold.ts), so this is the chaos
+    // profit a flip nets back per 1000 gold spent acquiring the item - the number that actually
+    // matters once gold, not chaos, caps how much you can flip in a day. Always chaos - gold has
+    // no divine-denominated equivalent to convert to.
+    profitPer1000Gold: s.goldCost && s.goldCost.perItem > 0 ? (s.spreadChaosValue / s.goldCost.perItem) * 1000 : undefined,
+    goldApproximate: s.goldCost?.approximate,
+    liquidity: liquidityTier(s.volumeChaos),
+    liquidityTitle: liquidityTitle(s),
+  };
+}
+
+const POE2_LEG_LABEL = { exalted: "Exalted", divine: "Divine", chaos: "Chaos" } as const;
+
+/** A PoE 2 leg in the currency its market trades in ("4,840ex", "12.1d", "146c"), Exalted on hover. */
+function poe2LegText(leg: Poe2FlipLeg, f: Poe2Flip): { text: string; title: string } {
+  const ex = formatPriceValue(leg.exalted, undefined, "exalted");
+  const div = formatPriceValue(0, leg.exalted / f.exaltedPerDivine, "divine");
+  if (leg.currency === "divine") return { text: div, title: `≈ ${ex}` };
+  if (leg.currency === "chaos" && f.exaltedPerChaos) return { text: formatPriceValue(leg.exalted / f.exaltedPerChaos, undefined, "chaos"), title: `≈ ${ex}` };
+  return { text: ex, title: `≈ ${div}` };
+}
+
+function poe2Row(f: Poe2Flip): FlipRow {
+  const buy = poe2LegText(f.buy, f);
+  const sell = poe2LegText(f.sell, f);
+  const profit = f.sell.exalted - f.buy.exalted;
+  const leg = (verb: string, l: Poe2FlipLeg) =>
+    `${verb} on ${POE2_LEG_LABEL[l.currency]}: ${l.units.toLocaleString()} traded this hour (${Math.round(l.volumeExalted).toLocaleString()}ex)`;
+  return {
+    name: f.name,
+    buyBase: f.buy.exalted,
+    sellBase: f.sell.exalted,
+    profitBase: profit,
+    ratio: f.sell.exalted / f.buy.exalted,
+    buyText: buy.text,
+    buyTitle: buy.title,
+    sellText: sell.text,
+    sellTitle: sell.title,
+    profitText: formatPriceValue(profit, undefined, "exalted"),
+    profitTitle: `≈ ${formatPriceValue(0, profit / f.exaltedPerDivine, "divine")}`,
+    liquidity: poe2LiquidityTier(Math.min(f.buy.volumeExalted, f.sell.volumeExalted)),
+    liquidityTitle: [leg("Buy", f.buy), leg("Sell", f.sell)].join("\n"),
+  };
+}
+
+async function fetchFlipRows(game: Game): Promise<FlipRow[]> {
+  const res = await fetch(`/api/faustus-spreads${game === "poe2" ? "?game=poe2" : ""}`);
   if (!res.ok) return [];
-  return res.json();
+  return game === "poe2" ? ((await res.json()) as Poe2Flip[]).map(poe2Row) : ((await res.json()) as FaustusSpread[]).map(poe1Row);
+}
+
+/** The page's panel for the site-wide game (keyed, so switching games starts fresh). */
+export function CurrencyExchangeFlip() {
+  const game = useGame();
+  return game && <CurrencyExchangeFlipPanel key={game} game={game} />;
 }
 
 /**
@@ -58,9 +148,12 @@ async function fetchFaustusSpreads(): Promise<FaustusSpread[]> {
  * the best route - see lib/faustus.ts's getFaustusSpreads. Buy and Sell are shown in the currency
  * their market trades in ("6.0c", "0.0189d"); Profit is in divines only when both legs are.
  * Sorting and the buy-price filter use chaos values, so rows in either currency compare fairly.
+ *
+ * PoE 2 (lib/poe2-exchange.ts's getPoe2ExchangeFlips) buys on the item's cheapest Exalted/Divine/Chaos
+ * market and sells on its dearest, at each market's hourly average; values in Exalted, no gold column.
  */
-export function CurrencyExchangeFlipPanel() {
-  const [spreads, setSpreads] = useState<FaustusSpread[]>([]);
+export function CurrencyExchangeFlipPanel({ game }: { game: Game }) {
+  const [spreads, setSpreads] = useState<FlipRow[]>([]);
   const [searchText, setSearchText] = useState("");
   const [buyRange, setBuyRange] = useState<NumericRange>({});
   const [page, setPage] = useState(0);
@@ -71,67 +164,40 @@ export function CurrencyExchangeFlipPanel() {
   const [hiddenLiquidityTiers, setHiddenLiquidityTiers] = useState<Set<LiquidityTier>>(() => new Set(["low"]));
   const [isPending, startTransition] = useTransition();
 
-  const currentDay = currentLeagueDay(CURRENT_LEAGUE_START_DATE);
+  const currentDay = currentLeagueDay(GAMES[game].leagueStartDate);
+  const showGold = game === "poe1";
 
   useEffect(() => {
     startTransition(async () => {
-      setSpreads(await fetchFaustusSpreads());
+      setSpreads(await fetchFlipRows(game));
       setPage(0);
     });
-  }, []);
-
-  // Every row derived once per fetch/sort-key change - profit-per-gold and the two ratios aren't
-  // stored on FaustusSpread itself since they're pure derivations of fields it already has.
-  const enriched = useMemo(
-    () =>
-      spreads.map((s) => {
-        const chaosRatio = s.sellChaosValue / s.buyChaosValue;
-        const spreadDivineValue =
-          s.buyDivineValue !== undefined && s.sellDivineValue !== undefined
-            ? s.sellDivineValue - s.buyDivineValue
-            : undefined;
-        // Gold is charged on the BUY side per unit (see lib/faustus-gold.ts), so this is the chaos
-        // profit a flip nets back per 1000 gold spent acquiring the item - the number that actually
-        // matters once gold, not chaos, caps how much you can flip in a day. Always chaos - gold has
-        // no divine-denominated equivalent to convert to.
-        const profitPer1000Gold =
-          s.goldCost && s.goldCost.perItem > 0 ? (s.spreadChaosValue / s.goldCost.perItem) * 1000 : undefined;
-        return {
-          ...s,
-          chaosRatio,
-          spreadDivineValue,
-          profitIn: profitUnit(s.buyIn, s.sellIn),
-          profitPer1000Gold,
-          liquidity: liquidityTier(s.volumeChaos),
-        };
-      }),
-    [spreads]
-  );
+  }, [game]);
 
   const sorted = useMemo(
     () =>
-      sortByKey(enriched, sort, (s, key) => {
+      sortByKey(spreads, sort, (s, key) => {
         switch (key) {
           case "buy":
-            return s.buyChaosValue;
+            return s.buyBase;
           case "sell":
-            return s.sellChaosValue;
+            return s.sellBase;
           case "profitPercent":
-            return s.chaosRatio;
+            return s.ratio;
           case "profitAbs":
-            return s.spreadChaosValue;
+            return s.profitBase;
           case "profitPerGold":
             return s.profitPer1000Gold;
         }
       }),
-    [enriched, sort]
+    [spreads, sort]
   );
 
   const normalizedSearch = searchText.trim().toLowerCase();
   const visible = sorted.filter(
     (s) =>
       s.name.toLowerCase().includes(normalizedSearch) &&
-      isWithinRange(s.buyChaosValue, buyRange) &&
+      isWithinRange(s.buyBase, buyRange) &&
       !hiddenLiquidityTiers.has(s.liquidity)
   );
   const pageCount = Math.max(1, Math.ceil(visible.length / PAGE_SIZE));
@@ -175,7 +241,7 @@ export function CurrencyExchangeFlipPanel() {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="flex flex-wrap items-end gap-4">
             <SearchInput value={searchText} onChange={changeSearchText} placeholder="Search items..." />
-            <NumericRangeFilter label="buy price (c)" onChange={changeBuyRange} />
+            <NumericRangeFilter label={`buy price (${priceUnitLabel(GAMES[game].baseUnit)})`} onChange={changeBuyRange} />
           </div>
         </div>
         {isPending && (
@@ -194,7 +260,7 @@ export function CurrencyExchangeFlipPanel() {
               { key: "sell", label: "Sell" },
               { key: "profitPercent", label: "Profit %" },
               { key: "profitAbs", label: "Profit" },
-              { key: "profitPerGold", label: "Profit / 1k gold" },
+              ...(showGold ? [{ key: "profitPerGold" as const, label: "Profit / 1k gold" }] : []),
             ]}
             sort={sort}
             onSort={handleSort}
@@ -211,7 +277,8 @@ export function CurrencyExchangeFlipPanel() {
                 category="currency"
                 historyName={s.name}
                 currentDay={currentDay}
-                priceUnit="chaos"
+                priceUnit={GAMES[game].baseUnit}
+                game={game}
                 expandable={false}
                 fields={[
                   {
@@ -219,47 +286,30 @@ export function CurrencyExchangeFlipPanel() {
                     value: (
                       <Badge
                         variant={LIQUIDITY_VARIANT[s.liquidity]}
-                        title={liquidityTitle(s)}
+                        title={s.liquidityTitle}
                       >
                         {LIQUIDITY_LABEL[s.liquidity]}
                       </Badge>
                     ),
                     emphasized: true,
                   },
-                  {
-                    label: "Profit",
-                    value: (
-                      <span title={otherCurrencyTitle(s.spreadChaosValue, s.spreadDivineValue, s.profitIn)}>
-                        {formatPriceValue(s.spreadChaosValue, s.spreadDivineValue, s.profitIn)}
-                      </span>
-                    ),
-                  },
-                  {
-                    label: "Profit / 1k gold",
-                    value:
-                      s.profitPer1000Gold !== undefined
-                        ? `${s.goldCost?.approximate ? "~" : ""}${formatPriceValue(s.profitPer1000Gold, undefined, "chaos")}`
-                        : "—",
-                  },
+                  { label: "Profit", value: <span title={s.profitTitle}>{s.profitText}</span> },
+                  ...(showGold
+                    ? [
+                        {
+                          label: "Profit / 1k gold",
+                          value:
+                            s.profitPer1000Gold !== undefined
+                              ? `${s.goldApproximate ? "~" : ""}${formatPriceValue(s.profitPer1000Gold, undefined, "chaos")}`
+                              : "—",
+                        },
+                      ]
+                    : []),
                 ]}
                 rightFields={[
-                  {
-                    label: "Buy",
-                    value: (
-                      <span title={otherCurrencyTitle(s.buyChaosValue, s.buyDivineValue, s.buyIn)}>
-                        {formatPriceValue(s.buyChaosValue, s.buyDivineValue, s.buyIn)}
-                      </span>
-                    ),
-                  },
-                  {
-                    label: "Sell",
-                    value: (
-                      <span title={otherCurrencyTitle(s.sellChaosValue, s.sellDivineValue, s.sellIn)}>
-                        {formatPriceValue(s.sellChaosValue, s.sellDivineValue, s.sellIn)}
-                      </span>
-                    ),
-                  },
-                  { label: "Profit %", value: formatPercentChange(s.chaosRatio, undefined, "chaos"), emphasized: true },
+                  { label: "Buy", value: <span title={s.buyTitle}>{s.buyText}</span> },
+                  { label: "Sell", value: <span title={s.sellTitle}>{s.sellText}</span> },
+                  { label: "Profit %", value: formatPercentChange(s.ratio, undefined, "chaos"), emphasized: true },
                 ]}
               />
             ))}
@@ -277,13 +327,15 @@ export function CurrencyExchangeFlipPanel() {
                 <SortableHeader label="Sell" sortKey="sell" sort={sort} onSort={handleSort} />
                 <SortableHeader label="Profit %" sortKey="profitPercent" sort={sort} onSort={handleSort} />
                 <SortableHeader label="Profit" sortKey="profitAbs" sort={sort} onSort={handleSort} />
-                <SortableHeader
-                  label="Profit / 1k gold"
-                  sortKey="profitPerGold"
-                  sort={sort}
-                  onSort={handleSort}
-                  className="max-w-[90px]"
-                />
+                {showGold && (
+                  <SortableHeader
+                    label="Profit / 1k gold"
+                    sortKey="profitPerGold"
+                    sort={sort}
+                    onSort={handleSort}
+                    className="max-w-[90px]"
+                  />
+                )}
                 <TableHead>
                   <div className="flex flex-col items-center gap-1">
                     <span className="text-muted-foreground">Liquidity</span>
@@ -300,35 +352,38 @@ export function CurrencyExchangeFlipPanel() {
                   category="currency"
                   historyName={s.name}
                   currentDay={currentDay}
-                  priceUnit="chaos"
-                  colSpan={7}
+                  priceUnit={GAMES[game].baseUnit}
+                  game={game}
+                  colSpan={showGold ? 7 : 6}
                   expandable={false}
                 >
-                  <TableCell className="text-right" title={otherCurrencyTitle(s.buyChaosValue, s.buyDivineValue, s.buyIn)}>
-                    {formatPriceValue(s.buyChaosValue, s.buyDivineValue, s.buyIn)}
+                  <TableCell className="text-right" title={s.buyTitle}>
+                    {s.buyText}
                   </TableCell>
-                  <TableCell className="text-right" title={otherCurrencyTitle(s.sellChaosValue, s.sellDivineValue, s.sellIn)}>
-                    {formatPriceValue(s.sellChaosValue, s.sellDivineValue, s.sellIn)}
+                  <TableCell className="text-right" title={s.sellTitle}>
+                    {s.sellText}
                   </TableCell>
-                  <TableCell className="text-right font-medium">{formatPercentChange(s.chaosRatio, undefined, "chaos")}</TableCell>
-                  <TableCell className="text-right" title={otherCurrencyTitle(s.spreadChaosValue, s.spreadDivineValue, s.profitIn)}>
-                    {formatPriceValue(s.spreadChaosValue, s.spreadDivineValue, s.profitIn)}
+                  <TableCell className="text-right font-medium">{formatPercentChange(s.ratio, undefined, "chaos")}</TableCell>
+                  <TableCell className="text-right" title={s.profitTitle}>
+                    {s.profitText}
                   </TableCell>
-                  <TableCell className="max-w-[90px] text-right">
-                    {s.profitPer1000Gold !== undefined ? (
-                      <span title={s.goldCost?.approximate ? "Estimated - gold cost for this item is a family estimate, not a confirmed value" : undefined}>
-                        {s.goldCost?.approximate ? "~" : ""}
-                        {formatPriceValue(s.profitPer1000Gold, undefined, "chaos")}
-                      </span>
-                    ) : (
-                      "—"
-                    )}
-                  </TableCell>
+                  {showGold && (
+                    <TableCell className="max-w-[90px] text-right">
+                      {s.profitPer1000Gold !== undefined ? (
+                        <span title={s.goldApproximate ? "Estimated - gold cost for this item is a family estimate, not a confirmed value" : undefined}>
+                          {s.goldApproximate ? "~" : ""}
+                          {formatPriceValue(s.profitPer1000Gold, undefined, "chaos")}
+                        </span>
+                      ) : (
+                        "—"
+                      )}
+                    </TableCell>
+                  )}
                   <TableCell>
                     <div className="flex justify-center">
                       <Badge
                         variant={LIQUIDITY_VARIANT[s.liquidity]}
-                        title={liquidityTitle(s)}
+                        title={s.liquidityTitle}
                       >
                         {LIQUIDITY_LABEL[s.liquidity]}
                       </Badge>

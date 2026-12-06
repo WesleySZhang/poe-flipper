@@ -13,6 +13,16 @@ export type LiquidityTier = "high" | "medium" | "low";
 export const LIQUIDITY_HIGH_MIN = 10000;
 export const LIQUIDITY_MEDIUM_MIN = 1000;
 
+// PoE 2 (Exalted traded on the thinner leg's market). From the volume of PoE 2's 819 traded exchange
+// markets in one hour (2026-12-05): median 761 ex, p75 3,612, p90 36,922 - so roughly the same
+// share of markets lands in each tier as PoE 1's chaos thresholds were picked for.
+export const POE2_LIQUIDITY_HIGH_MIN = 30000;
+export const POE2_LIQUIDITY_MEDIUM_MIN = 3000;
+export function poe2LiquidityTier(volumeExalted: number): LiquidityTier {
+  if (volumeExalted >= POE2_LIQUIDITY_HIGH_MIN) return "high";
+  if (volumeExalted >= POE2_LIQUIDITY_MEDIUM_MIN) return "medium";
+  return "low";
+}
 export function liquidityTier(volumeChaos: number): LiquidityTier {
   if (volumeChaos >= LIQUIDITY_HIGH_MIN) return "high";
   if (volumeChaos >= LIQUIDITY_MEDIUM_MIN) return "medium";

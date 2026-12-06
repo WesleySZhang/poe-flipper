@@ -23,7 +23,7 @@ import { GameToggle } from "@/components/game-toggle";
 // Predictions and the Past league simulator so far. Hidden with CSS (`poe2:hidden`), so there's no flash before hydration.
 const NAV_LINKS = [
   { href: "/", label: "Flip Predictions" },
-  { href: "/currency_exchange_flip", label: "Currency Exchange Flip", poe1Only: true },
+  { href: "/currency_exchange_flip", label: "Currency Exchange Flip" },
   { href: "/divination-cards", label: "Divination Card Flips", poe1Only: true },
   { href: "/dust-value", label: "Dust Value", poe1Only: true },
   { href: "/sold-listings", label: "Sold Listings", poe1Only: true },
