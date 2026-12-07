@@ -5,7 +5,11 @@
 // nothing is hardcoded here, so the password never appears in the repo or the deployed bundle.
 export const SITE_PASSWORD = process.env.SITE_PASSWORD;
 
-if (!SITE_PASSWORD) {
+// The on/off switch for the password gate. false = the site is open to anyone (proxy.ts lets every
+// request through and /login sends you home); true = everyone logs in with SITE_PASSWORD.
+export const LOGIN_REQUIRED = false;
+
+if (LOGIN_REQUIRED && !SITE_PASSWORD) {
   // Fails closed: app/api/_routes/login.ts compares against this with `!==`, and a real password
   // string can never strictly equal `undefined`, so login just always rejects rather than
   // silently accepting anything - but warn loudly, since that's an easy thing to forget to set.

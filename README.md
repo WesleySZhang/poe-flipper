@@ -373,7 +373,7 @@ rebuilds from scratch):
 
    | Variable | Required | Meaning |
    | --- | --- | --- |
-   | `SITE_PASSWORD` | yes | Shared password for the whole app (`proxy.ts`, `lib/site-auth.ts`). Not per-user auth. |
+   | `SITE_PASSWORD` | when the login is on | Shared password for the whole app (`proxy.ts`, `lib/site-auth.ts`). Not per-user auth. The gate is switched on or off by `LOGIN_REQUIRED` in `lib/site-auth.ts` (off: the site is open). |
    | `POE_DATA_DIR` | for ingest | Folder with past leagues' CSV exports (see below). Default `../poe-pricing/data/poe1`. |
    | `POE2_DATA_DIR` | no | Path of Exile 2 history (see below). Default `../poe-pricing/data/poe2`. |
    | `PREDICTOR` | no | `xgb` (default), `formula` or `baseline`. |
@@ -487,7 +487,7 @@ The app deploys to Vercel as a normal Next.js project; nothing is trained in pro
   anything deploys.
 - **Git LFS:** `db/history.duckdb` (~72 MB) and `db/history-poe2.duckdb` (~5 MB) are stored with Git LFS, so enable LFS in the Vercel
   project. If every query fails, the build got an LFS pointer instead of the file.
-- **Environment:** set `SITE_PASSWORD`. Set `PREDICTOR=baseline` to switch off the learned model
+- **Environment:** set `SITE_PASSWORD` (only needed while `LOGIN_REQUIRED` in `lib/site-auth.ts` is true). Set `PREDICTOR=baseline` to switch off the learned model
   without a code change.
 - **Cost:** the model is a 4.5 MB JSON file; scoring ~10k items takes about 0.2 s of CPU.
 - **Sold listing tracker:** runs in GitHub Actions, not Vercel. It publishes to the

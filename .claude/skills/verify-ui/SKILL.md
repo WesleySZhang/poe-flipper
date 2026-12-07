@@ -10,7 +10,7 @@ AGENTS.md: a UI change isn't done until it works at 1280px **and** ~390px.
 1. **Server.** Check `curl -s -o /dev/null -w "%{http_code}" http://localhost:3000/`. 307 = up (login
    redirect). If down: `npm run dev` in the background. If it hangs (single-threaded), kill the
    node process and restart.
-2. **Login.** Password is `SITE_PASSWORD` in `.env.local`. API: `POST /api/login` with
+2. **Login.** Only while `LOGIN_REQUIRED` in `lib/site-auth.ts` is true (otherwise skip it). Password is `SITE_PASSWORD` in `.env.local`. API: `POST /api/login` with
    `{"password": "..."}`; keep the cookie. In Playwright, fill the password input on `/` and press Enter.
 3. **Drive it.** Write a scratch Playwright script (`.cjs`) in the repo root (so `require("playwright")`
    resolves from the repo's `node_modules`) and delete it and its screenshots after. Repo eslint
