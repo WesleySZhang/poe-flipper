@@ -94,13 +94,16 @@ export function describeConfidence(
   score: number | undefined,
   upFraction: number | undefined,
   leagueCount: number,
-  forecastSpread?: number
+  forecastSpread?: number,
+  thinMarket?: boolean
 ): string {
   if (score === undefined || upFraction === undefined) {
     return "Not enough past-league data in this denomination to rate.";
   }
   const gained = Math.round(upFraction * leagueCount);
-  let text =
+  // Rated Low regardless (lib/flip-suggestions.ts's MIN_UNITS_TRADED) - say why first.
+  let text = thinMarket ? "Thin market: few traded, so the current price may be one trade. " : "";
+  text +=
     `Confidence ${score}/100 - ${gained} of ${leagueCount} past leagues gained over this window. ` +
     `Reflects how consistently this has risen before, not how exact the predicted price is.`;
   if (forecastSpread !== undefined && Number.isFinite(forecastSpread)) {

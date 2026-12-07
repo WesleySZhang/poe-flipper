@@ -26,7 +26,7 @@ import { SortableHeader } from "@/components/sortable-header";
 import { NumericRangeFilter, isWithinRange, type NumericRange } from "@/components/numeric-range-filter";
 import { ALL_CATEGORIES, isDefaultEnabledCategory, humanizeCategoryName } from "@/lib/category-reliability";
 import type { FlipSuggestion } from "@/lib/flip-suggestions";
-import { reconstructAllFlipSuggestions, type PrecomputedPredictions } from "@/lib/predicted-suggestion";
+import { lastForecastDay, reconstructAllFlipSuggestions, type PrecomputedPredictions } from "@/lib/predicted-suggestion";
 import { GAMES, type Game } from "@/lib/games";
 import { inChaos, usePoe2ChaosRate } from "@/lib/use-poe2-chaos-rate";
 import { POE2_CATEGORIES } from "@/lib/poe2-ninja";
@@ -148,6 +148,7 @@ export function FlipSuggestionsPanel({ game }: { game: Game }) {
   // network request when the client-side file can't already answer for the duration that's about to
   // actually be fetched-for. Recomputed separately from clientSuggestions (which tracks the live drag
   // value) so dragging alone never triggers or skips a fetch - only committing does.
+  const lastRealDay = useMemo(() => lastForecastDay(precomputedData), [precomputedData]);
   const committedClientSuggestions = useMemo(
     () => reconstructAllFlipSuggestions(precomputedData, durationDays),
     [precomputedData, durationDays]
@@ -330,6 +331,14 @@ export function FlipSuggestionsPanel({ game }: { game: Game }) {
             {isPending && <Loader2 aria-label="Loading" className="size-4 animate-spin text-muted-foreground" />}
             {/* inputValue, not durationDays - so this appears/disappears live while dragging too,
                 instead of waiting for release like the actual fetch does. */}
+            {lastRealDay !== undefined && inputValue > lastRealDay && (
+              <p
+                className="basis-full text-xs text-muted-foreground"
+                title="Fewer than 3 past leagues have prices that far ahead, so each item shows its last forecast."
+              >
+                No forecast data past {lastRealDay} days ahead
+              </p>
+            )}
             {inputValue > PRECOMPUTED_MAX_DURATION_DAYS && (
               <p className="basis-full text-xs text-muted-foreground">
                 Past {PRECOMPUTED_MAX_DURATION_DAYS} days - loads can be slower.
@@ -441,6 +450,7 @@ export function FlipSuggestionsPanel({ game }: { game: Game }) {
                         upFraction={priceUnit !== "divine" ? s.upFraction : s.upFractionDivine}
                         leagueCount={priceUnit !== "divine" ? s.leagueCount : s.leagueCountDivine}
                         forecastSpread={priceUnit !== "divine" ? s.forecastSpread : undefined}
+                        thinMarket={s.thinMarket}
                       />
                     ),
                     emphasized: true,
@@ -554,6 +564,7 @@ export function FlipSuggestionsPanel({ game }: { game: Game }) {
                         upFraction={priceUnit !== "divine" ? s.upFraction : s.upFractionDivine}
                         leagueCount={priceUnit !== "divine" ? s.leagueCount : s.leagueCountDivine}
                         forecastSpread={priceUnit !== "divine" ? s.forecastSpread : undefined}
+                        thinMarket={s.thinMarket}
                       />
                     </div>
                   </TableCell>

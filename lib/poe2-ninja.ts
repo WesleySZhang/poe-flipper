@@ -70,6 +70,8 @@ export interface Poe2Price {
   spark?: Array<number | null>;
   sellerCount?: number;
   detailsId?: string;
+  /** Exchange items: units traded (poe.ninja's volume / price, both in Divines) - the thin-market test in lib/flip-suggestions.ts. */
+  unitsTraded?: number;
 }
 
 export interface Poe2Prices {
@@ -101,7 +103,8 @@ export async function getPoe2Prices(league: string): Promise<Poe2Prices> {
     for (const line of res.lines ?? []) {
       const name = names.get(line.id);
       if (!name || !(line.primaryValue > 0) || currency.has(name)) continue;
-      currency.set(name, { chaosValue: line.primaryValue * rate, type, spark: sparkPointsFrom(line.sparkline) });
+      const unitsTraded = line.volumePrimaryValue !== undefined ? line.volumePrimaryValue / line.primaryValue : undefined;
+      currency.set(name, { chaosValue: line.primaryValue * rate, type, spark: sparkPointsFrom(line.sparkline), unitsTraded });
     }
   });
   // The base currency, exactly (its line is 1/rate Divines, which rounds).

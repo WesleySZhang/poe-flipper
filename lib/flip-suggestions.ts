@@ -8,6 +8,7 @@ import { buildFlipRationale } from "./predicted-suggestion";
 import type { Game } from "./games";
 import { getPoe2Prices } from "./poe2-ninja";
 import { isPoe2ExchangeTradeable } from "./poe2-exchange";
+import { MEDIUM_TIER_MIN } from "./confidence";
 
 // Guards against one specific failure mode: a rare item/variant (a corrupted 21/23% quality gem, an
 // influence-exalted base) with only a handful of live sellers, where the historical training data
@@ -19,8 +20,8 @@ import { isPoe2ExchangeTradeable } from "./poe2-exchange";
 // of anything wrong, so liquidity by itself was far too broad a signal. Restricting to also require
 // an extreme ratio targets just the actual problem: of the ~10.6k current predictions, only 15
 // (0.14%) show a >100% predicted swing, and all but 2 of those have 1-4 live sellers right now.
-// Currency has no equivalent check - poe.ninja's currency overview has no per-line seller count, and
-// bulk currency essentially never produces this kind of swing anyway.
+// Exchange-priced items (currency, cards, ...) have no seller count; they get the thin-market rating
+// below instead (MIN_UNITS_TRADED), which lowers confidence rather than dropping the row.
 const MIN_ITEM_SELLER_COUNT_FOR_EXTREME_RATIO = 5;
 // "Extreme" here means outside a 2x/0.5x band - roughly the same territory the ~15 flagged rows
 // occupied (all >=2x), with the low end mirrored for symmetry (a thin market can crash the same way
@@ -35,6 +36,29 @@ const EXTREME_RATIO_LOW = 0.5;
 // UI's own notion of "past this point it's live, not precomputed" can never quietly drift apart.
 export const CURVE_MIN_DURATION_DAYS = 1;
 export const CURVE_MAX_DURATION_DAYS = 30;
+
+// Thin market: the current price rests on too little trading to trust, so the row is rated Low
+// (capped just under Medium) whatever its past leagues say. Exchange-priced items (both games):
+// fewer than MIN_UNITS_TRADED units traded, from poe.ninja's volume / price - a unit count, so it's
+// the same test for a 0.1c orb and a 500c card. Cheap bulk currency is nowhere near it (Covens
+// 2026-12-07: Orb of Fusing ~116,000 units, Jeweller's ~74,000, Rain of Chaos ~680); the cards that
+// topped the table at 1c had 0.17-2.3 (a fraction of one card: one trade set the price, often after
+// a "crash" the model then expects to bounce back). Stash-priced items: fewer than MIN_STASH_SELLERS
+// listings (the price is one seller's ask).
+export const MIN_UNITS_TRADED = 5;
+export const MIN_STASH_SELLERS = 2;
+export const THIN_MARKET_CONFIDENCE = MEDIUM_TIER_MIN - 1;
+
+function isThinExchange(chaosValue: number, unitsTraded: number | undefined): boolean {
+  return unitsTraded !== undefined && chaosValue > 0 && unitsTraded < MIN_UNITS_TRADED;
+}
+
+function isThinStash(sellerCount: number | undefined): boolean {
+  return sellerCount !== undefined && sellerCount < MIN_STASH_SELLERS;
+}
+
+const unitsFrom = (chaosValue: number, volumeChaos: number | undefined) =>
+  volumeChaos !== undefined && chaosValue > 0 ? volumeChaos / chaosValue : undefined;
 
 function isThinMarketOutlier(ratio: number, sellerCount: number | undefined): boolean {
   if (sellerCount === undefined || sellerCount >= MIN_ITEM_SELLER_COUNT_FOR_EXTREME_RATIO) return false;
@@ -90,6 +114,8 @@ export interface FlipSuggestion {
   forecastSpread?: number;
   /** Set on a precomputed row the model didn't produce itself - see lib/horizon-fill.ts. Its confidence is already lowered. */
   estimate?: "interpolated" | "extended";
+  /** The current price rests on too little trading (see MIN_UNITS_TRADED); confidence is already capped at Low. */
+  thinMarket?: boolean;
 }
 
 /** A live-priced item ready to be scored, before the (cross-sectional) predictor runs over the whole set. */
@@ -99,6 +125,7 @@ interface Candidate {
   filterCategory: string;
   chaosValue: number;
   spark?: Array<number | null>;
+  thin?: boolean;
 }
 
 function buildSuggestion(
@@ -109,7 +136,8 @@ function buildSuggestion(
   filterCategory: string,
   currentChaosValue: number,
   durationDays: number,
-  divineRate: number | undefined
+  divineRate: number | undefined,
+  thin = false
 ): FlipSuggestion {
   // The learned predictor replaces the growth ratios (chaos and divine); everything else about the row - league
   // count, confidence, "N of M leagues gained" - still describes the past leagues it was learned from.
@@ -142,8 +170,9 @@ function buildSuggestion(
     avgGrowthRatioDivine: trend.avgRatioDivine,
     leagueCount: trend.leagueCount,
     leagueCountDivine: trend.leagueCountDivine,
-    confidence: trend.confidence,
-    confidenceDivine: trend.confidenceDivine,
+    confidence: thin ? Math.min(trend.confidence, THIN_MARKET_CONFIDENCE) : trend.confidence,
+    confidenceDivine:
+      thin && trend.confidenceDivine !== undefined ? Math.min(trend.confidenceDivine, THIN_MARKET_CONFIDENCE) : trend.confidenceDivine,
     upFraction: trend.upFraction,
     upFractionDivine: trend.upFractionDivine,
     rationale: buildFlipRationale(mode, trend.avgRatio, baseTrend.avgRatio, trend.leagueCount, durationDays),
@@ -151,6 +180,7 @@ function buildSuggestion(
     baselineGrowthRatioDivine: baseTrend.avgRatioDivine,
     predictor: mode,
     forecastSpread: prediction.forecastSpread,
+    thinMarket: thin || undefined,
   };
 }
 
@@ -229,7 +259,8 @@ async function computeFlipSuggestions(
   for (const trend of currencyTrends) {
     const price = currencyPrices.get(trend.name);
     if (price !== undefined && price.chaosValue > 0) {
-      candidates.push({ trend, category: "currency", filterCategory: price.type, chaosValue: price.chaosValue, spark: price.spark });
+      const thin = isThinExchange(price.chaosValue, unitsFrom(price.chaosValue, price.volumeChaos));
+      candidates.push({ trend, category: "currency", filterCategory: price.type, chaosValue: price.chaosValue, spark: price.spark, thin });
       continue;
     }
     // poe.ninja hasn't listed a live price for this currency at all yet (common for a brand-new or
@@ -249,7 +280,8 @@ async function computeFlipSuggestions(
       // and wouldn't legitimately apply to this same trend. Judged on the historical ratio (the thing that
       // was swung by a handful of sellers), not on the learned forecast.
       if (!isThinMarketOutlier(trend.avgRatio, itemPrice.sellerCount)) {
-        candidates.push({ trend, category: "item", filterCategory: itemPrice.type, chaosValue: itemPrice.chaosValue, spark: itemPrice.spark });
+        const thin = isThinStash(itemPrice.sellerCount);
+        candidates.push({ trend, category: "item", filterCategory: itemPrice.type, chaosValue: itemPrice.chaosValue, spark: itemPrice.spark, thin });
       }
       continue;
     }
@@ -259,7 +291,8 @@ async function computeFlipSuggestions(
     // currency price map, keyed on name only since these never have a variant.
     const currencyPrice = !trend.variant ? currencyPrices.get(trend.name) : undefined;
     if (currencyPrice !== undefined && currencyPrice.chaosValue > 0) {
-      candidates.push({ trend, category: "item", filterCategory: currencyPrice.type, chaosValue: currencyPrice.chaosValue, spark: currencyPrice.spark });
+      const thin = isThinExchange(currencyPrice.chaosValue, unitsFrom(currencyPrice.chaosValue, currencyPrice.volumeChaos));
+      candidates.push({ trend, category: "item", filterCategory: currencyPrice.type, chaosValue: currencyPrice.chaosValue, spark: currencyPrice.spark, thin });
     }
   }
 
@@ -274,7 +307,7 @@ async function computeFlipSuggestions(
   }));
   const predictions = predictGrowth(inputs, { currentDay, durationDays, universe: [...currencyTrends, ...itemTrends] }, mode);
   const suggestions = candidates.map((c, i) =>
-    buildSuggestion(c.trend, predictions[i], mode, c.category, c.filterCategory, c.chaosValue, durationDays, divineRate)
+    buildSuggestion(c.trend, predictions[i], mode, c.category, c.filterCategory, c.chaosValue, durationDays, divineRate, c.thin)
   );
 
   return suggestions.sort((a, b) => b.avgGrowthRatio - a.avgGrowthRatio);
@@ -284,8 +317,8 @@ async function computeFlipSuggestions(
  * The same ranking for Path of Exile 2: PoE2's own past leagues (db/history-poe2.duckdb) and live
  * poe.ninja PoE2 prices, everything in Exalted Orbs (the `chaos*` fields hold Exalted - see
  * lib/games.ts). No Currency Exchange fallback price (PoE 1's fills poe.ninja's gaps); PoE 2's exchange
- * (lib/poe2-exchange.ts) only backs the on-demand Exchange Price button. No thin-market filter beyond
- * the one items get here too.
+ * (lib/poe2-exchange.ts) only backs the on-demand Exchange Price button. Same thin-market rules as
+ * PoE 1: the extreme-ratio filter for uniques, and the Low rating (MIN_UNITS_TRADED, MIN_STASH_SELLERS).
  */
 async function computePoe2FlipSuggestions(
   league: string,
@@ -302,13 +335,15 @@ async function computePoe2FlipSuggestions(
   for (const trend of currencyTrends) {
     const price = prices.currency.get(trend.name);
     if (price && price.chaosValue > 0) {
-      candidates.push({ trend, category: "currency", filterCategory: price.type, chaosValue: price.chaosValue, spark: price.spark });
+      const thin = isThinExchange(price.chaosValue, price.unitsTraded);
+      candidates.push({ trend, category: "currency", filterCategory: price.type, chaosValue: price.chaosValue, spark: price.spark, thin });
     }
   }
   for (const trend of itemTrends) {
     const price = prices.items.get(itemPriceKey(trend.name, trend.variant));
     if (price && price.chaosValue > 0 && !isThinMarketOutlier(trend.avgRatio, price.sellerCount)) {
-      candidates.push({ trend, category: "item", filterCategory: price.type, chaosValue: price.chaosValue, spark: price.spark });
+      const thin = isThinStash(price.sellerCount);
+      candidates.push({ trend, category: "item", filterCategory: price.type, chaosValue: price.chaosValue, spark: price.spark, thin });
     }
   }
   const mode = currentPredictorMode(); // the PoE1-trained model beat the formula and baseline on PoE2 too (ml/README.md section 13)
@@ -323,7 +358,7 @@ async function computePoe2FlipSuggestions(
   const predictions = predictGrowth(inputs, { currentDay, durationDays, universe: [...currencyTrends, ...itemTrends] }, mode);
   return candidates
     .map((c, i) => ({
-      ...buildSuggestion(c.trend, predictions[i], mode, c.category, c.filterCategory, c.chaosValue, durationDays, prices.divineRate),
+      ...buildSuggestion(c.trend, predictions[i], mode, c.category, c.filterCategory, c.chaosValue, durationDays, prices.divineRate, c.thin),
       faustusTradeable: c.category === "currency" && isPoe2ExchangeTradeable(c.trend.name),
     }))
     .sort((a, b) => b.avgGrowthRatio - a.avgGrowthRatio);

@@ -15,7 +15,7 @@ import { FaustusPriceButton } from "@/components/faustus-price-button";
 import { LEG_LABEL, fullStackListed, otherCurrencyTitle, profitUnit, stockRangeTitle } from "@/lib/exchange-route";
 import { PriceHistoryChart, type PriceHistoryFetchState } from "@/components/price-history-chart";
 import { humanizeCategoryName } from "@/lib/category-reliability";
-import { reconstructAllFlipSuggestions, type PrecomputedPredictions } from "@/lib/predicted-suggestion";
+import { lastForecastDay, reconstructAllFlipSuggestions, type PrecomputedPredictions } from "@/lib/predicted-suggestion";
 import type { FlipSuggestion, PredictionCurvePoint } from "@/lib/flip-suggestions";
 import type { ItemDetail } from "@/lib/item-detail";
 import { isTradeSiteItem, tradeSearchUrl } from "@/lib/trade-site";
@@ -195,6 +195,7 @@ export function ItemDetailPanel({ category, historyName, variant, game = "poe1" 
     () => reconstructAllFlipSuggestions(precomputedData, inputValue),
     [precomputedData, inputValue]
   );
+  const lastRealDay = useMemo(() => lastForecastDay(precomputedData), [precomputedData]);
   const committedClientSuggestions = useMemo(
     () => reconstructAllFlipSuggestions(precomputedData, durationDays),
     [precomputedData, durationDays]
@@ -365,6 +366,14 @@ export function ItemDetailPanel({ category, historyName, variant, game = "poe1" 
               className="w-40 sm:w-56"
             />
             {isPending && <Loader2 aria-label="Loading" className="size-4 animate-spin text-muted-foreground" />}
+            {lastRealDay !== undefined && inputValue > lastRealDay && (
+              <p
+                className="basis-full text-xs text-muted-foreground"
+                title="Fewer than 3 past leagues have prices that far ahead, so each item shows its last forecast."
+              >
+                No forecast data past {lastRealDay} days ahead
+              </p>
+            )}
           </div>
           <div>
             <Tabs value={priceUnit} onValueChange={(value) => setPriceUnit(value as PriceUnit)}>
@@ -616,7 +625,9 @@ export function ItemDetailPanel({ category, historyName, variant, game = "poe1" 
                     upFraction={priceUnit !== "divine" ? suggestion.upFraction : suggestion.upFractionDivine}
                     leagueCount={priceUnit !== "divine" ? suggestion.leagueCount : suggestion.leagueCountDivine}
                     forecastSpread={priceUnit !== "divine" ? suggestion.forecastSpread : undefined}
+                    thinMarket={suggestion.thinMarket}
                   />
+                  {suggestion.thinMarket && <p className="text-xs text-muted-foreground">Thin market: few traded</p>}
                   {suggestion.estimate && (
                     <p className="text-xs text-muted-foreground">
                       {suggestion.estimate === "interpolated" ? "Estimated from nearby days" : "Held from the last full day"}

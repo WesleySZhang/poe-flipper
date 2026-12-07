@@ -162,6 +162,15 @@ owner's play knowledge, `[unsure]` unchecked - never present these as settled.
   scale as GGG's hourly exchange volume (median ratio ~0.85, p10-p90 ~0.3-3, across Currency,
   Scarab, Essence, DivinationCard on 2026-09-28), so hourly chaos-volume tiers apply to it. It covers
   items GGG's hourly data has no market for (153 of 213 cards that hour). `[verified]`
+- Units traded = `volumePrimaryValue / primaryValue` (same unit, so it works for PoE 2's Divine-based
+  lines too) separates real cheap markets from one-trade prices. Covens 2026-12-07: Orb of Fusing
+  ~116,000 units, Alteration ~228,000, Jeweller's ~74,000, Rain of Chaos ~680; the 1c cards topping
+  Flip Predictions had 0.17-2.3 (Brotherhood in Exile 0.17 at 1c, normally 10-50c - one trade after a
+  -94% sparkline day). Median across PoE 1 exchange lines ~49 units; PoE 2 is far thinner (median ~2,
+  p25 0.5; runes, idols, essences and soul cores at round prices like exactly 5 ex). A line can vanish
+  from the overview when nothing trades (Keeper's Corruption was in the morning snapshot, gone by
+  noon). The app's thin-market rule is < 5 units (`MIN_UNITS_TRADED`, `lib/flip-suggestions.ts`).
+  `[verified]`
 - poe.ninja also serves every category in one response:
   `/poe1/api/economy/current/dense/overviews?league=<League>&language=en` (~366 KB, ~0.3 s). Lines
   are only `{name, variant, chaos, graph}` - no seller count, links, detailsId or base type, and

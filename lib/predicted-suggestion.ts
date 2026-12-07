@@ -41,6 +41,8 @@ export interface PrecomputedItem {
   fs: (number | null)[];
   /** Per horizon: 0/absent = real model row, 1 = interpolated, 2 = extended - see lib/horizon-fill.ts. */
   e?: (0 | 1 | 2)[];
+  /** 1 = thin market (FlipSuggestion.thinMarket); its cf/cfd are already capped. */
+  tm?: 1;
 }
 
 export interface PrecomputedPredictions {
@@ -49,6 +51,17 @@ export interface PrecomputedPredictions {
   generatedAt: string;
   durations: number[];
   items: PrecomputedItem[];
+}
+
+/** The furthest "days ahead" any item in the file has a real forecast for (not a filled estimate -
+ *  lib/horizon-fill.ts). Past it, fewer than 3 past leagues reach that far (PoE 2 mid-league), so every
+ *  row only repeats its last forecast. Undefined without a file. */
+export function lastForecastDay(data: PrecomputedPredictions | null | undefined): number | undefined {
+  if (!data) return undefined;
+  for (let i = data.durations.length - 1; i >= 0; i--) {
+    if (data.items.some((item) => item.r[i] !== null && !item.e?.[i])) return data.durations[i];
+  }
+  return undefined;
 }
 
 export function isPrecomputedPredictions(value: unknown): value is PrecomputedPredictions {
@@ -168,6 +181,7 @@ export function reconstructFlipSuggestion(item: PrecomputedItem, i: number, dura
     predictor: item.predictor,
     forecastSpread: item.fs[i] ?? undefined,
     estimate: item.e?.[i] === 1 ? "interpolated" : item.e?.[i] === 2 ? "extended" : undefined,
+    thinMarket: item.tm === 1 || undefined,
   };
 }
 

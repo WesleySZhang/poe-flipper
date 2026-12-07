@@ -213,13 +213,18 @@ On desktop the chart and Overview take the left 70%, and the other cards stack o
    Details in [`ml/README.md`](ml/README.md).
 3. **Confidence tier (High/Medium/Low).** How consistently the item gained in past leagues, not
    how big the predicted gain is (`lib/confidence.ts`). "Forecast precision" is a separate number:
-   how wide the model's own uncertainty range is for this item.
+   how wide the model's own uncertainty range is for this item. A **thin market** is rated Low
+   whatever its history says (`thinMarket`, `tm` in the daily file): an exchange item with fewer
+   than 5 units traded (poe.ninja volume / price, both games), or a stash item with one seller. Its
+   price may be one trade, often a "crash" the model expects to bounce back. Cheap bulk currency
+   trades tens of thousands of units and is never caught.
 4. **Filling gaps.** One past league with a hole in an item's data can drop it below 3 leagues for
    a stretch of days. The daily job fills those gaps so every item gets all 30 days
    (`lib/horizon-fill.ts`): interpolated between real days, or held flat past the last one.
    Filled days are marked on the detail page and their confidence is cut to 75% (held: 50%), so
    almost all land in Low. Against the model's own output, a hidden 10-day stretch was reproduced
-   with a median error of about 2%.
+   with a median error of about 2%. Past the last day any item has a real forecast (PoE 2 mid-league:
+   fewer than 3 past leagues reach that far), the slider shows "No forecast data past N days ahead".
 
 The model is chosen with `PREDICTOR`: `xgb` (default), `formula` (a simpler per-day linear model)
 or `baseline` (the plain historical average). A missing model file falls back automatically.

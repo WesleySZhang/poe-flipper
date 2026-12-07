@@ -130,6 +130,7 @@ async function main() {
           predictor: s.predictor,
           currentChaosValue: s.currentChaosValue,
           currentDivineValue: s.currentDivineValue ?? null,
+          ...(s.thinMarket ? { tm: 1 as const } : {}),
           r: new Array(di).fill(blanks.r), rd: new Array(di).fill(blanks.rd),
           lc: new Array(di).fill(blanks.lc), lcd: new Array(di).fill(blanks.lcd),
           cf: new Array(di).fill(blanks.cf), cfd: new Array(di).fill(blanks.cfd),

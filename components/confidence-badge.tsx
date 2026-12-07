@@ -22,6 +22,7 @@ export function ConfidenceBadge({
   upFraction,
   leagueCount,
   forecastSpread,
+  thinMarket,
 }: {
   score: number | undefined;
   upFraction: number | undefined;
@@ -29,8 +30,10 @@ export function ConfidenceBadge({
   /** See lib/confidence.ts's describeConfidence - a distinct "how sure is the model of THIS number" signal,
    *  appended to the hover text rather than blended into the badge/score itself. */
   forecastSpread?: number;
+  /** Rated Low because the current price rests on too little trading - see FlipSuggestion.thinMarket. */
+  thinMarket?: boolean;
 }) {
-  const title = describeConfidence(score, upFraction, leagueCount, forecastSpread);
+  const title = describeConfidence(score, upFraction, leagueCount, forecastSpread, thinMarket);
   if (score === undefined) {
     return (
       <span className="text-muted-foreground" title={title}>
