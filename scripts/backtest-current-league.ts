@@ -267,8 +267,8 @@ async function main() {
   }
   if (OUT) fs.writeFileSync(OUT, JSON.stringify(report, null, 2));
   if (ROWS_OUT) {
-    const lines = rows[prodName].map((r) => `${r.day},${r.duration},${r.group},${r.priceNow},${r.pred},${r.act}`);
-    fs.writeFileSync(ROWS_OUT, ["day,duration,group,priceNow,pred,act", ...lines].join("\n") + "\n");
+    const lines = rows[prodName].map((r) => `${r.day},${r.duration},${r.group},${r.priceNow},${r.pred},${r.act},${JSON.stringify(r.key)}`);
+    fs.writeFileSync(ROWS_OUT, ["day,duration,group,priceNow,pred,act,key", ...lines].join("\n") + "\n");
   }
 }
 
