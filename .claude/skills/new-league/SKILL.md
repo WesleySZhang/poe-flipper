@@ -48,6 +48,9 @@ sync with this. In short, in order:
    market in it. The start date is the first exchange hour (`lib/poe2-exchange-history.ts`), the same
    rule as the past leagues' day numbering. GGG's leagues API needs a login for PoE2, so it isn't
    used. Between leagues poe.ninja lists only Standard and Hardcore, which counts as no change.
+   When a PoE2 league ends, also retrain PoE2's own model (`lib/models/predictor-poe2.json`,
+   `ml/README.md` section 14 - not covered by the Retrain model workflow) and copy its holdouts to
+   `lib/models/holdout/poe2/` (imported in `lib/simulator-models.ts`).
    - Merge the PR, check `poe2/prices.json` names the new league, then Deploy to production.
    - Manual override: the workflow's `poe2_league` / `poe2_start` inputs, or
      `npm run league:sync-poe2 -- --league "Name" --start YYYY-MM-DD`.

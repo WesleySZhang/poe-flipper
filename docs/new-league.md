@@ -125,6 +125,11 @@ opens its own pull request, `auto/poe2-league-swap`.
   `db/history-poe2.duckdb`. A league still trading at the last download is fetched again; a
   finished one is reused. Add the ended league to `SIMULATED_LEAGUES_BY_GAME.poe2`
   (`lib/mirage-league.ts`) with its last day (`npm run poe2:history` prints it), then commit.
+- **Retrain PoE2's model** (`lib/models/predictor-poe2.json`) on every finished PoE2 league,
+  including the one that just ended: the commands are in `ml/README.md` section 14 (the Retrain
+  model workflow is PoE 1 only). Copy the new holdout models to `lib/models/holdout/poe2/` and import
+  a new league's in `lib/simulator-models.ts`. Forbidden Rites and Runes of Aldur were trained on
+  2026-12-08.
 
 Forbidden Rites and Runes of Aldur ended on 2026-12-07 at 22:00 UTC, four days before PoE2 1.0, and
 their full history was ingested on 2026-12-08. The 1.0 launch only needs the swap PR.

@@ -51,6 +51,7 @@ on:
       - "lib/prediction-model.ts"
       - "lib/prediction-features.ts"
       - "lib/models/predictor.json"
+      - "lib/models/predictor-poe2.json"
       - "lib/predicted-suggestion.ts"
       - "db/history.duckdb" # past-league history feeds the growth ratios (e.g. after a retrain adds a league)
       - "lib/league-recency.ts" # a merged league swap: start predicting and snapshotting the new league now

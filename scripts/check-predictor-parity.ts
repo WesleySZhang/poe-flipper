@@ -32,7 +32,8 @@ function spearman(a: number[], b: number[]): number {
 
 async function main() {
   const holdout = process.argv[2] ?? "Mirage";
-  const dir = path.join(__dirname, "..", "ml", "cache", "tsrows");
+  // ROWS_DIR: another export, e.g. the PoE2 model's ml/cache/tsrows-poe2 (ml/README.md section 14).
+  const dir = process.env.ROWS_DIR ? path.resolve(process.env.ROWS_DIR) : path.join(__dirname, "..", "ml", "cache", "tsrows");
   const model = JSON.parse(fs.readFileSync(path.join(dir, `model_holdout_${holdout}.json`), "utf8")) as PredictorModel;
   const meta = JSON.parse(fs.readFileSync(path.join(dir, `parity_${holdout}.json`), "utf8"));
   const raw = fs.readFileSync(path.join(dir, `parity_${holdout}.f32`));

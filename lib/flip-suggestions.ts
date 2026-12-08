@@ -2,7 +2,7 @@ import "server-only";
 import { getAllCurrentCurrencyPrices, getAllCurrentItemPrices, itemPriceKey, formatItemDisplayName } from "./poe-ninja";
 import { getCurrencyGrowthRatios, getItemGrowthRatios, type GrowthRatioRow } from "./growth-ratios";
 import { getFaustusPrices, isFaustusTradeable } from "./faustus";
-import { currentPredictorMode, predictGrowth, type GrowthPrediction, type PredictorMode } from "./prediction-model";
+import { currentPredictorMode, predictGrowth, predictorRuntime, type GrowthPrediction, type PredictorMode } from "./prediction-model";
 import type { PredictionInput } from "./prediction-features";
 import { buildFlipRationale } from "./predicted-suggestion";
 import type { Game } from "./games";
@@ -346,7 +346,8 @@ async function computePoe2FlipSuggestions(
       candidates.push({ trend, category: "item", filterCategory: price.type, chaosValue: price.chaosValue, spark: price.spark, thin });
     }
   }
-  const mode = currentPredictorMode(); // the PoE1-trained model beat the formula and baseline on PoE2 too (ml/README.md section 13)
+  // PoE2's own model (lib/models/predictor-poe2.json): it beat the PoE1 model on every PoE2 league (ml/README.md section 14).
+  const mode = currentPredictorMode("poe2");
   const inputs: PredictionInput[] = candidates.map((c, i) => ({
     key: String(i),
     kind: c.category,
@@ -355,7 +356,7 @@ async function computePoe2FlipSuggestions(
     divineRateNow: prices.divineRate,
     spark: c.spark,
   }));
-  const predictions = predictGrowth(inputs, { currentDay, durationDays, universe: [...currencyTrends, ...itemTrends] }, mode);
+  const predictions = predictGrowth(inputs, { currentDay, durationDays, universe: [...currencyTrends, ...itemTrends] }, mode, predictorRuntime("poe2"));
   return candidates
     .map((c, i) => ({
       ...buildSuggestion(c.trend, predictions[i], mode, c.category, c.filterCategory, c.chaosValue, durationDays, prices.divineRate, c.thin),

@@ -93,9 +93,8 @@ export async function simulateMirageLeague(
   // trained without it (lib/simulator-models.ts) unless a caller passes its own.
   const league = overrides.league ?? SIMULATED_LEAGUE;
   const game = overrides.game ?? "poe1";
-  // PoE 2 is scored with the shipped model (undefined = the default runtime), as its live Flip
-  // Predictions are: it trains on PoE 1 only, so every PoE 2 league is already out-of-sample.
-  const runtime = overrides.runtime ?? (game === "poe2" ? undefined : holdoutRuntime(league));
+  // PoE 2 has its own models too: each league replays with the PoE 2 model trained without it.
+  const runtime = overrides.runtime ?? holdoutRuntime(league, game);
   // PoE 2's history DB also holds the league in progress (PoE 1's doesn't): leave it out too, so a
   // replay only learns from finished leagues, as PoE 1's does.
   const excludeLeagues = game === "poe2" ? [league, GAMES.poe2.currentLeague] : [league];

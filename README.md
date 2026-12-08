@@ -467,8 +467,17 @@ npm run ml:parity                   # checks the TypeScript model matches Python
 npm run ml:backtest                 # replays Mirage through the app, per predictor
 ```
 
-Then commit `lib/training-leagues.ts`, `db/history.duckdb` and `lib/models/predictor.json`. The
-full new-league checklist (config, ingest, retrain, regenerating name maps, new poe.ninja
+Then commit `lib/training-leagues.ts`, `db/history.duckdb` and `lib/models/predictor.json`.
+
+**PoE 2 has its own model,** `lib/models/predictor-poe2.json`, trained only on PoE 2's finished
+leagues (`db/history-poe2.duckdb`). It beat the PoE 1 model on every PoE 2 league (`ml/README.md`
+section 14). The Retrain model workflow doesn't cover it. After a PoE 2 league ends, retrain it by
+hand with section 14's commands (every finished PoE 2 league in `LEAGUES` and `HOLDOUTS`), check
+`ROWS_DIR=ml/cache/tsrows-poe2 npm run ml:parity -- "<League>"`, then copy
+`ml/cache/tsrows-poe2/predictor-poe2.json` to `lib/models/` and each `model_holdout_<League>.json` to
+`lib/models/holdout/poe2/<League>.json`.
+
+The full new-league checklist (config, ingest, retrain, regenerating name maps, new poe.ninja
 categories) is in `.claude/skills/new-league/SKILL.md`.
 
 ### New items and categories
@@ -600,8 +609,8 @@ The app deploys to Vercel as a normal Next.js project; nothing is trained in pro
 | File | What it is |
 | --- | --- |
 | `lib/growth-ratios.ts` | Historical growth queries against DuckDB |
-| `lib/prediction-features.ts`, `lib/prediction-model.ts` | Model inputs and evaluator; `lib/models/predictor.json` is the trained model |
-| `lib/mirage-simulator.ts`, `lib/mirage-league.ts`, `lib/simulator-models.ts`, `lib/models/holdout/` | The Past league simulator: replays a league in `SIMULATED_LEAGUES_BY_GAME` (PoE 1: with a model trained without it (copied from the retrain's `model_holdout_<League>.json`; PoE 2: the shipped model, its own and the in-progress league left out of the growth ratios) |
+| `lib/prediction-features.ts`, `lib/prediction-model.ts` | Model inputs and evaluator; `lib/models/predictor.json` is the trained PoE 1 model, `lib/models/predictor-poe2.json` PoE 2's |
+| `lib/mirage-simulator.ts`, `lib/mirage-league.ts`, `lib/simulator-models.ts`, `lib/models/holdout/` | The Past league simulator: replays a league in `SIMULATED_LEAGUES_BY_GAME` (PoE 1: with a model trained without it (copied from the retrain's `model_holdout_<League>.json`; PoE 2: likewise, from `lib/models/holdout/poe2/`; the in-progress league is also left out of the growth ratios) |
 | `lib/flip-suggestions.ts` | Ranks live prices by predicted growth (live path) |
 | `lib/confidence.ts` | Confidence tiers |
 | `lib/precomputed-predictions.ts` | Reads `predictions.json` from the `precompute-data` branch |

@@ -504,6 +504,13 @@ have its own model.
 
 Not checked: PoE2 1.0 (2026-12-11) - every training league is early access.
 
+**Shipped** (2026-12-08) as `lib/models/predictor-poe2.json` (the final model, all five leagues);
+Flip Predictions' PoE2 switch and the precompute job use it, and the Past league simulator replays
+each PoE2 league with its holdout model (`lib/models/holdout/poe2/`). Parity: TypeScript matches
+Python on all five holdouts (max difference ~2e-6). On the live (ended) Forbidden Rites at day 95,
+its median 7-day prediction is x1.27 vs the PoE1 model's x1.02, with the same spread at the top
+(22 items above x2 for both).
+
 ```bash
 export POE_DB_PATH=db/history-poe2.duckdb ROWS_DIR=ml/cache/tsrows-poe2 ITEM_KEEP=1
 export LEAGUES="Dawn of the Hunt,Rise of the Abyssal,Fate of the Vaal,Runes of Aldur,Forbidden Rites" HOLDOUTS="$LEAGUES"

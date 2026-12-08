@@ -1,7 +1,9 @@
 /**
  * Runtime for the learned growth predictor. Trained offline (ml/fit_production.py, on rows exported by
  * scripts/export-training-features.ts, i.e. on features built by lib/prediction-features.ts) and shipped as
- * a plain JSON file (lib/models/predictor.json). Two interchangeable predictors, plus the old behaviour:
+ * a plain JSON file per game: lib/models/predictor.json (PoE1) and lib/models/predictor-poe2.json (PoE2, trained
+ * on PoE2's own leagues - it beat the PoE1 model on every PoE2 league, ml/README.md section 14). Two
+ * interchangeable predictors, plus the old behaviour:
  *
  *   "xgb"      gradient-boosted trees (200 x depth 8), evaluated by the ~15-line walker below. Best accuracy.
  *   "formula"  a small table of linear coefficients per league-day bucket x kind. Cheaper, nearly as good in
@@ -12,7 +14,9 @@
  * to baseline, so the app never breaks on a model problem. Everything is CPU-only and dependency-free - it runs
  * on a plain serverless function (100 ms for ~14k rows at 200 trees, measured; see ml/README.md).
  */
+import type { Game } from "./games";
 import predictorJson from "./models/predictor.json";
+import predictorPoe2Json from "./models/predictor-poe2.json";
 import { buildFeatureMatrix, FEATURE_INDEX, N_FEATURES, type FeatureContext, type FeatureName, type PredictionInput } from "./prediction-features";
 
 export type PredictorMode = "baseline" | "formula" | "xgb";
@@ -156,9 +160,15 @@ export function createPredictor(model: PredictorModel): PredictorRuntime {
   };
 }
 
-let defaultRuntime: PredictorRuntime | undefined;
+const MODEL_JSON: Record<Game, unknown> = { poe1: predictorJson, poe2: predictorPoe2Json };
+const runtimes: Partial<Record<Game, PredictorRuntime>> = {};
+
+/** The shipped model for a game. */
+export function predictorRuntime(game: Game = "poe1"): PredictorRuntime {
+  return (runtimes[game] ??= createPredictor(MODEL_JSON[game] as PredictorModel));
+}
 function getDefaultRuntime(): PredictorRuntime {
-  return (defaultRuntime ??= createPredictor(predictorJson as unknown as PredictorModel));
+  return predictorRuntime("poe1");
 }
 
 /** The mode requested via PREDICTOR (default xgb), downgraded to whatever the loaded model can actually do. */
@@ -169,8 +179,8 @@ export function resolveMode(requested: string | undefined, rt: PredictorRuntime 
   return "baseline";
 }
 
-export function currentPredictorMode(): PredictorMode {
-  return resolveMode(process.env.PREDICTOR);
+export function currentPredictorMode(game: Game = "poe1"): PredictorMode {
+  return resolveMode(process.env.PREDICTOR, predictorRuntime(game));
 }
 
 export interface GrowthPrediction {
@@ -279,7 +289,9 @@ export function predictGrowth(
     return inputs.map((i) => ({ ratio: i.ratio.avgRatio, ratioDivine: i.ratio.avgRatioDivine }));
   }
   const X = buildFeatureMatrix(inputs, ctx);
-  const sig = rt === defaultRuntime ? fingerprint(X, mode) : undefined;
+  // Memoised for the shipped models only (keyed by game too); a test/backtest runtime is scored fresh.
+  const game = (Object.keys(runtimes) as Game[]).find((g) => runtimes[g] === rt);
+  const sig = game ? `${game}:${fingerprint(X, mode)}` : undefined;
   const cached = sig ? memo.get(sig) : undefined;
   if (cached) return cached;
 
