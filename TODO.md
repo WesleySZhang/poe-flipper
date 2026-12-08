@@ -24,6 +24,7 @@ ordered by importance.
 | 15 | [Trade site links don't always match the item](#15-trade-site-links-dont-always-match-the-item) | Open |
 | 16 | [Should DuckDB stay in the deployed app?](#16-should-duckdb-stay-in-the-deployed-app) | Discovery |
 | 17 | [Path of Exile 2 predictions](#17-path-of-exile-2-predictions) | Built; league swap by hand |
+| 18 | [Late-league predictions chase dips](#18-late-league-predictions-chase-dips) | Open (on hold)
 | – | [Sold tracker: background](#sold-tracker-background) | – |
 | – | [Done](#done) | – |
 
@@ -243,6 +244,30 @@ and `poe2/history/` (2026-12-01). Still to do:
 - **1.0 may break the history.** Backtest the new league's first weeks before trusting it.
 - poe2scout has almost no unique prices from July to October 2026 (Runes of Aldur after day 60,
   Forbidden Rites before ~day 49), so 30-day unique forecasts can be missing mid-league.
+
+## 18. Late-league predictions chase dips
+
+Late in a league (day 70+, worst in PoE 2) the top picks are often items predicted to double or
+more after months at a steady price. Checked 2026-12-06: the model is mostly a "bounce after a dip"
+detector. Its predictions correlate -0.54 with today's price vs the item's 14-day median.
+
+- On noisy items the bounce is real only because the dip was a bogus reading that snaps back. That
+  gives the replays most of their apparent late-league skill (Spearman ~0.35).
+- On steady items (no daily move over 1.5x) it has almost no skill. Late-league PoE 2 Spearman is
+  0.04, and rows predicted above +30% actually moved a median +1.9%. PoE 1 is milder (0.10-0.17).
+- PoE 2 history is spikier late in a league: daily jumps over 3x are 3.1% of days at days 70-99 vs
+  0.8% before day 40. PoE 1 currency is ~1.3-1.7%.
+
+**Planned fixes (on hold):**
+
+1. **Clean past-league history.** Despike `scripts/ingest-poe2-history.ts` the way
+   `scripts/ingest-history.ts` cleans PoE 1 (one-day spikes that snap back), check PoE 1's filter
+   catches multi-day blips too, and rebuild both DBs.
+2. **Retrain** on the cleaned data (`ml/README.md` section 12). Judge it on steady items only, not
+   the all-rows Spearman that bogus dips inflate.
+3. **Interim:** rate Low any row whose predicted gain mostly comes from today's price sitting far
+   below its recent level (the sparkline median), like the thin-market cap in
+   `lib/flip-suggestions.ts`.
 
 ---
 
