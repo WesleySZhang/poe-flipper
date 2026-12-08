@@ -152,6 +152,18 @@ owner's play knowledge, `[unsure]` unchecked - never present these as settled.
   headers, don't hard-code them; they differ per endpoint and can change. `Retry-After` on a 429.
   Every user of a server-side caller shares the server's IP - prefer links (the search runs in the
   user's browser). `[verified]`
+- **PoE 2's trade API** mirrors PoE 1's under `/api/trade2/`: `POST /api/trade2/search/poe2/<League>`,
+  `GET /api/trade2/fetch/<ids>`, `GET /api/trade2/data/leagues`. Site links are
+  `/trade2/search/poe2/<League>/<H4sI id>` (same gzip+base64url query). **Its rate limits are the
+  same policies as PoE 1's and shared with them**: a PoE 2 request moves PoE 1's
+  `X-Rate-Limit-Ip-State` counters (search `trade-search-request-limit`, fetch
+  `trade-fetch-request-limit`). Anything calling both must budget them together. An ended league
+  returns 400 `{"code":2,"message":"Invalid query"}`; between leagues the league list has only
+  Standard and Hardcore. `[verified]` (2026-12-08)
+- PoE 2 fetched items have **no `extended.text`** (only stat hashes), so no Ctrl+C text to copy.
+  Extra fields: `runeMods`, `desecratedMods`, `grantedSkills` (property-shaped), `notableProperties`,
+  `socketedItems`; `sockets` are `{group, type: "rune"}` with no `sColour`. Prices are mostly in
+  `exalted`. `[verified]` (2026-12-08, Standard listings)
 - poe.ninja's stash-scrape currency overview (the only non-exchange source left for Currency and
   Fragment) can be wildly low early in a league: on Covens day ~1 (2026-12-05) it read Synthesising
   Fragment 1c (one data point, 35 listings) vs 21c on the exchange with 42k chaos traded; Simulacrum

@@ -1,11 +1,17 @@
 name: Track sold listings
 
-# Runs the sold listing tracker (scripts/track-sold-listings.ts) for ~5.5 hours, every 6 hours, then
-# publishes its files to the "sold-tracker-data" branch (not "precompute-data": the daily job rebuilds that from
+# Runs the sold listing tracker (scripts/track-sold-listings.ts) for ~5.5 hours, every 6 hours - PoE 1
+# (sold-tracker/searches.md) and PoE 2 (searches-poe2.md) in one process, since both games share the
+# trade site's per-IP rate limits - then publishes its files to the "sold-tracker-data" branch (not "precompute-data": the daily job rebuilds that from
 # scratch every run):
 #   state/<League>.json          the tracker's state, restored at the start of the next run
 #   sold-listings/<League>.json  what the Sold Listings page reads (lib/sold-listings.ts)
 #   ended/<League>/<YYYY-MM-DD>.jsonl  every listing that ended, by day (gzipped after 30 days) - the full history
+#   poe2/...                     the same three for PoE 2
+#
+# Pausing: the "Pause or resume the sold tracker" workflow writes control.json to the
+# "sold-tracker-control" branch; the tracker re-reads it every 5 minutes (--control-branch). A paused
+# game makes no requests; a paused search takes no new listings. Everything paused = the run exits.
 #
 # Published as it goes: the tracker publishes a full snapshot every 30 minutes, straight after a save
 # (scripts/publish-sold-tracker.sh), and the last step publishes once more - also when tracking
@@ -66,7 +72,8 @@ jobs:
         # Publishes every 30 minutes as it goes (--publish-cmd), so the page updates during the run.
         run: >-
           npx tsx scripts/track-sold-listings.ts --minutes "${{ github.event.inputs.minutes || '330' }}"
-          --dir .sold-tracker --publish-cmd "bash scripts/publish-sold-tracker.sh .sold-tracker"
+          --dir .sold-tracker --control-branch sold-tracker-control
+          --publish-cmd "bash scripts/publish-sold-tracker.sh .sold-tracker"
 
       # Once more at the end, and even when tracking failed partway, so the last save isn't lost.
       # The same script the tracker calls while running; see it for why running it twice is safe.

@@ -21,14 +21,14 @@ import { GameToggle } from "@/components/game-toggle";
 import { GAMES, type Game } from "@/lib/games";
 import { currentLeagueDay } from "@/lib/league-day";
 
-// `poe1Only`: hidden in PoE 2 mode (the site-wide game, lib/use-game.ts) - PoE 2 has only Flip
-// Predictions and the Past league simulator so far. Hidden with CSS (`poe2:hidden`), so there's no flash before hydration.
+// `poe1Only`: hidden in PoE 2 mode (the site-wide game, lib/use-game.ts) - PoE 2 has Flip
+// Predictions, Currency Exchange Flip, the Past league simulator and Sold Listings so far. Hidden with CSS (`poe2:hidden`), so there's no flash before hydration.
 const NAV_LINKS = [
   { href: "/", label: "Flip Predictions" },
   { href: "/currency_exchange_flip", label: "Currency Exchange Flip" },
   { href: "/divination-cards", label: "Divination Card Flips", poe1Only: true },
   { href: "/dust-value", label: "Dust Value", poe1Only: true },
-  { href: "/sold-listings", label: "Sold Listings", poe1Only: true },
+  { href: "/sold-listings", label: "Sold Listings" },
 ];
 
 // Testing/simulation utilities, not same-day-actionable tools - grouped under one "Testing" menu so

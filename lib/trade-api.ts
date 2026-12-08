@@ -11,8 +11,26 @@
  *    counts requests from anything else on the same IP);
  *  - backs off: on a 429 or an active penalty it waits it out (Retry-After / the penalty).
  * The trade API isn't in GGG's developer docs; see TODO.md's "Sold tracker: Terms of Use" for the risk.
+ *
+ * Both games: PoE2's trade site is the same API under /api/trade2 (search also takes the realm,
+ * /search/poe2/<League>). Its search and fetch limits are the SAME per-IP limits as PoE1's - same
+ * policy names, and a PoE2 request shows up in a PoE1 response's usage (checked 2026-12-08) - so one
+ * client, with one limiter per endpoint, serves both games and keeps their combined use in bounds.
  */
-const TRADE_API = "https://www.pathofexile.com/api/trade";
+import type { Game } from "./games";
+
+const TRADE_API: Record<Game, { search: string; fetch: string; leagues: string }> = {
+  poe1: {
+    search: "https://www.pathofexile.com/api/trade/search",
+    fetch: "https://www.pathofexile.com/api/trade/fetch",
+    leagues: "https://www.pathofexile.com/api/trade/data/leagues",
+  },
+  poe2: {
+    search: "https://www.pathofexile.com/api/trade2/search/poe2",
+    fetch: "https://www.pathofexile.com/api/trade2/fetch",
+    leagues: "https://www.pathofexile.com/api/trade2/data/leagues",
+  },
+};
 const USER_AGENT = "poe-flipper/0.1.0 (personal, non-commercial; unaffiliated with GGG)";
 const SAFETY_FRACTION = 0.7;
 /** Waits before retrying a 502/503/504, then it's thrown (a run died on one lone 503, 2026-09-29). */
@@ -191,7 +209,8 @@ export interface TradeItem {
   mutated?: boolean;
   isRelic?: boolean;
   influences?: Record<string, boolean>;
-  sockets?: Array<{ group: number; sColour?: string }>;
+  /** PoE1 sockets have a colour; PoE2's have a `type` ("rune") instead. */
+  sockets?: Array<{ group: number; sColour?: string; type?: string }>;
   properties?: TradeProperty[];
   requirements?: TradeProperty[];
   enchantMods?: TradeMod[];
@@ -201,8 +220,14 @@ export interface TradeItem {
   craftedMods?: TradeMod[];
   crucibleMods?: TradeMod[];
   scourgeMods?: TradeMod[];
+  /** PoE2: mods from the runes/soul cores socketed in it, and desecrated mods (checked 2026-12-08). */
+  runeMods?: TradeMod[];
+  desecratedMods?: TradeMod[];
+  /** PoE2: "Grants Skill: Level 16 Skeletal Warrior Minion", shaped like a property. */
+  grantedSkills?: TradeProperty[];
   flavourText?: string[];
-  /** `text`: the in-game item text (what Ctrl+C copies), base64. */
+  /** `text`: the in-game item text (what Ctrl+C copies), base64. PoE1 only: PoE2's fetch has no
+   *  item text (its `extended` holds stat hashes). */
   extended?: { text?: string };
 }
 
@@ -252,8 +277,8 @@ export class TradeApiClient {
   }
 
   /** Up to 100 listing ids, in the order `sort` asks for, plus the number matching. */
-  async search(league: string, query: unknown, sort: Record<string, string>): Promise<{ ids: string[]; total: number }> {
-    const json = (await this.request("search", `${TRADE_API}/search/${encodeURIComponent(league)}`, {
+  async search(game: Game, league: string, query: unknown, sort: Record<string, string>): Promise<{ ids: string[]; total: number }> {
+    const json = (await this.request("search", `${TRADE_API[game].search}/${encodeURIComponent(league)}`, {
       method: "POST",
       body: JSON.stringify({ query, sort }),
     })) as { result?: string[]; total?: number };
@@ -265,16 +290,25 @@ export class TradeApiClient {
    * listing doesn't come back empty - the fetch returns its last listing marked `gone: true` - so
    * those are turned into `null` here. (An id that never existed is `null` from the API itself.)
    */
-  async fetchListings(ids: string[]): Promise<Array<TradeListing | null>> {
+  async fetchListings(game: Game, ids: string[]): Promise<Array<TradeListing | null>> {
     const out: Array<TradeListing | null> = [];
     for (let i = 0; i < ids.length; i += 10) {
       const batch = ids.slice(i, i + 10);
-      const json = (await this.request("fetch", `${TRADE_API}/fetch/${batch.join(",")}`)) as { result?: Array<TradeListing | null> };
+      const json = (await this.request("fetch", `${TRADE_API[game].fetch}/${batch.join(",")}`)) as { result?: Array<TradeListing | null> };
       batch.forEach((_, k) => {
         const listing = json.result?.[k] ?? null;
         out.push(listing && !listing.gone ? listing : null);
       });
     }
     return out;
+  }
+
+  /** The leagues the game's trade site serves now (an ended league drops off it, and a search in
+   *  it answers 400 "Invalid query"). Not one of the rate-limited endpoints; one call per run. */
+  async leagues(game: Game): Promise<string[]> {
+    const res = await fetch(TRADE_API[game].leagues, { headers: { "User-Agent": USER_AGENT, Accept: "application/json" } });
+    if (!res.ok) throw new TradeApiError(`leagues ${res.status}`, res.status);
+    const json = (await res.json()) as { result?: Array<{ id: string }> };
+    return (json.result ?? []).map((l) => l.id);
   }
 }

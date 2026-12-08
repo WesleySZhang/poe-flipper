@@ -72,6 +72,12 @@ knowledge, `[unsure]` unchecked - never present these as settled.
 - One item = one id: the same unique with different rolls is a different item, never merged.
   `[verified]`
 
+- **PoE 2 items** (trade API, 2026-12-08): no item text; rune mods (`runeMods`) sit above the
+  explicits like enchants, desecrated mods (`desecratedMods`) among the explicits; `grantedSkills`
+  read like properties ("Grants Skill: ..."); sockets are rune sockets with no colour. This app shows
+  rune mods with the enchant colour and a "(rune)" label, desecrated ones like explicits with
+  "(desecrated)". Their in-game colours are unchecked. `[unsure]`
+
 ## In this app
 
 - `components/poe-item-tooltip.tsx` draws an item this way (Sold Listings); `app/layout.tsx` loads

@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { LoadFailed } from "@/components/load-failed";
 import { fetchJson, useLoad } from "@/lib/use-load";
-import { AlertTriangle, Check, Copy, Loader2 } from "lucide-react";
+import { AlertTriangle, Check, Copy, Loader2, Pause } from "lucide-react";
 import { cn } from "cn";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -30,6 +30,8 @@ import {
   type TrackedListing,
 } from "@/lib/sold-tracker";
 import { itemGameText } from "@/lib/item-text";
+import type { Game } from "@/lib/games";
+import { useGame } from "@/lib/use-game";
 
 const PAGE_SIZE = 25;
 
@@ -50,11 +52,11 @@ function tabOf(t: TrackedListing): Tab {
   return t.status === "sold" ? "sold" : "unsold";
 }
 
-function fetchSoldListings(signal: AbortSignal): Promise<SoldListingsResponse | null> {
-  return fetchJson("/api/sold-listings", signal);
+function fetchSoldListings(game: Game, signal: AbortSignal): Promise<SoldListingsResponse | null> {
+  return fetchJson(`/api/sold-listings?game=${game}`, signal);
 }
 
-const CURRENCY_SHORT: Record<string, string> = { divine: "d", chaos: "c" };
+const CURRENCY_SHORT: Record<string, string> = { divine: "d", chaos: "c", exalted: "ex" };
 
 function formatPrice(p: ListingPrice | undefined): string {
   if (!p) return "—";
@@ -158,7 +160,7 @@ function CopyItemButton({ t }: { t: TrackedListing }) {
   );
 }
 
-function ListingFacts({ t, now, searchLinks }: { t: TrackedListing; now: string; searchLinks: Map<string, string> }) {
+function ListingFacts({ t, now, searchLinks, game }: { t: TrackedListing; now: string; searchLinks: Map<string, string>; game: Game }) {
   const endedLabel = t.status === "sold" ? "Sold" : t.status === "unsold" ? "Expired" : "Last seen";
   return (
     <div className="flex flex-col gap-2">
@@ -174,7 +176,8 @@ function ListingFacts({ t, now, searchLinks }: { t: TrackedListing; now: string;
           <SearchLinks t={t} searchLinks={searchLinks} />
         </Field>
       </div>
-      <CopyItemButton t={t} />
+      {/* PoE2's trade API has no item text to rebuild the copy from. */}
+      {game === "poe1" && <CopyItemButton t={t} />}
       {(t.status === "listed" || t.reappeared || t.resoldAs || t.resaleOf) && (
         <div className="flex flex-wrap gap-1.5">
           {t.status === "listed" && (
@@ -215,6 +218,11 @@ function ListingFacts({ t, now, searchLinks }: { t: TrackedListing; now: string;
  * phone).
  */
 export function SoldListingsPanel() {
+  const game = useGame();
+  return game && <SoldListingsGamePanel key={game} game={game} />;
+}
+
+function SoldListingsGamePanel({ game }: { game: Game }) {
   const [file, setFile] = useState<SoldListingsResponse | null>(null);
   const [tab, setTab] = useState<Tab>("sold");
   const [searchText, setSearchText] = useState("");
@@ -225,10 +233,10 @@ export function SoldListingsPanel() {
   const [loadedAt, setLoadedAt] = useState(() => new Date(0).toISOString());
 
   const { isPending, failed, retry } = useLoad(async (signal) => {
-    setFile(await fetchSoldListings(signal));
+    setFile(await fetchSoldListings(game, signal));
     setLoadedAt(new Date().toISOString());
     setPage(0);
-  }, []);
+  }, [game]);
 
   const listings = useMemo(() => file?.listings ?? [], [file]);
   const counts = useMemo(() => {
@@ -305,6 +313,9 @@ export function SoldListingsPanel() {
   }
 
   const searchLinks = new Map((file?.searches ?? []).map((s) => [s.label, s.url]));
+  // The owner's pauses: the control branch as set now, else the file's markers from the last save.
+  const gamePausedAt = file?.control ? file.control.pausedAt : file?.pausedAt;
+  const searchPausedAt = (label: string, marker: string | undefined) => (file?.control ? file.control.pausedSearches?.[label] : marker);
 
   return (
     <Card>
@@ -326,6 +337,7 @@ export function SoldListingsPanel() {
               </button>
               {file.searches.map((s) => {
                 const on = pickedSearches.has(s.label);
+                const pausedAt = s.removed ? undefined : searchPausedAt(s.label, s.userPaused);
                 return (
                   <div
                     key={s.label}
@@ -342,6 +354,7 @@ export function SoldListingsPanel() {
                       title={
                         (s.removed && `Removed ${formatDate(s.removed)} - no longer tracked; its sales stay`) ||
                         s.error ||
+                        (pausedAt && `Paused ${formatDate(pausedAt)} - no new listings; tracked ones still checked`) ||
                         s.paused ||
                         `${s.total !== undefined ? `${formatSearchTotal(s.total)} listed now. ` : ""}${s.lastRun ? `Last run ${formatDate(s.lastRun)}` : "Not run yet"}`
                       }
@@ -350,7 +363,12 @@ export function SoldListingsPanel() {
                       {s.label}
                       <span className="opacity-70">{searchCounts.get(s.label) ?? 0}</span>
                       {s.removed && <span>· removed</span>}
-                      {s.paused && <span className={on ? "" : "text-destructive"}>· paused</span>}
+                      {pausedAt && (
+                        <span className={cn("flex items-center gap-0.5", !on && "text-muted-foreground")}>
+                          · <Pause className="size-3" aria-hidden /> paused
+                        </span>
+                      )}
+                      {s.paused && <span className={on ? "" : "text-destructive"}>· over limit</span>}
                       {(s.error || s.missedListings) && (
                         <AlertTriangle className="size-3.5" aria-label={s.error ? "Search failed" : "Missed listings"} />
                       )}
@@ -384,6 +402,12 @@ export function SoldListingsPanel() {
             >
               Tracking {file.trackedCount.toLocaleString("en-US")} / {MAX_TRACKED_LISTINGS.toLocaleString("en-US")} listings · instant buyout · updated {formatDate(file.updatedAt)}
             </p>
+            {gamePausedAt && (
+              <p className="flex items-center gap-1.5 text-xs font-medium" title="Nothing is checked or added until it's resumed">
+                <Pause className="size-3.5 shrink-0" />
+                Tracking paused since {formatDate(gamePausedAt)}
+              </p>
+            )}
             {file.atCapacity && (
               <p className="flex items-center gap-1.5 text-xs text-destructive">
                 <AlertTriangle className="size-3.5 shrink-0" />
@@ -424,7 +448,7 @@ export function SoldListingsPanel() {
                 className="grid grid-cols-1 gap-3 rounded-lg border border-border p-2 sm:grid-cols-[minmax(0,1fr)_15rem] sm:p-3"
               >
                 <PoeItemTooltip item={t.item} price={priceNote(t)} showRanges />
-                <ListingFacts t={t} now={loadedAt} searchLinks={searchLinks} />
+                <ListingFacts t={t} now={loadedAt} searchLinks={searchLinks} game={game} />
               </div>
             ))}
           </div>

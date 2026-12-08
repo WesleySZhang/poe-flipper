@@ -1,6 +1,6 @@
 name: Start the sold tracker on a search change
 
-# When a change to sold-tracker/searches.md lands on master (e.g. a merged "Add or remove a sold
+# When a change to sold-tracker/searches.md or searches-poe2.md lands on master (e.g. a merged "Add or remove a sold
 # tracker search" PR), starts a "Track sold listings" run right away, so the change shows on the page
 # within ~30 minutes instead of at the next scheduled run (up to ~6.5 hours).
 #
@@ -16,6 +16,7 @@ on:
     branches: [master]
     paths:
       - "sold-tracker/searches.md"
+      - "sold-tracker/searches-poe2.md"
 
 permissions:
   actions: write

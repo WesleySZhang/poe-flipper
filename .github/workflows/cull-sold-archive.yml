@@ -3,7 +3,8 @@ name: Cull sold tracker archive
 # Deletes records from the sold tracker's archive (ended/ on the sold-tracker-data branch) when it
 # gets too big - the tracker's run log and summary warn past the budget (ARCHIVE_WARN_BYTES in
 # lib/sold-tracker.ts). Runs scripts/cull-sold-archive.ts: by search (records only that search
-# found, e.g. a removed one), by date (whole days before it) and/or a whole past league.
+# found, e.g. a removed one), by date (whole days before it) and/or a whole past league - for one
+# game at a time (PoE 2's files are under poe2/).
 #
 # A dry run unless "confirm" is ticked: the run log lists what would go. With confirm, ended/ is
 # first saved as a run artifact (kept 90 days) - culling can't otherwise be undone - then the result
@@ -16,6 +17,11 @@ name: Cull sold tracker archive
 on:
   workflow_dispatch:
     inputs:
+      game:
+        description: "Which game's archive"
+        type: choice
+        options: [poe1, poe2]
+        default: poe1
       search:
         description: "Delete records only this search found (its label)"
         required: false
@@ -66,18 +72,21 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: sold-tracker-archive-before-cull-${{ github.run_id }}
-          path: .sold-tracker/ended
+          path: |
+            .sold-tracker/ended
+            .sold-tracker/poe2/ended
           retention-days: 90
 
       # Inputs go through env, never straight into the script, so they can't inject shell.
       - name: Cull
         env:
+          GAME: ${{ inputs.game }}
           SEARCH: ${{ inputs.search }}
           BEFORE: ${{ inputs.before }}
           PAST_LEAGUE: ${{ inputs.past_league }}
           CONFIRM: ${{ inputs.confirm }}
         run: |
-          args=(--dir .sold-tracker)
+          args=(--dir .sold-tracker --game "$GAME")
           if [ -n "$PAST_LEAGUE" ]; then args+=(--league "$PAST_LEAGUE" --all-league); fi
           if [ -n "$SEARCH" ]; then args+=(--search "$SEARCH"); fi
           if [ -n "$BEFORE" ]; then args+=(--before "$BEFORE"); fi

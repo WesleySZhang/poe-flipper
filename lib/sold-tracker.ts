@@ -1,3 +1,4 @@
+import type { Game } from "./games";
 import type { TradeItem, TradeListing, TradeMod, TradeProperty } from "./trade-api";
 
 /**
@@ -22,7 +23,9 @@ import type { TradeItem, TradeListing, TradeMod, TradeProperty } from "./trade-a
  * Limits on how much the tracker takes in, set by the trade site's fetch limit: 1,000 fetches (of 10
  * listings each) per 6 hours, of which lib/trade-api.ts uses 70% - ~7,000 listing checks per 6
  * hours. Checking every listing each 6 hours, plus fetching new ones, fits ~6,750; the cap leaves
- * room for GitHub's late starts. Enforced twice, from these same numbers:
+ * room for GitHub's late starts. PoE1 and PoE2 share GGG's per-IP limits (lib/trade-api.ts) and run
+ * in one process, so these are totals across both games: one budget, not one each. Enforced twice,
+ * from these same numbers:
  *  - before merge: scripts/check-sold-searches.ts (the "Check sold tracker searches" PR check) runs
  *    every search and fails if one matches more than MAX_LISTINGS_PER_SEARCH, the searches together
  *    more than MAX_TRACKED_LISTINGS, or there are more than MAX_SEARCHES;
@@ -70,8 +73,6 @@ export function formatSearchTotal(total: number): string {
   return total >= TRADE_TOTAL_CAP ? `${TRADE_TOTAL_CAP.toLocaleString("en-US")}+` : total.toLocaleString("en-US");
 }
 
-const HOUR_MS = 60 * 60 * 1000;
-
 export type ListingStatus = "listed" | "sold" | "unsold";
 
 export interface ListingPrice {
@@ -83,7 +84,8 @@ export interface ListingPrice {
   at: string;
 }
 
-export type ListingModKind = "enchant" | "implicit" | "fractured" | "explicit" | "crafted" | "crucible" | "scourge";
+/** "rune" and "desecrated" are PoE2's: mods from socketed runes/soul cores, and desecrated mods. */
+export type ListingModKind = "enchant" | "rune" | "implicit" | "fractured" | "explicit" | "desecrated" | "crafted" | "crucible" | "scourge";
 
 /** One mod line, with the roll range of each number in it (in order) when the trade site gives one. */
 export interface ListingMod {
@@ -199,8 +201,11 @@ export interface TrackedSearchStatus {
   intervalMinutes?: number;
   error?: string;
   /** Why it isn't taking new listings: over MAX_LISTINGS_PER_SEARCH, or past MAX_SEARCHES. Its
-   *  listings already tracked are still checked. */
+   *  listings already tracked are still checked. (Automatic - not the owner's pause, `userPaused`.) */
   paused?: string;
+  /** Paused by the owner (the "Pause or resume the sold tracker" workflow) since this time: takes no
+   *  new listings; ones already tracked are still checked until they end. */
+  userPaused?: string;
   /** No longer in searches.md since this time (reconcileSearches). Kept while the page still shows
    *  any of its sold/unsold listings, so its chip can be shown as removed. */
   removed?: string;
@@ -221,31 +226,40 @@ export interface TrackerState {
   updatedAt: string;
   /** The tracker was at MAX_TRACKED_LISTINGS at its last save, so new listings were being skipped. */
   atCapacity?: boolean;
+  /** The whole game is paused by the owner since this time: no searches, no checks. */
+  pausedAt?: string;
   searches: TrackedSearchStatus[];
   listings: TrackedListing[];
 }
 
-/** The file the Sold Listings page reads (sold-listings/<League>.json) - a slice of the state small
- *  enough to download whole: see SOLD_PAGE_DAYS. */
+/** The file the Sold Listings page reads (sold-listings/<League>.json; PoE2's under poe2/) - a slice
+ *  of the state small enough to download whole: see SOLD_PAGE_DAYS. */
 export interface SoldListingsFile {
   version: 2;
   league: string;
   updatedAt: string;
   atCapacity?: boolean;
+  pausedAt?: string;
   /** Listings being followed right now. */
   trackedCount: number;
   searches: TrackedSearchStatus[];
   listings: TrackedListing[];
 }
 
-/** What /api/sold-listings returns: the file, plus each listing currency's chaos value right now
- *  (trade currency id -> chaos, from poe.ninja) so prices in different currencies sort together. */
+/** What /api/sold-listings returns: the file, plus each listing currency's value right now in the
+ *  game's base currency (trade currency id -> chaos for PoE1, exalted for PoE2, from poe.ninja) so
+ *  prices in different currencies sort together, plus the pause switches as set now. */
 export interface SoldListingsResponse extends SoldListingsFile {
   chaosRates?: Record<string, number>;
+  /** This game's pause state from the control branch - newer than the file's own markers, which
+   *  change only when the tracker next saves. */
+  control?: GameControl;
 }
 
-/** Trade site currency ids -> poe.ninja names, for chaosRates. Chaos is 1 by definition. */
+/** Trade site currency ids -> poe.ninja names, for chaosRates. The base currency (chaos in PoE1,
+ *  exalted in PoE2) is 1 by definition. */
 export const TRADE_CURRENCY_NAMES: Record<string, string> = {
+  chaos: "Chaos Orb",
   divine: "Divine Orb",
   exalted: "Exalted Orb",
   mirror: "Mirror of Kalandra",
@@ -264,14 +278,73 @@ export const TRADE_CURRENCY_NAMES: Record<string, string> = {
   blessed: "Blessed Orb",
 };
 
-/** A price in divines, at today's rates: divine as is, anything else converted through chaos.
- *  Undefined when a rate is missing (sorts last). */
+/** A price in divines, at today's rates: divine as is, anything else converted through the base
+ *  currency. Undefined when a rate is missing (sorts last). */
 export function priceInDivines(p: ListingPrice | undefined, chaosRates: Record<string, number> | undefined): number | undefined {
   if (!p) return undefined;
   if (p.currency === "divine") return p.amount;
   const divine = chaosRates?.divine;
-  const chaos = p.currency === "chaos" ? 1 : chaosRates?.[p.currency];
-  return divine && chaos ? (p.amount * chaos) / divine : undefined;
+  // Chaos is PoE1's base, so 1 when no rate came with it; PoE2's rates are in exalted (exalted: 1).
+  const value = chaosRates?.[p.currency] ?? (p.currency === "chaos" && !chaosRates?.exalted ? 1 : undefined);
+  return divine && value ? (p.amount * value) / divine : undefined;
+}
+
+/** Where a game's files live under the tracker's dir and on the sold-tracker-data branch: PoE1's at
+ *  the root (where they were before PoE2 was added), PoE2's under poe2/. */
+export const TRACKER_GAME_DIR: Record<Game, string> = { poe1: "", poe2: "poe2" };
+
+/**
+ * The owner's pause switches (control.json on the sold-tracker-control branch, written by the "Pause
+ * or resume the sold tracker" workflow, scripts/sold-tracker-control.ts). Kept off master and off
+ * sold-tracker-data: the tracker re-reads it every few minutes while running, and the page reads it
+ * directly, so a pause shows at once. A missing file or game means nothing is paused.
+ *  - a paused game makes no requests at all (no searches, no checks);
+ *  - a paused search takes nothing new; listings it already tracks are checked until they end.
+ */
+export interface GameControl {
+  /** Paused since. */
+  pausedAt?: string;
+  /** Search label -> paused since. */
+  pausedSearches?: Record<string, string>;
+}
+
+export interface TrackerControl {
+  version: 1;
+  updatedAt: string;
+  games: Partial<Record<Game, GameControl>>;
+}
+
+export const SOLD_TRACKER_CONTROL_BRANCH = "sold-tracker-control";
+
+/** Reads control.json leniently: anything unexpected counts as nothing paused. */
+export function parseTrackerControl(value: unknown): TrackerControl {
+  const empty: TrackerControl = { version: 1, updatedAt: new Date(0).toISOString(), games: {} };
+  if (!value || typeof value !== "object") return empty;
+  const v = value as Partial<TrackerControl>;
+  if (v.version !== 1 || !v.games || typeof v.games !== "object") return empty;
+  const games: TrackerControl["games"] = {};
+  for (const game of ["poe1", "poe2"] as const) {
+    const g = v.games[game];
+    if (!g || typeof g !== "object") continue;
+    games[game] = {
+      ...(typeof g.pausedAt === "string" ? { pausedAt: g.pausedAt } : {}),
+      ...(g.pausedSearches && typeof g.pausedSearches === "object" ? { pausedSearches: { ...g.pausedSearches } } : {}),
+    };
+  }
+  return { version: 1, updatedAt: typeof v.updatedAt === "string" ? v.updatedAt : empty.updatedAt, games };
+}
+
+/** Pauses or resumes a game (no label) or one of its searches. Pausing something already paused
+ *  keeps its original time. Returns a new object. */
+export function setPaused(control: TrackerControl, game: Game, paused: boolean, label: string | undefined, now: string): TrackerControl {
+  const g: GameControl = { ...control.games[game], pausedSearches: { ...control.games[game]?.pausedSearches } };
+  if (label === undefined) {
+    if (paused) g.pausedAt ??= now;
+    else delete g.pausedAt;
+  } else if (paused) g.pausedSearches![label] ??= now;
+  else delete g.pausedSearches![label];
+  if (Object.keys(g.pausedSearches!).length === 0) delete g.pausedSearches;
+  return { version: 1, updatedAt: now, games: { ...control.games, [game]: g } };
 }
 
 export function emptyTrackerState(league: string): TrackerState {
@@ -300,6 +373,7 @@ export function buildSoldListingsFile(state: TrackerState, listings: Iterable<Tr
     league: state.league,
     updatedAt: now,
     ...(state.atCapacity ? { atCapacity: true } : {}),
+    ...(state.pausedAt ? { pausedAt: state.pausedAt } : {}),
     trackedCount,
     searches: state.searches,
     listings: page,
@@ -377,6 +451,7 @@ export function reconcileSearches(
     // Not running any more: its run state (paused, error, missed listings) no longer applies.
     const prev = { ...prevByLabel.get(label)! };
     delete prev.paused;
+    delete prev.userPaused;
     delete prev.error;
     delete prev.missedListings;
     statuses.set(label, { ...prev, removed: prev.removed ?? now });
@@ -450,13 +525,16 @@ function modKind(mod: TradeMod, listed: ListingModKind): ListingModKind {
 }
 
 // The game's order: enchants, implicits, then fractured mods first and crafted ones last.
-const KIND_ORDER: ListingModKind[] = ["enchant", "implicit", "fractured", "explicit", "crafted", "crucible", "scourge"];
+// PoE2's rune mods sit with the enchants (above the implicits, as its trade site shows them).
+const KIND_ORDER: ListingModKind[] = ["enchant", "rune", "implicit", "fractured", "explicit", "desecrated", "crafted", "crucible", "scourge"];
 
 const MOD_KINDS: Array<[ListingModKind, keyof TradeItem]> = [
   ["enchant", "enchantMods"],
+  ["rune", "runeMods"],
   ["implicit", "implicitMods"],
   ["fractured", "fracturedMods"],
   ["explicit", "explicitMods"],
+  ["desecrated", "desecratedMods"],
   ["crafted", "craftedMods"],
   ["crucible", "crucibleMods"],
   ["scourge", "scourgeMods"],
@@ -501,11 +579,12 @@ function toListingDetail(item: TradeItem): SoldListingDetail {
   const foil = text?.match(/^Foil Unique \((.+)\)$/m)?.[1];
   if (foil) tags.push(`Foil: ${foil}`);
   const groups = new Map<number, string[]>();
-  for (const s of item.sockets ?? []) groups.set(s.group, [...(groups.get(s.group) ?? []), s.sColour ?? "?"]);
+  // PoE2 sockets have no colour, only a type ("rune"): shown as "S", like its item text.
+  for (const s of item.sockets ?? []) groups.set(s.group, [...(groups.get(s.group) ?? []), s.sColour ?? (s.type ? "S" : "?")]);
   const itemClass = text?.match(/^Item Class: (.+)$/m)?.[1];
   return {
     ...(itemClass ? { itemClass } : {}),
-    properties: (item.properties ?? []).map(propertyText),
+    properties: [...(item.properties ?? []), ...(item.grantedSkills ?? [])].map(propertyText),
     requirements: (item.requirements ?? []).map(propertyText),
     ...(groups.size > 0 ? { sockets: [...groups.values()].map((g) => g.join("-")).join(" ") } : {}),
     tags,
@@ -530,8 +609,13 @@ export function toListingItem(item: TradeItem): SoldListingItem {
     ...(item.icon ? { icon: item.icon } : {}),
     ...(item.corrupted ? { corrupted: true } : {}),
     ...(item.mutated ? { mutated: true } : {}),
-    implicits: [...modList(item.enchantMods, " (enchant)"), ...modList(item.implicitMods)],
-    mods: [...modList(item.fracturedMods, " (fractured)"), ...modList(item.explicitMods), ...modList(item.craftedMods, " (crafted)")],
+    implicits: [...modList(item.enchantMods, " (enchant)"), ...modList(item.runeMods, " (rune)"), ...modList(item.implicitMods)],
+    mods: [
+      ...modList(item.fracturedMods, " (fractured)"),
+      ...modList(item.explicitMods),
+      ...modList(item.desecratedMods, " (desecrated)"),
+      ...modList(item.craftedMods, " (crafted)"),
+    ],
     detail: toListingDetail(item),
   };
 }
@@ -647,16 +731,24 @@ export function recordMissing(t: TrackedListing, now: string): TrackedListing | 
   return t;
 }
 
-/** Moves listings still up LISTING_MAX_AGE_DAYS after listing to unsold. Returns them, for the
- *  archive. */
+/** When a listing reaches LISTING_MAX_AGE_DAYS. */
+function expiresAtMs(t: TrackedListing): number {
+  return Date.parse(t.listedAt) + LISTING_MAX_AGE_DAYS * DAY_MS;
+}
+
+/** Moves listings still up LISTING_MAX_AGE_DAYS after listing to unsold, as of their expiry time
+ *  (not now: after a pause or a late run, "time up" stays the week). Not checked first: a check after
+ *  expiry can't tell a sale before it from one after, and gone = sold would count the late ones - so a
+ *  listing that sold between its last check and its expiry (more likely after a pause) counts as
+ *  unsold. Returns them, for the archive. */
 export function settleListings(listings: Iterable<TrackedListing>, now: string): TrackedListing[] {
   const nowMs = Date.parse(now);
   const ended: TrackedListing[] = [];
   for (const t of listings) {
     if (t.status !== "listed") continue;
-    if (nowMs - Date.parse(t.listedAt) >= LISTING_MAX_AGE_DAYS * 24 * HOUR_MS) {
+    if (nowMs >= expiresAtMs(t)) {
       t.status = "unsold";
-      t.endedAt = now;
+      t.endedAt = new Date(Math.min(nowMs, expiresAtMs(t))).toISOString();
       ended.push(t);
     }
   }

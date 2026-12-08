@@ -27,7 +27,7 @@ import type { ListingMod, ListingPrice, SoldListingItem } from "./sold-tracker";
  * the item without it).
  */
 const SEPARATOR = "--------";
-const EXPLICIT_KINDS = new Set<ListingMod["kind"]>(["fractured", "explicit", "crafted", "crucible", "scourge"]);
+const EXPLICIT_KINDS = new Set<ListingMod["kind"]>(["fractured", "explicit", "desecrated", "crafted", "crucible", "scourge"]);
 const INFLUENCES = new Set(["Shaper", "Elder", "Crusader", "Redeemer", "Hunter", "Warlord"]);
 // Tags the game writes on their own line (after Corrupted), and how.
 const TAG_LINES: Record<string, string> = {
@@ -41,6 +41,7 @@ const TAG_LINES: Record<string, string> = {
 // "(implicit)" to tell implicits from explicits (checked with its parser, 2026-09-28).
 const MOD_MARKERS: Partial<Record<ListingMod["kind"], string>> = {
   enchant: " (enchant)",
+  rune: " (rune)",
   implicit: " (implicit)",
   fractured: " (fractured)",
   crafted: " (crafted)",
@@ -68,7 +69,7 @@ export function itemGameText(item: SoldListingItem, price?: ListingPrice): strin
     detail?.requirements.length ? ["Requirements:", ...detail.requirements] : [],
     detail?.sockets ? [`Sockets: ${detail.sockets} `] : [],
     item.ilvl !== undefined ? [`Item Level: ${item.ilvl}`] : [],
-    mods.filter((m) => m.kind === "enchant").map(modLine),
+    mods.filter((m) => m.kind === "enchant" || m.kind === "rune").map(modLine),
     mods.filter((m) => m.kind === "implicit").map(modLine),
     mods.filter((m) => EXPLICIT_KINDS.has(m.kind)).map(modLine),
     item.corrupted ? ["Corrupted"] : [],

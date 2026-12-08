@@ -25,13 +25,19 @@ const RARITY_COLOUR: Record<string, string> = {
 };
 const MOD_COLOUR: Record<ListingMod["kind"], string> = {
   enchant: "var(--poe-mod-soft)",
+  rune: "var(--poe-mod-soft)",
   implicit: "var(--poe-mod)",
   fractured: "var(--poe-fractured)",
   explicit: "var(--poe-mod)",
+  desecrated: "var(--poe-mod)",
   crafted: "var(--poe-mod-soft)",
   crucible: "var(--poe-mod)",
   scourge: "var(--poe-mod)",
 };
+// Kinds whose line says what it is, like the trade site: "(crafted)", "(rune)", ...
+// Rune mods sit with enchants and implicits, above the first rule.
+const TOP_KINDS = new Set<ListingMod["kind"]>(["enchant", "rune", "implicit"]);
+const LABELLED_KINDS = new Set<ListingMod["kind"]>(["enchant", "rune", "fractured", "crafted", "desecrated"]);
 const RARITY = "var(--poe-rarity)";
 const LABEL = "var(--poe-label)";
 const VALUE = "var(--poe-value)";
@@ -98,8 +104,8 @@ export function PoeItemTooltip({
       ...item.mods.map((text) => ({ kind: "explicit" as const, text })),
     ];
   const hasTiers = mods.some((m) => m.tier !== undefined);
-  const implicitMods = mods.filter((m) => m.kind === "enchant" || m.kind === "implicit");
-  const explicitMods = mods.filter((m) => m.kind !== "enchant" && m.kind !== "implicit");
+  const implicitMods = mods.filter((m) => TOP_KINDS.has(m.kind));
+  const explicitMods = mods.filter((m) => !TOP_KINDS.has(m.kind));
 
   const sections: React.ReactNode[] = [];
   const properties = detail?.properties ?? [];
@@ -153,7 +159,7 @@ export function PoeItemTooltip({
             )}
             <div style={{ color: MOD_COLOUR[m.kind] }}>
               {stripGameMarkup(m.text)}
-              {m.kind === "crafted" || m.kind === "fractured" || m.kind === "enchant" ? (
+              {LABELLED_KINDS.has(m.kind) ? (
                 <span style={{ color: LABEL }}> ({m.kind})</span>
               ) : null}
             </div>

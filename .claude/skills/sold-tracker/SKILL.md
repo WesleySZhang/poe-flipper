@@ -1,27 +1,69 @@
 ---
 name: sold-tracker
-description: Use for any work on the sold listing tracker or the Sold Listings page - adding/removing trade searches (sold-tracker/searches.md, or the "Add or remove a sold tracker search" workflow), changing the tracker script, lib/sold-tracker.ts or lib/trade-api.ts, the "Track sold listings", "Start the sold tracker on a search change" or "Cull sold tracker archive" workflows or the sold-tracker-data branch and its archive size, running it locally or against live data, previewing the page with mock data, or working out why the page is empty, stale, shows no sales or odd sales, or tracks fewer listings than the trade site.
+description: Use for any work on the sold listing tracker or the Sold Listings page - adding/removing trade searches for PoE 1 or PoE 2 (sold-tracker/searches.md, searches-poe2.md, or the "Add or remove a sold tracker search" workflow), pausing or resuming tracking (the "Pause or resume the sold tracker" workflow, control.json on the sold-tracker-control branch), changing the tracker script, lib/sold-tracker.ts or lib/trade-api.ts, the "Track sold listings", "Start the sold tracker on a search change" or "Cull sold tracker archive" workflows or the sold-tracker-data branch and its archive size, running it locally or against live data, previewing the page with mock data, or working out why the page is empty, stale, shows no sales or odd sales, or tracks fewer listings than the trade site.
 ---
 
 # The sold listing tracker
 
 `scripts/track-sold-listings.ts` follows trade site listings (instant buyout, listed in the last
-week) matched by the links in `sold-tracker/searches.md`, and records which sell. The "Track sold
+week) matched by the links in `sold-tracker/searches.md` (PoE 1) and `sold-tracker/searches-poe2.md`
+(PoE 2, `/trade2/` links), and records which sell. Both games run in one process: their trade API
+rate limits are shared (see "Two games" below). The "Track sold
 listings" workflow runs it ~5.5 h every 6 h, then force-pushes `state/`, `sold-listings/` (the
 page's file: recent sales/unsold and every listing still up, which the page shows as unsold) and `ended/` (the full history, JSONL by day) to the
 `sold-tracker-data` branch; `/sold-listings` reads `sold-listings/<League>.json` (`lib/sold-listings.ts`,
 5-min cache). Publishing (`scripts/publish-sold-tracker.sh`, a full snapshot force-pushed as one
 commit) happens every 30 min during a run and once at its end, so the page lags by up to ~35 min.
 
+## Two games
+
+- **Shared rate limits** (checked 2026-12-08): `/api/trade2/` requests count against the same per-IP
+  `trade-search-request-limit` / `trade-fetch-request-limit` as `/api/trade/`. So: one process, one
+  `TradeApiClient`, check batches alternating between games, and `MAX_TRACKED_LISTINGS` /
+  `MAX_SEARCHES` are totals across both (the PR check sums both files). Never run a second tracker
+  process for PoE 2 - it would double the request rate.
+- **Files:** PoE 1's at the branch root (unchanged), PoE 2's under `poe2/` (`TRACKER_GAME_DIR`). The
+  page asks `/api/sold-listings?game=poe2`; the site-wide game toggle picks.
+- **League:** PoE 2's is `POE2_CURRENT_LEAGUE` (`lib/poe2-league.ts`). At each start the tracker asks
+  the trade site's league list (`/api/trade2/data/leagues`, no rate-limit cost worth counting); a
+  league not on it (between PoE 2 leagues: an ended league's search is a 400 "Invalid query") marks
+  that game's searches errored and skips it. `--league-poe2 Standard` for testing between leagues.
+- **PoE 2 items:** no `extended.text` (so no Copy item); `runeMods` (stored as kind `rune`, shown
+  with enchants), `desecratedMods` (`desecrated`, with explicits), `grantedSkills` (as properties),
+  sockets `{group, type: "rune"}` with no colour (shown as "S"). Prices mostly in exalted; the
+  page's price sort uses exalted-based rates (`chaosRates` = exalted per unit in PoE 2).
+
+## Pause and resume
+
+- Actions -> "Pause or resume the sold tracker" (`.github/workflows/pause-sold-tracker.yml`): a game
+  (poe1/poe2/both) or one search by label. It runs `scripts/sold-tracker-control.ts` on
+  `control.json` and commits it (plumbing, with the previous commit as parent) to the
+  **`sold-tracker-control`** branch - its own branch because `sold-tracker-data` is force-pushed
+  every 30 min and master would need a deploy. Locally: `npx tsx scripts/sold-tracker-control.ts
+  pause poe2 --file control.json`, and `--control-file control.json` on the tracker.
+- The tracker reads it at start and every `CONTROL_POLL_MINUTES` (5). Paused game: no requests at
+  all. Paused search: no new listings, tracked ones still checked. Everything paused: save, exit.
+  The state/page file get `pausedAt` / a status's `userPaused`; the page prefers the control branch
+  (`SoldListingsResponse.control`) since the file only changes at the next save.
+- `userPaused` (owner) is not `paused` (automatic, over 3,000 listings; the chip says "over limit").
+- After a pause: a sale during it is recorded at the first check (late by up to the pause). A listing
+  whose week ran out during the pause settles as unsold at its expiry time, even if it sold before
+  that - a check after expiry can't tell a sale before it from one after (checking first was tried
+  and dropped 2026-12-08: with GitHub starting runs 1-2 times a day it turned day-8/9 sales into
+  sales on every run, paused or not).
+- Resuming starts a tracker run if none is running or queued.
+
 ## Add a search
 
-1. Build the search on the trade site; copy the browser address (`/trade/search/<League>/H4sI...`).
-2. Add it under `## Searches` in `sold-tracker/searches.md` as `- [Label](link)`. Labels must be
+1. Build the search on the trade site; copy the browser address (`/trade/search/<League>/H4sI...`,
+   PoE 2: `/trade2/search/poe2/<League>/H4sI...`).
+2. Add it under `## Searches` in `sold-tracker/searches.md` (PoE 2: `searches-poe2.md`; the other
+   game's link is an error) as `- [Label](link)`. Labels must be
    unique (they tie listings to searches); a bare link gets the item name as its label.
 3. Check it decodes: `npx tsx -e 'import("./lib/trade-query").then(m => console.log(JSON.stringify(m.parseTradeSearchUrl("<link>"))))'`.
    An id not starting `H4sI` can't be decoded - copy the link again.
 4. Check the limits: `npm run sold:check` counts every search's listings on the trade site today.
-   Limits (`lib/sold-tracker.ts`): 3,000 per search, 6,000 in total, 20 searches. Over? Add a price
+   Limits (`lib/sold-tracker.ts`): 3,000 per search, 6,000 in total, 20 searches - totals across both games. Over? Add a price
    range or more filters to the link. Near a limit (80%+) passes with a warning - a busier league
    will likely push it over, and the tracker then pauses it.
 5. Open a PR: the "Check sold tracker searches" check runs the same count and fails over the
@@ -31,7 +73,8 @@ commit) happens every 30 min during a run and once at its end, so the page lags 
 
 **Or from the Actions tab:** "Add or remove a sold tracker search" (`.github/workflows/edit-sold-search.yml`)
 does steps 2-5: `scripts/edit-sold-searches.ts add "<link>" ["<label>"]` / `remove "<label or link>"`
-(same script locally; it refuses an unreadable link, a taken label or a link already there), the
+(same script locally; the link's game picks the file; `remove "<label>" poe1|poe2` when both games
+have the label; it refuses an unreadable link, a taken label or a link already there), the
 limit check, then a PR (branch `auto/sold-search-<run id>`, the check's report as its body).
 Gotchas:
 - The PR's own check runs only with the `SOLD_SEARCHES_PR_TOKEN` secret: a PR opened by the built-in

@@ -1,6 +1,6 @@
 name: Check sold tracker searches
 
-# Runs every search in sold-tracker/searches.md against the trade site and fails the PR if a search
+# Runs every search in sold-tracker/searches.md and searches-poe2.md against the trade site and fails the PR if a search
 # is too broad, or all of them together are, for the tracker's limits (scripts/check-sold-searches.ts,
 # limits in lib/sold-tracker.ts). The report is on the run's summary page.
 #
@@ -14,6 +14,7 @@ on:
   pull_request:
     paths:
       - "sold-tracker/searches.md"
+      - "sold-tracker/searches-poe2.md"
       - "lib/sold-tracker.ts"
       - "lib/sold-tracker-searches.ts"
       - "lib/trade-query.ts"

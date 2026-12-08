@@ -1,4 +1,5 @@
 import { gunzipSync, gzipSync } from "node:zlib";
+import type { Game } from "./games";
 
 /**
  * Trade site search links -> the query they run, for the sold listing tracker
@@ -16,28 +17,31 @@ export type TradeQuery = Record<string, unknown> & {
 
 const GZIP_BASE64_PREFIX = "H4sI";
 
-export function parseTradeSearchUrl(url: string): { league: string; query: TradeQuery } {
+/** Which game a link is for: PoE2's trade site is /trade2/search/poe2/<League>/<id>. */
+export function parseTradeSearchUrl(url: string): { game: Game; league: string; query: TradeQuery } {
   const parsed = new URL(url);
-  const match = parsed.pathname.match(/\/trade\/search\/([^/]+)(?:\/([^/]+))?\/?$/);
-  if (!match) throw new Error(`Not a trade site search link: ${url}`);
-  const league = decodeURIComponent(match[1]);
+  const match = parsed.pathname.match(/\/trade(2)?\/search\/(?:(poe2)\/)?([^/]+)(?:\/([^/]+))?\/?$/);
+  if (!match || Boolean(match[1]) !== Boolean(match[2])) throw new Error(`Not a trade site search link: ${url}`);
+  const game: Game = match[1] ? "poe2" : "poe1";
+  const league = decodeURIComponent(match[3]);
   const q = parsed.searchParams.get("q");
   if (q) {
     const json = JSON.parse(q) as { query?: TradeQuery } & TradeQuery;
-    return { league, query: json.query ?? json };
+    return { game, league, query: json.query ?? json };
   }
-  const id = match[2];
+  const id = match[4];
   if (!id) throw new Error(`Link has no search in it: ${url}`);
   if (!id.startsWith(GZIP_BASE64_PREFIX)) {
     throw new Error(`Can't read this search id (${id}) - copy the link again from the trade site: ${url}`);
   }
-  return { league, query: JSON.parse(gunzipSync(Buffer.from(id, "base64url")).toString("utf8")) as TradeQuery };
+  return { game, league, query: JSON.parse(gunzipSync(Buffer.from(id, "base64url")).toString("utf8")) as TradeQuery };
 }
 
 /** The link form the trade site itself uses - for the tracker's own default searches. */
-export function tradeSearchUrlForQuery(league: string, query: TradeQuery): string {
+export function tradeSearchUrlForQuery(league: string, query: TradeQuery, game: Game = "poe1"): string {
   const id = gzipSync(Buffer.from(JSON.stringify(query))).toString("base64url");
-  return `https://www.pathofexile.com/trade/search/${encodeURIComponent(league)}/${id}`;
+  const base = game === "poe2" ? "https://www.pathofexile.com/trade2/search/poe2" : "https://www.pathofexile.com/trade/search";
+  return `${base}/${encodeURIComponent(league)}/${id}`;
 }
 
 // The trade site's listing-age options, shortest first. The tracker keeps a link's own age filter

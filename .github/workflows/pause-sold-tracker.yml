@@ -1,0 +1,118 @@
+name: Pause or resume the sold tracker
+
+# Pauses or resumes the sold listing tracker from the Actions tab: a whole game (PoE 1, PoE 2 or
+# both), or one search by its label. Runs scripts/sold-tracker-control.ts, which edits control.json,
+# and commits it to the "sold-tracker-control" branch (its own branch: the tracker force-pushes
+# "sold-tracker-data" every 30 minutes, and a master commit would need a deploy).
+#
+# The tracker re-reads control.json every 5 minutes, so a pause takes effect mid-run:
+#  - a paused game makes no trade site requests at all (its listings wait, unchecked);
+#  - a paused search takes no new listings, but the ones it already follows are still checked;
+#  - with everything paused, the running tracker saves and exits.
+# The Sold Listings page reads control.json too (5-minute cache) and shows what's paused.
+#
+# Resuming starts a "Track sold listings" run when none is running or queued, so tracking picks up
+# at once rather than at the next scheduled run. A listing that sold during the pause counts as sold
+# at its next check (late by up to the pause); one whose week ran out during it counts as unsold.
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "Pause or resume"
+        type: choice
+        options: [pause, resume]
+        default: pause
+      game:
+        description: "Which game"
+        type: choice
+        options: [poe1, poe2, both]
+        default: poe1
+      search:
+        description: "Only this search (its label); empty = the whole game"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: sold-tracker-control
+  cancel-in-progress: false
+
+jobs:
+  control:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - run: npm ci
+
+      - name: Fetch the current control.json
+        id: current
+        run: |
+          if git fetch --depth=1 origin sold-tracker-control; then
+            git show FETCH_HEAD:control.json > "$RUNNER_TEMP/control.json"
+            echo "parent=$(git rev-parse FETCH_HEAD)" >> "$GITHUB_OUTPUT"
+          else
+            echo "No sold-tracker-control branch yet - starting with nothing paused."
+          fi
+
+      # Inputs go through env, never straight into the script, so they can't inject shell.
+      - name: Update control.json
+        id: update
+        env:
+          ACTION: ${{ inputs.action }}
+          GAME: ${{ inputs.game }}
+          SEARCH: ${{ inputs.search }}
+        run: npx tsx scripts/sold-tracker-control.ts "$ACTION" "$GAME" "$SEARCH" --file "$RUNNER_TEMP/control.json"
+
+      # Plumbing, not checkout: the branch holds only control.json and vercel.json (Vercel reads its
+      # "never deploy" rule from the pushed commit). A normal push - the concurrency group keeps two
+      # runs from racing.
+      - name: Commit to the sold-tracker-control branch
+        env:
+          PARENT: ${{ steps.current.outputs.parent }}
+          SUMMARY: ${{ steps.update.outputs.summary }}
+        run: |
+          control=$(git hash-object -w "$RUNNER_TEMP/control.json")
+          vercel=$(git hash-object -w vercel.json)
+          tree=$(printf '100644 blob %s\tcontrol.json\n100644 blob %s\tvercel.json\n' "$control" "$vercel" | git mktree)
+          parent_args=()
+          if [ -n "$PARENT" ]; then parent_args=(-p "$PARENT"); fi
+          commit=$(git -c user.name="github-actions[bot]" -c user.email="github-actions[bot]@users.noreply.github.com" \
+            commit-tree "$tree" "${parent_args[@]}" -m "$SUMMARY")
+          git push origin "$commit:refs/heads/sold-tracker-control"
+          {
+            echo "**$SUMMARY.** The tracker picks it up within 5 minutes; the page within ~5."
+            echo
+            echo '```json'
+            cat "$RUNNER_TEMP/control.json"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Start "Track sold listings" if it isn't running
+        if: inputs.action == 'resume'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          busy=0
+          for status in in_progress queued waiting pending requested; do
+            n=$(gh run list --workflow track-sold-listings.yml --status "$status" --json databaseId --jq 'length')
+            busy=$((busy + n))
+          done
+          if [ "$busy" -gt 0 ]; then
+            echo "A tracker run is already running or queued - it picks the resume up within 5 minutes." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          gh workflow run track-sold-listings.yml --ref master
+          echo "Started \"Track sold listings\"." | tee -a "$GITHUB_STEP_SUMMARY"

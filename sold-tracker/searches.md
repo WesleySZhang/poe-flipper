@@ -1,6 +1,6 @@
-# Sold tracker searches
+# Sold tracker searches: Path of Exile 1
 
-The trade site searches the sold listing tracker follows (`scripts/track-sold-listings.ts`). Each
+The PoE 1 trade site searches the sold listing tracker follows (`scripts/track-sold-listings.ts`). Each
 list item under **Searches** is one search: `[label](link)`, or a bare link.
 
 To add one, set up the search on the trade site, copy the address from the browser, and add it as
@@ -17,6 +17,9 @@ checked each 6 hours:
 - at most **3,000 listings per search**;
 - at most **6,000 listings** across all searches;
 - at most **20 searches**.
+
+These are totals across PoE 1 and PoE 2 ([searches-poe2.md](searches-poe2.md)): both games use the
+same trade site rate limit.
 
 A PR that changes this file runs the "Check sold tracker searches" check: it counts each search's
 listings on the trade site today and fails if they're over the limits (`npm run sold:check` does the

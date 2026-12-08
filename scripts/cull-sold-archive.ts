@@ -4,19 +4,22 @@
  * prints what it would delete, and deletes only with --confirm. Culling can't be undone, so back up
  * first; the "Cull sold tracker archive" workflow saves ended/ as a run artifact before it deletes.
  *
- *   npx tsx scripts/cull-sold-archive.ts --dir <tracker dir> [--league <League>]
+ *   npx tsx scripts/cull-sold-archive.ts --dir <tracker dir> [--game poe1|poe2] [--league <League>]
  *       [--search "<label>"]   records found only by this search (e.g. a removed one)
  *       [--before YYYY-MM-DD]  whole days before this date
  *       [--all-league]         everything for --league (a past league)
  *       [--confirm]
  *
+ * --game poe2 works on the PoE 2 files (poe2/ under --dir; league defaults to the current PoE 2 one).
  * Filters combine: --search and --before together delete that search's records before that date.
  * The tracker must not be running on the same --dir (the workflow shares its concurrency group).
  */
 import { existsSync, readFileSync, readdirSync, rmSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { gunzipSync, gzipSync } from "node:zlib";
-import { CURRENT_LEAGUE } from "../lib/league-recency";
+import { CURRENT_LEAGUE as POE1_LEAGUE } from "../lib/league-recency";
+import { POE2_CURRENT_LEAGUE } from "../lib/poe2-league";
+import { TRACKER_GAME_DIR } from "../lib/sold-tracker";
 import type { TrackedListing } from "../lib/sold-tracker";
 
 function arg(name: string): string | undefined {
@@ -25,7 +28,13 @@ function arg(name: string): string | undefined {
 }
 const flag = (name: string) => process.argv.includes(`--${name}`);
 
-const dir = arg("dir") ?? ".sold-tracker";
+const game = arg("game") ?? "poe1";
+if (game !== "poe1" && game !== "poe2") {
+  console.error(`--game must be poe1 or poe2, not "${game}".`);
+  process.exit(1);
+}
+const CURRENT_LEAGUE = game === "poe2" ? POE2_CURRENT_LEAGUE : POE1_LEAGUE;
+const dir = path.join(arg("dir") ?? ".sold-tracker", TRACKER_GAME_DIR[game]);
 const league = arg("league") ?? CURRENT_LEAGUE;
 const search = arg("search");
 const before = arg("before");

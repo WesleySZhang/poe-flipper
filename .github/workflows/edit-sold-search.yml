@@ -1,6 +1,7 @@
 name: Add or remove a sold tracker search
 
-# Adds or removes a search in sold-tracker/searches.md from the Actions tab, without editing the
+# Adds or removes a search in sold-tracker/searches.md (PoE 1) or searches-poe2.md (PoE 2 - a
+# /trade2/ link goes there on its own) from the Actions tab, without editing the
 # file by hand: Actions -> "Add or remove a sold tracker search" -> Run workflow, paste a trade site
 # link (or, to remove, its label or link). It edits the file (scripts/edit-sold-searches.ts - the
 # link must decode, and the label and link must be new), runs the same limit check as the PR check
@@ -32,6 +33,11 @@ on:
         description: "Add only: label for the page's filter chip (default: the item name)"
         required: false
         default: ""
+      game:
+        description: "Remove only: which game, when both have a search with that label"
+        type: choice
+        options: [either, poe1, poe2]
+        default: either
 
 permissions:
   contents: write
@@ -53,18 +59,21 @@ jobs:
       - run: npm ci
 
       # Inputs go through env, never straight into the script, so a link can't inject shell.
-      - name: Edit sold-tracker/searches.md
+      - name: Edit the searches file
         id: edit
-        run: npx tsx scripts/edit-sold-searches.ts "$ACTION" "$SEARCH" "$LABEL"
+        run: |
+          if [ "$ACTION" = "remove" ]; then extra="$GAME"; else extra="$LABEL"; fi
+          npx tsx scripts/edit-sold-searches.ts "$ACTION" "$SEARCH" "$extra"
         env:
           ACTION: ${{ inputs.action }}
           SEARCH: ${{ inputs.search }}
           LABEL: ${{ inputs.label }}
+          GAME: ${{ inputs.game }}
 
       - name: Check the searches against the tracker's limits
         run: |
           {
-            echo "${ACTION^} sold tracker search **${LABEL}** (from the \"Add or remove a sold tracker search\" workflow)."
+            echo "${ACTION^} ${GAME} sold tracker search **${LABEL}** (from the \"Add or remove a sold tracker search\" workflow)."
             echo
           } > "$REPORT"
           GITHUB_STEP_SUMMARY="$REPORT" npx tsx scripts/check-sold-searches.ts
@@ -75,15 +84,18 @@ jobs:
         env:
           ACTION: ${{ inputs.action }}
           LABEL: ${{ steps.edit.outputs.label }}
+          GAME: ${{ steps.edit.outputs.game }}
           REPORT: ${{ runner.temp }}/sold-search-report.md
 
       - name: Open the pull request
         uses: peter-evans/create-pull-request@v6
         with:
           token: ${{ secrets.SOLD_SEARCHES_PR_TOKEN || github.token }}
-          commit-message: "Sold tracker: ${{ inputs.action }} search \"${{ steps.edit.outputs.label }}\""
-          title: "Sold tracker: ${{ inputs.action }} search \"${{ steps.edit.outputs.label }}\""
+          commit-message: "Sold tracker: ${{ inputs.action }} ${{ steps.edit.outputs.game }} search \"${{ steps.edit.outputs.label }}\""
+          title: "Sold tracker: ${{ inputs.action }} ${{ steps.edit.outputs.game }} search \"${{ steps.edit.outputs.label }}\""
           body-path: ${{ runner.temp }}/sold-search-report.md
           branch: auto/sold-search-${{ github.run_id }}
           delete-branch: true
-          add-paths: sold-tracker/searches.md
+          add-paths: |
+            sold-tracker/searches.md
+            sold-tracker/searches-poe2.md
