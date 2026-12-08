@@ -54,7 +54,8 @@ live calculation). Each row shows the current price, predicted price, change and
   icon on uniques opens a trade site search.
 - **Filters:** category, price range, search, and confidence tier (Low is hidden by default).
   PoE1's categories come in tiers (Categories, Meta items, Etc.), only the first on by default; PoE2's
-  are one group, all on (`GROUP_CATEGORIES_BY_TIER` in `lib/category-reliability.ts`).
+  are Categories plus Meta items (Unique Weapons, Armours, Accessories), all on (`GROUP_CATEGORIES_BY_TIER`,
+  `POE2_META_CATEGORIES` in `lib/category-reliability.ts`).
 - **Chaos / Divine** toggle switches every price and ratio to that currency.
 - **In PoE 2 mode** (the header switch) the table is Path of Exile 2's: PoE2's own
   past leagues and live poe.ninja prices, priced in **Exalted / Chaos / Divine** (Chaos = Exalted ÷ today's Chaos Orb price), with the same model (it

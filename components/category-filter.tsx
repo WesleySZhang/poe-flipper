@@ -8,6 +8,7 @@ import {
   GROUP_CATEGORIES_BY_TIER,
   isReliableCategory,
   isUniqueCategory,
+  POE2_META_CATEGORIES,
   RELIABLE_CATEGORIES_ORDERED,
   UNIQUE_CATEGORIES_ORDERED,
   humanizeCategoryName,
@@ -124,13 +125,23 @@ export function CategoryFilter({
   const unreliable = categories.filter((c) => !isReliableCategory(c) && !isUniqueCategory(c));
   const actions = (group: string[]) => <BulkActions categories={group} onSelectAll={onSelectAll} onDeselectAll={onDeselectAll} />;
 
-  // Tiers off (see GROUP_CATEGORIES_BY_TIER): one group, still in tier order.
+  // Tiers off (see GROUP_CATEGORIES_BY_TIER): "Categories" in tier order, plus PoE2's "Meta items".
   if (!GROUP_CATEGORIES_BY_TIER[game]) {
-    const all = [...reliable, ...uniques, ...unreliable];
+    const meta = POE2_META_CATEGORIES.filter((c) => categories.includes(c));
+    const rest = [...reliable, ...uniques, ...unreliable].filter((c) => !meta.includes(c));
     return (
-      <Group label="Categories" actions={actions(all)}>
-        <BadgeRow categories={all} selected={selected} onToggle={onToggle} />
-      </Group>
+      <div className="flex flex-col gap-2.5">
+        {rest.length > 0 && (
+          <Group label="Categories" actions={actions(rest)}>
+            <BadgeRow categories={rest} selected={selected} onToggle={onToggle} />
+          </Group>
+        )}
+        {meta.length > 0 && (
+          <Group label="Meta items" title="Can be league-meta dependent" actions={actions(meta)}>
+            <BadgeRow categories={meta} selected={selected} onToggle={onToggle} />
+          </Group>
+        )}
+      </div>
     );
   }
 

@@ -103,10 +103,13 @@ export function isUniqueCategory(category: string): boolean {
 
 /**
  * Whether a game's category filter splits categories into tiers ("Categories", "Meta items",
- * "Etc.") with only the first enabled by default. PoE1: yes. PoE2: no for now (owner's call,
- * 2026-12-01) - every PoE2 category sits in one "Categories" group, in tier order, all enabled.
+ * "Etc.") with only the first enabled by default. PoE1: yes. PoE2: no (owner's call, 2026-12-01) -
+ * PoE2 has a "Categories" group and a "Meta items" group (POE2_META_CATEGORIES), all enabled.
  */
 export const GROUP_CATEGORIES_BY_TIER: Record<Game, boolean> = { poe1: true, poe2: false };
+
+/** PoE2's "Meta items" group (owner's call, 2026-12-07): unique gear, priced by what builds use. */
+export const POE2_META_CATEGORIES: string[] = ["UniqueWeapons", "UniqueArmours", "UniqueAccessories"];
 
 // With tiers, only the reliable-categories tier is enabled by default. Meta items and "Etc." both
 // start disabled - Meta items because every category in it shifts with the league's meta in a way
