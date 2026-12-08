@@ -472,3 +472,43 @@ trading then (Runes of Aldur: days 0-97) in the growth-ratio tables; the charts 
 (`*_chart` tables). PoE2 forecasts at day 88 now reach 14 days (540 items); 15-30 are held
 estimates (lib/horizon-fill.ts). Only Flip Predictions' one PoE2 league is priced; a view of the
 other (option B) was rejected: Runes of Aldur is at day 186, past every PoE2 league's history.
+
+## 14. Path of Exile 2: a PoE2-trained model (2026-12-08)
+
+Question: with all five PoE2 early-access leagues finished, does a model trained on PoE2's own
+history beat the PoE1-trained `predictor.json` that PoE2 uses today (section 13)? Same features,
+same settings, same code; only the training data differs.
+
+**Data.** `db/history-poe2.duckdb` (Dawn of the Hunt, Rise of the Abyssal, Fate of the Vaal, Runes of
+Aldur, Forbidden Rites). Every item row kept (`ITEM_KEEP=1`; PoE2 has about a third of PoE1's items
+per scenario), every league a holdout: 436,589 final rows, 25 export runs.
+
+**Test.** Each PoE2 league replayed through the app's simulator (`scripts/backtest-predictor.ts`,
+days 0-75, horizons 3/7/14), with the PoE2 model trained without that league
+(`model_holdout_<League>.json`, 4 leagues) and with the shipped PoE1 model (never saw PoE2).
+Both see the same 4 other PoE2 leagues as reference. XGBoost, per-scenario means:
+
+| League replayed | PoE1 model Spearman | PoE2 model Spearman | PoE1 top-10% hit | PoE2 top-10% hit | Slope PoE1 / PoE2 |
+| --- | --- | --- | --- | --- | --- |
+| Dawn of the Hunt | 0.250 | **0.353** | 66.0% | **77.9%** | 0.68 / 0.85 |
+| Rise of the Abyssal | 0.327 | **0.375** | 68.0% | **72.5%** | 0.87 / 0.99 |
+| Fate of the Vaal | 0.334 | **0.389** | 76.3% | **80.1%** | 0.93 / 1.04 |
+| Runes of Aldur | 0.288 | **0.356** | 72.6% | **76.5%** | 0.77 / 1.03 |
+| Forbidden Rites | 0.273 | **0.322** | 75.4% | **77.7%** | 0.81 / 0.92 |
+| Mean | 0.294 | **0.359** | 71.7% | **76.9%** | |
+
+The PoE2 model wins every league, on ranking, hit rate and move size (slope nearer 1). The gain is
+largest days 3-14 (e.g. Dawn of the Hunt day 7: 0.222 -> 0.503); late days are close. Its formula
+also beats the PoE1 formula on every league. So the economies do differ enough that PoE2 should
+have its own model.
+
+Not checked: PoE2 1.0 (2026-12-11) - every training league is early access.
+
+```bash
+export POE_DB_PATH=db/history-poe2.duckdb ROWS_DIR=ml/cache/tsrows-poe2 ITEM_KEEP=1
+export LEAGUES="Dawn of the Hunt,Rise of the Abyssal,Fate of the Vaal,Runes of Aldur,Forbidden Rites" HOLDOUTS="$LEAGUES"
+for i in 0 1 2 3; do SHARD=$i/4 npx tsx scripts/export-training-features.ts & done; wait
+npx tsx scripts/export-training-features.ts                       # manifest
+MODEL_OUT=ml/cache/tsrows-poe2/predictor-poe2.json python ml/fit_production.py all
+npx tsx --conditions=react-server scripts/backtest-predictor.ts   "ml/cache/tsrows-poe2/model_holdout_Fate of the Vaal.json" 0,3,7,14,21,30,50,75 --league "Fate of the Vaal"
+```

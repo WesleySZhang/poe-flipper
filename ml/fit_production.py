@@ -31,8 +31,9 @@ from sklearn.linear_model import Ridge
 
 warnings.filterwarnings("ignore")
 HERE = os.path.dirname(__file__)
-ROWS = os.path.join(HERE, "cache", "tsrows")
-MODEL_OUT = os.path.join(HERE, "..", "lib", "models", "predictor.json")
+# ROWS_DIR / MODEL_OUT override both, e.g. for a PoE2 model (ml/README.md section 14).
+ROWS = os.path.abspath(os.environ["ROWS_DIR"]) if os.environ.get("ROWS_DIR") else os.path.join(HERE, "cache", "tsrows")
+MODEL_OUT = os.path.abspath(os.environ["MODEL_OUT"]) if os.environ.get("MODEL_OUT") else os.path.join(HERE, "..", "lib", "models", "predictor.json")
 CLIP = 2.5
 
 FEATURES = ["t", "h", "is_cur", "n_ref", "ref_mean", "ref_std", "ref_up", "peer_ref_mean", "shrunk_base", "x_now",

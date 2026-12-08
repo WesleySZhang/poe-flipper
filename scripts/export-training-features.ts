@@ -16,6 +16,10 @@
  *   HOLDOUTS=Mirage npx tsx scripts/export-training-features.ts
  *   FORCE=1 ...                                                    # recompute runs that already exist
  * Leagues come from lib/training-leagues.ts. Also writes manifest.json (leagues + holdouts of this export).
+ *
+ * Another game or league set (e.g. a PoE2 model - ml/README.md section 14): LEAGUES="A,B,C" replaces the
+ * training leagues, ROWS_DIR the output folder, and POE_DB_PATH picks the history database:
+ *   POE_DB_PATH=db/history-poe2.duckdb LEAGUES="..." HOLDOUTS="..." ROWS_DIR=ml/cache/tsrows-poe2 npx tsx ...
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -29,7 +33,11 @@ import {
 import { itemPriceKey } from "../lib/poe-ninja";
 import { buildFeatureMatrix, FEATURE_NAMES, N_FEATURES, type PredictionInput } from "../lib/prediction-features";
 import { historyNowAtDay, loadLeagueDailyMatrix, valueNearest, type HistoryNow } from "../lib/history-now";
-import { TRAINING_LEAGUES } from "../lib/training-leagues";
+import { TRAINING_LEAGUES as DEFAULT_TRAINING_LEAGUES } from "../lib/training-leagues";
+
+const TRAINING_LEAGUES: readonly string[] = process.env.LEAGUES
+  ? process.env.LEAGUES.split(",").map((s) => s.trim()).filter(Boolean)
+  : DEFAULT_TRAINING_LEAGUES;
 
 // League days and horizons the model is trained on. Dense early (where currency roughly doubles and the
 // dispersion between items is widest), sparser late. Rows whose horizon runs past the league's end are skipped.
@@ -39,7 +47,7 @@ const SCENARIOS = T_GRID.flatMap((currentDay) => H_GRID.map((durationDays) => ({
 const MAX_DAY = 145;
 const CHUNK = 30; // scenarios per batch query (bounds DuckDB's cross-join size)
 const ITEM_KEEP = Number(process.env.ITEM_KEEP ?? 0.3); // items are ~99% of rows; keep a random share (ranks use ALL of them)
-const OUT_DIR = path.join(__dirname, "..", "ml", "cache", "tsrows");
+const OUT_DIR = process.env.ROWS_DIR ? path.resolve(process.env.ROWS_DIR) : path.join(__dirname, "..", "ml", "cache", "tsrows");
 const COLUMNS = [...FEATURE_NAMES, "y", "yd"];
 
 function mulberry32(seed: number) {
