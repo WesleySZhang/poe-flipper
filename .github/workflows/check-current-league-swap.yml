@@ -2,7 +2,9 @@ name: Check for a new league
 
 # Detects when poe.ninja starts serving a different challenge league than lib/league-recency.ts's
 # hardcoded CURRENT_LEAGUE, and opens a pull request with the fix (scripts/sync-current-league.ts
-# does the actual detection + file edit - see its own comment for the full reasoning).
+# does the actual detection + file edit - see its own comment for the full reasoning). The
+# check-poe2-league job does the same for PoE2 (lib/poe2-league.ts, scripts/sync-poe2-league.ts),
+# on its own branch so the two pull requests never overwrite each other.
 #
 # Deliberately opens a PR rather than pushing straight to master, even though that means someone
 # still has to click Merge: this constant feeds live economy data (poe.ninja lookups, Faustus,
@@ -20,7 +22,16 @@ name: Check for a new league
 on:
   schedule:
     - cron: "5 0 * * *" # once daily, shortly before precompute-predictions.yml's own 00:10 UTC run
-  workflow_dispatch: {} # manual trigger, e.g. to check right after a league you know just launched
+  workflow_dispatch: # manual trigger, e.g. to check right after a league you know just launched
+    inputs:
+      poe2_league:
+        description: "PoE2 only: force this league (if poe.ninja is slow to list it). Blank = detect."
+        required: false
+        default: ""
+      poe2_start:
+        description: "PoE2 only: force the start date, YYYY-MM-DD. Blank = look it up on GGG's exchange."
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -68,4 +79,57 @@ jobs:
 
             Opened by `.github/workflows/check-current-league-swap.yml` (`scripts/sync-current-league.ts`).
           branch: auto/current-league-swap
+          delete-branch: true
+
+  check-poe2-league:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - run: npm ci
+
+      - name: Check poe.ninja's PoE2 league against lib/poe2-league.ts
+        id: check
+        env:
+          POE2_LEAGUE: ${{ inputs.poe2_league }}
+          POE2_START: ${{ inputs.poe2_start }}
+        run: |
+          args=()
+          if [ -n "$POE2_LEAGUE" ]; then args+=(--league "$POE2_LEAGUE"); fi
+          if [ -n "$POE2_START" ]; then args+=(--start "$POE2_START"); fi
+          npx tsx scripts/sync-poe2-league.ts "${args[@]}"
+
+      - name: Open a pull request with the swap, if one was detected
+        if: steps.check.outputs.changed == 'true'
+        uses: peter-evans/create-pull-request@v6
+        with:
+          commit-message: "PoE2: swap the current league to ${{ steps.check.outputs.new_league }}"
+          title: "New PoE2 league detected: ${{ steps.check.outputs.new_league }}"
+          body: |
+            Changes `lib/poe2-league.ts` only: the current PoE2 league
+            **${{ steps.check.outputs.old_league }}** -> **${{ steps.check.outputs.new_league }}**, its
+            start date **${{ steps.check.outputs.start_date }}** (${{ steps.check.outputs.start_source }}),
+            and the league list.
+
+            ${{ steps.check.outputs.warnings }}
+
+            **Before merging:** check the name and date against the launch announcement. League days
+            count from the date.
+
+            **After merging** (full plan: `docs/new-league.md`, "Path of Exile 2"):
+            1. The daily job reruns by itself. Check `poe2/prices.json` on the `precompute-data`
+               branch names the new league.
+            2. Run **Deploy to production**.
+            3. If ${{ steps.check.outputs.old_league }} isn't in the Past league simulator yet: on
+               your machine, `npm run poe2:history`, add it (the command prints its last day), and
+               commit `db/history-poe2.duckdb`.
+
+            Opened by `.github/workflows/check-current-league-swap.yml` (`scripts/sync-poe2-league.ts`).
+          branch: auto/poe2-league-swap
           delete-branch: true

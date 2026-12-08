@@ -12,6 +12,8 @@
     "backtest:mirage": "tsx scripts/backtest-mirage.ts",
     "check-league": "tsx scripts/check-current-league.ts",
     "league:sync": "tsx scripts/sync-current-league.ts",
+    "league:sync-poe2": "tsx scripts/sync-poe2-league.ts",
+    "poe2:history": "tsx scripts/download-poe2-history.ts && tsx scripts/ingest-poe2-history.ts",
     "ml:export-features": "tsx scripts/export-training-features.ts",
     "ml:parity": "tsx scripts/check-predictor-parity.ts",
     "ml:backtest": "tsx --conditions=react-server scripts/backtest-predictor.ts",

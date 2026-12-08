@@ -139,7 +139,7 @@ async function main() {
   }
 
   for (const table of ["currency_history_dayed", "item_history_dayed", "divine_rate_dayed"]) {
-    const rows = await db.runAndReadAll(`SELECT league, COUNT(*) AS rows, COUNT(DISTINCT day_offset) AS days FROM ${table} GROUP BY league ORDER BY league`);
+    const rows = await db.runAndReadAll(`SELECT league, COUNT(*) AS rows, COUNT(DISTINCT day_offset) AS days, MAX(day_offset) AS last_day FROM ${table} GROUP BY league ORDER BY league`);
     console.log(table);
     console.table(rows.getRowObjects());
   }

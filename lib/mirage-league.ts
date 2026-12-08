@@ -21,9 +21,10 @@ export const SIMULATED_LEAGUES_BY_GAME: Record<Game, readonly SimulatedLeague[]>
     { name: "Allflame", lastDay: 110, version: "3.29" },
     { name: "Mirage", lastDay: 136, version: "3.28" },
   ],
-  // db/history-poe2.duckdb (scripts/ingest-poe2-history.ts). The current league (lib/games.ts) is in
-  // there too, but isn't finished, so it's not replayable.
+  // db/history-poe2.duckdb (scripts/ingest-poe2-history.ts). Add a league once it has ended and
+  // `npm run poe2:history` has fetched all of it (its last_day is the lastDay here).
   poe2: [
+    { name: "Forbidden Rites", lastDay: 94, version: "0.5.5" },
     { name: "Runes of Aldur", lastDay: 97, version: "0.5" },
     { name: "Fate of the Vaal", lastDay: 164, version: "0.4" },
     { name: "Rise of the Abyssal", lastDay: 101, version: "0.3" },

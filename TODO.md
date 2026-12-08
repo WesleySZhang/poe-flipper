@@ -23,8 +23,8 @@ ordered by importance.
 | 14 | [Sold tracker: Terms of Use](#14-sold-tracker-terms-of-use) | Risk |
 | 15 | [Trade site links don't always match the item](#15-trade-site-links-dont-always-match-the-item) | Open |
 | 16 | [Should DuckDB stay in the deployed app?](#16-should-duckdb-stay-in-the-deployed-app) | Discovery |
-| 17 | [Path of Exile 2 predictions](#17-path-of-exile-2-predictions) | Built; league swap by hand |
-| 18 | [Late-league predictions chase dips](#18-late-league-predictions-chase-dips) | Open (on hold)
+| 17 | [Path of Exile 2 predictions](#17-path-of-exile-2-predictions) | Built; swap check untested on a launch |
+| 18 | [Late-league predictions chase dips](#18-late-league-predictions-chase-dips) | Open (on hold) |
 | – | [Sold tracker: background](#sold-tracker-background) | – |
 | – | [Done](#done) | – |
 
@@ -228,11 +228,10 @@ with the same model, which beat the formula and baseline on every PoE2 league re
 (`ml/README.md` section 13). The daily job also writes `poe2/predictions.json`, `poe2/prices.json`
 and `poe2/history/` (2026-12-01). Still to do:
 
-- **PoE2 league swap.** `GAMES.poe2.currentLeague` and its start date are set by hand. PoE2 1.0
-  (reported for 2026-12-11) starts a new league: until they're changed, the page prices Forbidden
-  Rites. Then rerun `scripts/download-poe2-history.ts` and `npm run db:ingest-poe2` so the ended
-  league joins the history. A check like PoE1's (poe.ninja's PoE2 league list, start date from the
-  first exchange hour; GGG's leagues API needs a login for PoE2) would open the PR.
+- **PoE2 league swap: automated (2026-12-08), untested on a real launch.** "Check for a new
+  league" opens `auto/poe2-league-swap` (`scripts/sync-poe2-league.ts`). Its exchange lookups
+  have only run from this machine: run the workflow by hand once before 1.0 to confirm GitHub's
+  runners reach `web.poecdn.com`. Steps: `docs/new-league.md`, "Path of Exile 2".
 - **Trade links, Exchange Price, poe.ninja link** for PoE2 (PoE2 item pages exist at
   `/poe2/item/...` since 2026-12-01; lib/faustus.ts is PoE1-only, PoE2's trade site is `/trade2/`,
   and poe.ninja's PoE2 page slugs couldn't be checked behind its Cloudflare page).

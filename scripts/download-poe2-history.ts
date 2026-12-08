@@ -12,7 +12,9 @@
  *   <League>/raw/items/<itemId>.json     the item's full daily history, as poe2scout returned it
  *   <League>/<League>.daily.csv          one row per item per day (derived from raw/, rebuilt each run)
  *
- * Raw files are the source of truth and are only ever written once; delete one to refetch it.
+ * Raw files are the source of truth. A finished league's are written once and reused (delete one to
+ * refetch it); a league that was still trading at the last download is fetched again in full, so its
+ * whole history comes down once it has ended.
  * Prices are in the league's base currency (Exalted Orb so far - it's read from each response, not
  * assumed). Divine Orb's own row is in the same file, so any price converts to Divines per day.
  *
@@ -22,6 +24,7 @@
 import { config } from "dotenv";
 import fs from "node:fs";
 import path from "node:path";
+import { endHour, HOUR, isoHour, latestHour, launchHour, toHour } from "../lib/poe2-exchange-history";
 
 config({ path: ".env.local" });
 
@@ -29,11 +32,9 @@ const DATA_DIR = process.env.POE2_DATA_DIR
   ? path.resolve(process.env.POE2_DATA_DIR)
   : path.resolve(process.cwd(), "..", "poe-pricing", "data", "poe2");
 const SCOUT = "https://api.poe2scout.com/poe2";
-const EXCHANGE = "https://web.poecdn.com/api/currency-exchange/poe2";
 const HEADERS = { "User-Agent": "poe-flipper history download (github.com/WesleySZhang/poe-flipper)" };
 /** Pause between poe2scout requests: one person's service, and this is a one-off download. */
 const SCOUT_DELAY_MS = 300;
-const HOUR = 3600;
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -50,9 +51,10 @@ async function getJson<T>(url: string, attempt = 0): Promise<T> {
   return (await res.json()) as T;
 }
 
-/** Fetches url once: returns the cached file if it exists, else fetches, saves and returns it. */
-async function cached<T>(file: string, url: string): Promise<T> {
-  if (fs.existsSync(file)) return JSON.parse(fs.readFileSync(file, "utf8")) as T;
+/** Fetches url once: returns the cached file if it exists (unless `refresh`), else fetches, saves and
+ *  returns it. */
+async function cached<T>(file: string, url: string, refresh = false): Promise<T> {
+  if (!refresh && fs.existsSync(file)) return JSON.parse(fs.readFileSync(file, "utf8")) as T;
   const data = await getJson<T>(url);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, JSON.stringify(data));
@@ -97,48 +99,15 @@ export interface LeagueInfo {
   baseCurrency?: string;
 }
 
-// ---- League dates from GGG's exchange history ----
+// ---- League dates from GGG's exchange history (lib/poe2-exchange-history.ts) ----
 
-const presence = new Map<number, Set<string>>();
-async function leaguesAt(hour: number): Promise<Set<string>> {
-  const hit = presence.get(hour);
-  if (hit) return hit;
-  const json = await getJson<{ markets: { league: string }[] }>(`${EXCHANGE}/${hour}`);
-  const set = new Set(json.markets.map((m) => m.league));
-  presence.set(hour, set);
-  return set;
-}
-
-/** First hour in (lo, hi] where `has(hour)` is true, given it's false at lo and true at hi. */
-async function firstTrue(lo: number, hi: number, has: (hour: number) => Promise<boolean>): Promise<number> {
-  while (hi - lo > HOUR) {
-    const mid = lo + Math.floor((hi - lo) / HOUR / 2) * HOUR;
-    if (await has(mid)) hi = mid;
-    else lo = mid;
-  }
-  return hi;
-}
-
-const toHour = (date: string) => Math.floor(Date.parse(`${date}T00:00:00Z`) / 1000 / HOUR) * HOUR;
-const iso = (hour: number) => new Date(hour * 1000).toISOString();
-
-/** Launch and end hours, searched around poe2scout's first and last day of data. */
-async function leagueDates(name: string, firstDay: string, lastDay: string, current: boolean) {
-  const has = async (h: number) => (await leaguesAt(h)).has(name);
-  let lo = toHour(firstDay) - 4 * 24 * HOUR;
-  let hi = toHour(firstDay) + 24 * HOUR;
-  if (await has(lo)) throw new Error(`${name}: already trading 4 days before poe2scout's first day`);
-  if (!(await has(hi))) throw new Error(`${name}: not trading the day after poe2scout's first day`);
-  const launch = await firstTrue(lo, hi, has);
-  if (current) return { launch: iso(launch), end: null };
-  // End: last hour it trades. Search for the first hour it's gone, after poe2scout's last day.
-  lo = toHour(lastDay);
-  hi = toHour(lastDay) + 6 * 24 * HOUR;
-  if (!(await has(lo))) lo = toHour(lastDay) - 6 * 24 * HOUR;
-  const gone = async (h: number) => !(await has(h));
-  if (!(await gone(hi))) return { launch: iso(launch), end: null };
-  const firstGone = await firstTrue(lo, hi, gone);
-  return { launch: iso(launch), end: iso(firstGone - HOUR) };
+/** Launch hour, searched around poe2scout's first day of data, and end hour, from its last day up to
+ *  the newest published hour (null while the league still trades). poe2scout can keep calling a
+ *  league current after it has ended, so its flag isn't used for this. */
+async function leagueDates(name: string, firstDay: string, lastDay: string) {
+  const launch = await launchHour(name, toHour(firstDay) - 4 * 24 * HOUR, toHour(firstDay) + 24 * HOUR);
+  const end = await endHour(name, toHour(lastDay), await latestHour());
+  return { launch: isoHour(launch), end: end === null ? null : isoHour(end) };
 }
 
 // ---- poe2scout history ----
@@ -155,10 +124,11 @@ interface Row {
   stats: DailyHistory["DailyStats"][number];
 }
 
-async function downloadLeague(league: string): Promise<{ rows: Row[]; base: string | undefined }> {
+/** `refresh` fetches everything again instead of reusing cached raw files. */
+async function downloadLeague(league: string, refresh: boolean): Promise<{ rows: Row[]; base: string | undefined }> {
   const dir = path.join(DATA_DIR, league, "raw");
   const L = encodeURIComponent(league);
-  const cats = await cached<Categories>(path.join(dir, "categories.json"), `${SCOUT}/Leagues/${L}/Items/Categories`);
+  const cats = await cached<Categories>(path.join(dir, "categories.json"), `${SCOUT}/Leagues/${L}/Items/Categories`, refresh);
   const lists: { kind: "unique" | "currency"; items: ListPage["Items"] }[] = [];
   for (const [kind, list, route] of [
     ["unique", cats.UniqueCategories, "Uniques"],
@@ -168,7 +138,7 @@ async function downloadLeague(league: string): Promise<{ rows: Row[]; base: stri
       const items: ListPage["Items"] = [];
       for (let page = 1; ; page++) {
         const url = `${SCOUT}/Leagues/${L}/${route}/ByCategory?category=${cat}&page=${page}&perPage=250&dataPoints=7&frequencyHours=24`;
-        const json = await cached<ListPage>(path.join(dir, `list-${kind}-${cat}-p${page}.json`), url);
+        const json = await cached<ListPage>(path.join(dir, `list-${kind}-${cat}-p${page}.json`), url, refresh);
         items.push(...json.Items);
         if (page >= json.Pages) break;
       }
@@ -182,7 +152,7 @@ async function downloadLeague(league: string): Promise<{ rows: Row[]; base: stri
   let n = 0;
   for (const { kind, item } of all) {
     const file = path.join(dir, "items", `${item.ItemId}.json`);
-    const history = await cached<DailyHistory>(file, `${SCOUT}/Leagues/${L}/Items/${item.ItemId}/DailyStatsHistory?dayCount=1000`);
+    const history = await cached<DailyHistory>(file, `${SCOUT}/Leagues/${L}/Items/${item.ItemId}/DailyStatsHistory?dayCount=1000`, refresh);
     if (history.HasMore) console.warn(`  ${item.Text}: history has more than 1000 days?`);
     if (history.DailyStats.length > 0) base ??= history.BaseCurrencyApiId;
     if (base && history.BaseCurrencyApiId !== base) {
@@ -234,15 +204,14 @@ async function main() {
   const infoFile = path.join(DATA_DIR, "leagues.json");
   const infos: LeagueInfo[] = fs.existsSync(infoFile) ? JSON.parse(fs.readFileSync(infoFile, "utf8")) : [];
   for (const league of leagues) {
-    const { rows, base } = await downloadLeague(league.Value);
+    const known = infos.find((i) => i.name === league.Value);
+    // A finished league's data and dates never change, so they're fetched once. One that was still
+    // trading at the last download is fetched again: its cached files stop at that download.
+    const finished = known !== undefined && known.end !== null;
+    const { rows, base } = await downloadLeague(league.Value, !finished);
     writeCsv(league.Value, rows);
     const dates = rows.map((r) => r.date).sort();
-    const known = infos.find((i) => i.name === league.Value);
-    // Dates of a finished league never change, so they're looked up once.
-    const fresh =
-      known && known.end !== null && !league.IsCurrent
-        ? { launch: known.launch, end: known.end }
-        : await leagueDates(league.Value, dates[0], dates[dates.length - 1], league.IsCurrent);
+    const fresh = finished ? { launch: known.launch, end: known.end } : await leagueDates(league.Value, dates[0], dates[dates.length - 1]);
     const info: LeagueInfo = { name: league.Value, ...fresh, current: league.IsCurrent, baseCurrency: base };
     if (known) infos[infos.indexOf(known)] = info;
     else infos.push(info);

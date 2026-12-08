@@ -1,5 +1,6 @@
 import { itemDetailUrlKey } from "./poe-ninja";
 import { CURRENT_LEAGUE, CURRENT_LEAGUE_START_DATE } from "./league-recency";
+import { POE2_CURRENT_LEAGUE, POE2_LEAGUE_START_DATE } from "./poe2-league";
 import type { PriceUnit } from "./price-unit";
 
 /**
@@ -25,12 +26,7 @@ export interface GameConfig {
   baseUnit: PriceUnit;
 }
 
-/**
- * PoE2's current league is set by hand (no swap check for PoE2 yet - TODO.md item 17). Its start
- * date is the first hour GGG's exchange history has a trade in it (2026-09-04 22:00 UTC; see
- * scripts/download-poe2-history.ts), which is also where poe2scout's history - and so the past
- * leagues' day numbering in db/history-poe2.duckdb - starts.
- */
+/** PoE2's league and start date live in lib/poe2-league.ts, which the league swap check rewrites. */
 export const GAMES: Record<Game, GameConfig> = {
   poe1: {
     id: "poe1",
@@ -45,8 +41,8 @@ export const GAMES: Record<Game, GameConfig> = {
   poe2: {
     id: "poe2",
     label: "PoE 2",
-    currentLeague: "Forbidden Rites",
-    leagueStartDate: "2026-09-04",
+    currentLeague: POE2_CURRENT_LEAGUE,
+    leagueStartDate: POE2_LEAGUE_START_DATE,
     dbPath: "db/history-poe2.duckdb",
     ninjaApi: "https://poe.ninja/poe2/api",
     baseCurrency: "Exalted Orb",
@@ -54,9 +50,7 @@ export const GAMES: Record<Game, GameConfig> = {
   },
 };
 
-/** PoE2's challenge leagues, oldest first - a fixed order for the chart's per-league colours (PoE1's
- *  come from lib/league-recency.ts). */
-export const POE2_LEAGUES = ["Dawn of the Hunt", "Rise of the Abyssal", "Fate of the Vaal", "Runes of Aldur", "Forbidden Rites"];
+export { POE2_LEAGUES } from "./poe2-league";
 
 /** A `game` query parameter, defaulting to PoE1 for anything else (including none). */
 export function parseGame(value: string | null | undefined): Game {

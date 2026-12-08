@@ -42,11 +42,20 @@ sync with this. In short, in order:
    retrain also refreshes the existing holdout models - copy them again, or the page keeps scoring
    with the previous run's. The retrain's backtest still replays Mirage.
 
-8. **Path of Exile 2** (Flip Predictions' PoE 2 switch) has no swap check yet. When a PoE2 league
-   starts: set `GAMES.poe2.currentLeague` and `leagueStartDate` in `lib/games.ts` (the start date is
-   the league's first exchange hour - `scripts/download-poe2-history.ts` finds it; GGG's leagues API
-   needs a login for PoE2), rerun that download (the ended league's history) and
-   `npm run db:ingest-poe2`, commit `db/history-poe2.duckdb`, merge, Deploy to production. The daily
-   job then writes `poe2/predictions.json` for the new league. Until then PoE2 prices the old league.
+8. **Path of Exile 2** (Flip Predictions' PoE 2 switch): the league lives in `lib/poe2-league.ts`.
+   "Check for a new league" also runs `scripts/sync-poe2-league.ts` and opens `auto/poe2-league-swap`.
+   It swaps only when poe.ninja's PoE2 economy lists the league AND GGG's exchange history has a
+   market in it. The start date is the first exchange hour (`lib/poe2-exchange-history.ts`), the same
+   rule as the past leagues' day numbering. GGG's leagues API needs a login for PoE2, so it isn't
+   used. Between leagues poe.ninja lists only Standard and Hardcore, which counts as no change.
+   - Merge the PR, check `poe2/prices.json` names the new league, then Deploy to production.
+   - Manual override: the workflow's `poe2_league` / `poe2_start` inputs, or
+     `npm run league:sync-poe2 -- --league "Name" --start YYYY-MM-DD`.
+   - The ended league's full history is a local step (the data folder is outside the repo). Run
+     `npm run poe2:history`, then add the league to `SIMULATED_LEAGUES_BY_GAME.poe2` with the last
+     day it prints, and commit `db/history-poe2.duckdb`.
+   - poe2scout's raw files are cached; the download refetches any league that was still trading at
+     the last download. poe2scout can keep a league marked "current" after it ends, so league end
+     dates come from the exchange instead.
 
 Nothing reaches the live site until Deploy to production runs: `vercel.json` disables auto-deploy.

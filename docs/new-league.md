@@ -107,18 +107,27 @@ lookups by exact category can miss them (see the `poe-item-categories` skill).
 
 ## Path of Exile 2
 
-Flip Predictions' **PoE 2** switch has its own league, set by hand in `lib/games.ts` (no swap PR
-yet). When a PoE2 league starts (PoE2 1.0 is reported for 2026-12-11):
+Flip Predictions' **PoE 2** switch has its own league, in `lib/poe2-league.ts`. The **Check for a
+new league** workflow checks it too (job `check-poe2-league`, `scripts/sync-poe2-league.ts`) and
+opens its own pull request, `auto/poe2-league-swap`.
 
-1. Set `GAMES.poe2.currentLeague` and `leagueStartDate`. The date is the league's first hour of
-   Currency Exchange trades, which `npx tsx scripts/download-poe2-history.ts` finds and writes to
-   `leagues.json` in the PoE2 data folder.
-2. That same download brings in the league that ended (from poe2scout). Then `npm run db:ingest-poe2`
-   rebuilds `db/history-poe2.duckdb`.
-3. Commit both, merge, run **Deploy to production**. The daily job writes `poe2/predictions.json` for
-   the new league from the next run.
+- **Detection** needs poe.ninja's PoE2 economy to list the league *and* GGG's exchange history to
+  have a market in it. The start date is the league's first exchange hour, the same rule that
+  numbers the past leagues' days. Between leagues poe.ninja lists only Standard and Hardcore; that's
+  "no change", and the switch keeps showing the ended league until the new one is found.
+- **When it launches:** review the PR (name, date, any base-currency warning), merge (the daily job
+  reruns by itself), check `poe2/prices.json` on `precompute-data` names the new league, then run
+  **Deploy to production**.
+- **Too slow or wrong?** Run the workflow by hand with `poe2_league` (and `poe2_start`, YYYY-MM-DD)
+  filled in, or locally `npm run league:sync-poe2 -- --league "Name" --start YYYY-MM-DD`.
+- **The ended league's history** (on your machine; the PoE2 data folder isn't in the repo):
+  `npm run poe2:history` downloads it again in full from poe2scout and rebuilds
+  `db/history-poe2.duckdb`. A league still trading at the last download is fetched again; a
+  finished one is reused. Add the ended league to `SIMULATED_LEAGUES_BY_GAME.poe2`
+  (`lib/mirage-league.ts`) with its last day (`npm run poe2:history` prints it), then commit.
 
-Until then the PoE2 switch keeps pricing the old league (its poe.ninja prices stop updating).
+Forbidden Rites and Runes of Aldur ended on 2026-12-07 at 22:00 UTC, four days before PoE2 1.0, and
+their full history was ingested on 2026-12-08. The 1.0 launch only needs the swap PR.
 
 ## If something goes wrong
 
@@ -129,3 +138,4 @@ Until then the PoE2 switch keeps pricing the old league (its poe.ninja prices st
 | Retrain refuses the league | Still `CURRENT_LEAGUE` and not exported yet | Wait for poe.ninja's export |
 | Retrain job fails at the parity check | The TypeScript model doesn't match Python | Nothing ships; see the job's logs artifact |
 | Site still shows the old league | Not deployed | Run **Deploy to production** |
+| No PoE2 swap PR after a PoE2 launch | poe.ninja not listing it, or no exchange market yet | Run **Check for a new league** with `poe2_league` filled in |

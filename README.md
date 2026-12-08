@@ -37,7 +37,7 @@ pages are PoE 1 only and leave the nav in PoE 2 mode.
 | **Dust Value** | `/dust-value` | Uniques ranked by Thaumaturgic Dust per chaos, for disenchanting in Kingsmarch. |
 | **Sold Listings** | `/sold-listings` | Trade site listings the sold listing tracker followed: what sold, at what price, after how long. |
 | **Item detail** | `/item/<category>/<Item_Name>`, PoE2: `/poe2/item/<category>/<Item_Name>` | Everything the app knows about one item. |
-| **Past league simulator** | `/past-league-simulator` | Replays a finished league to compare predictions with what happened. PoE 1 (Allflame, Mirage) is scored by a model trained without that league; PoE 2 (Runes of Aldur, Fate of the Vaal, Rise of the Abyssal, Dawn of the Hunt) by the shipped model, which never trains on PoE 2. PoE 2 has a Chaos tab, at Chaos Orb's price on the replayed day. Each league tab shows its game version (`lib/mirage-league.ts`). |
+| **Past league simulator** | `/past-league-simulator` | Replays a finished league to compare predictions with what happened. PoE 1 (Allflame, Mirage) is scored by a model trained without that league; PoE 2 (Forbidden Rites, Runes of Aldur, Fate of the Vaal, Rise of the Abyssal, Dawn of the Hunt) by the shipped model, which never trains on PoE 2. PoE 2 has a Chaos tab, at Chaos Orb's price on the replayed day. Each league tab shows its game version (`lib/mirage-league.ts`). |
 | **League tester** | `/current-league-tester` | Applies an item's historical growth to a price you type in. |
 
 ### Flip Predictions
@@ -235,6 +235,11 @@ checks poe.ninja for a new league and opens a pull request with the change, taki
 from GGG's leagues API (`.github/workflows/check-current-league-swap.yml`). `npm run check-league` checks by hand;
 `npm run league:sync` applies the change locally.
 
+PoE 2's league is in `lib/poe2-league.ts`. The same workflow checks it (`scripts/sync-poe2-league.ts`)
+and opens its own pull request once poe.ninja lists a new PoE2 league and GGG's exchange has a market
+in it; the start date is its first exchange hour. `npm run league:sync-poe2` runs it locally
+(`-- --league "Name" --start YYYY-MM-DD` forces one). See `docs/new-league.md`.
+
 ---
 
 ## The daily data job
@@ -399,10 +404,10 @@ Past leagues' prices aren't in the repo; download them once per machine.
 2. Run `npm run db:ingest`. It rebuilds `db/history.duckdb` from scratch each time.
    (`POE_INCLUDED_LEAGUES` overrides the league list for an experiment.)
 
-Path of Exile 2 has no poe.ninja exports. `npx tsx scripts/download-poe2-history.ts` fetches every
+Path of Exile 2 has no poe.ninja exports. `npm run poe2:history` runs both steps below. `npx tsx scripts/download-poe2-history.ts` fetches every
 PoE2 challenge league's daily history from poe2scout into `POE2_DATA_DIR` (layout: `README.md` in
 the data folder), then `npm run db:ingest-poe2` rebuilds `db/history-poe2.duckdb` (~5 MB, Git LFS,
-same tables as PoE1's, prices in Exalted). It keeps the current PoE2 league too, up to the download
+same tables as PoE1's, prices in Exalted). A league still trading at the last download is fetched again in full; a finished one is reused. League launch and end hours come from GGG's exchange history (`lib/poe2-exchange-history.ts`). It keeps the current PoE2 league too, up to the download
 date: that's the start of the PoE2 charts' current-league line (the daily job's `poe2/history/` CSVs carry it on). A league
 that kept trading after the next one launched (Runes of Aldur beside Forbidden Rites) is cut at that
 launch for forecasting, not on the charts. See `ml/README.md` section 13.
@@ -581,6 +586,7 @@ The app deploys to Vercel as a normal Next.js project; nothing is trained in pro
 | `lib/predicted-suggestion.ts` | Rebuilds rows from that file (server and browser), and shifts a day-old file to today |
 | `lib/horizon-fill.ts` | Fills missing days in the precomputed file |
 | `lib/league-recency.ts`, `lib/league-day.ts` | Current league, release dates, league-day math |
+| `lib/poe2-league.ts`, `lib/poe2-exchange-history.ts` | PoE2 current league and past leagues; league launch/end hours from GGG's exchange history |
 | `lib/games.ts` | PoE1 / PoE2: each game's current league, start date, database, base currency |
 | `lib/training-leagues.ts` | The finished leagues the model trains on |
 
@@ -625,6 +631,7 @@ The app deploys to Vercel as a normal Next.js project; nothing is trained in pro
 | `scripts/ingest-history.ts` | Builds `db/history.duckdb` from CSV exports |
 | `scripts/download-poe2-history.ts`, `scripts/ingest-poe2-history.ts` | PoE2 history from poe2scout, and `db/history-poe2.duckdb` from it |
 | `scripts/check-current-league.ts`, `sync-current-league.ts` | League-swap check and fix |
+| `scripts/sync-poe2-league.ts` | PoE2 league-swap check and fix |
 | `scripts/check-new-items.ts` | Daily check for new items and poe.ninja categories (see [New items and categories](#new-items-and-categories)) |
 | `scripts/generate-*.ts`, `scripts/generated-data.ts` | Regenerate the exchange map, its doc, card data and dust values; shared fetch/parse/write helpers |
 | `scripts/export-training-features.ts`, `check-predictor-parity.ts`, `backtest-predictor.ts` | Model training export, parity check and backtest (`npm run ml:*`) |

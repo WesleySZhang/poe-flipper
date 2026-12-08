@@ -55,7 +55,8 @@ on:
       - "db/history.duckdb" # past-league history feeds the growth ratios (e.g. after a retrain adds a league)
       - "lib/league-recency.ts" # a merged league swap: start predicting and snapshotting the new league now
       - "db/history-poe2.duckdb" # Path of Exile 2's past leagues (scripts/ingest-poe2-history.ts)
-      - "lib/games.ts" # PoE2's current league and start date
+      - "lib/games.ts"
+      - "lib/poe2-league.ts" # a merged PoE2 league swap: start predicting and snapshotting the new league now
       - "lib/poe2-ninja.ts"
       - "scripts/precompute-poe2-prices.ts"
 
