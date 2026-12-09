@@ -138,6 +138,9 @@ followed: instant buyout, from the searches in [`sold-tracker/searches.md`](sold
 (PoE 1) or [`searches-poe2.md`](sold-tracker/searches-poe2.md) (PoE 2) - the site-wide game toggle
 picks which.
 
+- **Filters:** search text, price (in divines at today's rates, like the price sort; a listing in a
+  currency with no rate is left out while a price bound is set), and when it sold (Unsold: last seen
+  or expired) - any time, or the last 24 hours, 3, 7 or 30 days.
 - **Paused:** "Tracking paused since ..." under the counts when the game is paused; a paused search's
   chip says "· paused" (an automatic pause for growing past 3,000 listings says "· over limit").
 
