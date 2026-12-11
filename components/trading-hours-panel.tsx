@@ -20,19 +20,26 @@ const PAGE_SIZE = 25;
 type SortKey = "edge" | "price" | "volume";
 
 /** A UTC hour as the visitor's local clock time ("07:00", or "05:30" in a half-hour zone). */
+/** Today at `utcHour` UTC, so the local clock uses today's offset (summer time included). */
+function atUtcHour(utcHour: number): Date {
+  const d = new Date();
+  d.setUTCHours(utcHour, 0, 0, 0);
+  return d;
+}
+
 function localTime(utcHour: number): string {
-  return new Date(Date.UTC(2026, 0, 1, utcHour)).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  return atUtcHour(utcHour).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 }
 
 /** Axis label: just the hour ("6 AM", "18"), with minutes only in a half-hour zone. */
 function localTick(utcHour: number): string {
-  const d = new Date(Date.UTC(2026, 0, 1, utcHour));
+  const d = atUtcHour(utcHour);
   return d.toLocaleTimeString([], d.getMinutes() ? { hour: "numeric", minute: "2-digit" } : { hour: "numeric" });
 }
 
 /** Minutes past local midnight for a UTC hour - orders the strip from local midnight. */
 function localMinutes(utcHour: number): number {
-  const d = new Date(Date.UTC(2026, 0, 1, utcHour));
+  const d = atUtcHour(utcHour);
   return d.getHours() * 60 + d.getMinutes();
 }
 
@@ -149,7 +156,7 @@ export function TradingHoursPanel() {
           {data && !collecting && (
             <p
               className="ml-auto text-[11px] text-muted-foreground"
-              title="From the last 14 days of the Currency Exchange's Exalted pairs. Highlighted = cheaper than usual, black = dearer."
+              title="From the last 14 days of the Currency Exchange's Exalted pairs. Highlighted = cheaper than usual, grey = dearer."
             >
               Your time ({utcOffsetLabel()}) · last {data.daysCollected} days
             </p>

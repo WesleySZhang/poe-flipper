@@ -45,8 +45,12 @@ export interface TradingHoursFile {
   generatedAt: string;
   /** Days of hourly data the figures come from (up to TRADING_HOURS_WINDOW_DAYS). */
   daysCollected: number;
-  /** The whole market's profile (UTC hours), when there's enough data. */
+  /** The whole market's profile (UTC hours): items' profiles weighted by log volume. Null when
+   *  there's too little data or its own held-out gain (`marketEdge`) is under MIN_EDGE - the
+   *  market-wide pattern doesn't hold every fortnight (Forbidden Rites days 14-27 peaked ~04 UTC,
+   *  days 42-55 ~17-21 UTC), so it's only shown when its two halves agree. */
   market: number[] | null;
+  marketEdge?: number;
   items: ItemTradingHours[];
 }
 
@@ -112,6 +116,22 @@ function profiles(records: HourRecord[]): Map<string, { profile: number[]; volum
 const argMin = (p: number[]) => p.indexOf(Math.min(...p));
 const argMax = (p: number[]) => p.indexOf(Math.max(...p));
 
+/** Held out both ways: hours picked on one half's profile, gain read on the other's. */
+const heldOutGain = (a: number[], b: number[]) => (b[argMax(a)] - b[argMin(a)] + a[argMax(b)] - a[argMin(b)]) / 2;
+
+/** Items' profiles averaged, weighted by log volume, over ids with at least `minVolume` a day. */
+function pooledProfile(ps: Map<string, { profile: number[]; volumePerDay: number }>, minVolume: number): number[] | null {
+  const sum = new Array<number>(24).fill(0);
+  let weight = 0;
+  for (const p of ps.values()) {
+    if (p.volumePerDay < minVolume) continue;
+    const w = Math.log(p.volumePerDay);
+    p.profile.forEach((v, h) => (sum[h] += v * w));
+    weight += w;
+  }
+  return weight > 0 ? sum.map((v) => v / weight) : null;
+}
+
 /** The hours within the last TRADING_HOURS_WINDOW_DAYS up to `nowHour`, oldest first. */
 export function windowRecords(records: HourRecord[], nowHour: number): HourRecord[] {
   const from = nowHour - TRADING_HOURS_WINDOW_DAYS * 24 * HOUR;
@@ -158,19 +178,13 @@ export function buildTradingHours(
   const lastDay = filled.slice(-24);
 
   const items: ItemTradingHours[] = [];
-  const pooled = new Array<number>(24).fill(0);
-  let pooledWeight = 0;
   for (const [id, p] of all) {
     if (p.volumePerDay < minVolume) continue;
-    const w = Math.log(p.volumePerDay);
-    p.profile.forEach((v, h) => (pooled[h] += v * w));
-    pooledWeight += w;
     const name = names[id];
     const a = first.get(id);
     const b = second.get(id);
     if (!name || !a || !b) continue;
-    // Held out both ways: hours picked on one half, gain read on the other.
-    const edge = (b.profile[argMax(a.profile)] - b.profile[argMin(a.profile)] + a.profile[argMax(b.profile)] - a.profile[argMin(b.profile)]) / 2;
+    const edge = heldOutGain(a.profile, b.profile);
     if (edge < minEdge) continue;
     const prices = lastDay
       .map((r) => r.items[id])
@@ -190,5 +204,16 @@ export function buildTradingHours(
     });
   }
   items.sort((x, y) => y.edge - x.edge);
-  return { league, generatedAt, daysCollected, market: pooledWeight > 0 ? pooled.map((v) => v / pooledWeight) : null, items };
+  const market = pooledProfile(all, minVolume);
+  const marketA = pooledProfile(first, minVolume);
+  const marketB = pooledProfile(second, minVolume);
+  const marketEdge = marketA && marketB ? heldOutGain(marketA, marketB) : undefined;
+  return {
+    league,
+    generatedAt,
+    daysCollected,
+    market: market && marketEdge !== undefined && marketEdge >= minEdge ? market : null,
+    marketEdge,
+    items,
+  };
 }

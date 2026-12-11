@@ -177,15 +177,18 @@ picks which.
 PoE 2 only. From the last 14 days of GGG's hourly Currency Exchange data (each item's Exalted pair), each hour's price vs the
 surrounding 24 hours' average, averaged by hour of day (`lib/trading-hours.ts`):
 
-- **Whole market:** a 24-hour strip in your local time. Highlighted hours are cheaper than usual (buy), black ones dearer (sell);
-  the current hour is outlined.
+- **Whole market:** a 24-hour strip in your local time. Highlighted hours are cheaper than usual (buy), grey ones dearer (sell);
+  the current hour is outlined. Shown only when the window's two halves agree (held-out gain +2% or more): the
+  market-wide pattern doesn't hold every fortnight.
 - **Table:** items with a steady pattern, with their cheapest (**Buy at**) and dearest (**Sell at**) hour, and **Gain**: what
   buying at the one and selling at the other made on days the hours weren't picked from (the window's two halves, both
   ways). Items need 5,000ex traded a day and a gain of at least +2%.
-- **Why it works:** it's who is trading, not what items are worth. Over Forbidden Rites and Rise of the Abyssal, prices in
-  Exalted were lowest around 05:00-12:00 UTC and highest around 18:00-23:00 UTC, while the Divine Orb ran the opposite
-  way. Hours picked from two weeks still paid off a month later for 64-79% of shown items (68% from a league's first week).
-  It helps most when buying or selling at the going price; a patient order already gets a good price.
+- **Why it works:** it's who is trading, not what items are worth. In Rise of the Abyssal and late Forbidden Rites,
+  prices in Exalted were lowest around 05:00-12:00 UTC and highest around 18:00-23:00 UTC, while the Divine Orb ran the
+  opposite way; Forbidden Rites' days 14-27 peaked around 04:00 UTC instead, so the page works it out per fortnight.
+  Item by item it's steadier: hours picked from two weeks still paid off a month later for 64-79% of shown items (67%
+  from a league's first week). It helps most when buying or selling at the going price; a patient order already gets a
+  good price.
 - Nothing shows until 7 days are collected, so a new league's page is empty for its first week. Items that mostly trade in
   Divines drop out (converting their trades would mix in the Divine Orb's own cycle).
 

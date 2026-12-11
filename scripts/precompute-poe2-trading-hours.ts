@@ -34,6 +34,9 @@ const HOUR = 3600;
 /** At most this many hours per run (a first run takes 336, ~470 MB); the rest wait for the next run. */
 const MAX_FETCH = 400;
 const CONCURRENCY = 4;
+/** Stop starting fetches after this long, so a slow run (503s on old hours) still saves what it has
+ *  well inside the workflow step's 30-minute timeout. */
+const FETCH_BUDGET_MS = 20 * 60 * 1000;
 
 function arg(name: string): string | undefined {
   const i = process.argv.indexOf(`--${name}`);
@@ -114,10 +117,11 @@ async function main() {
 
   let next = 0;
   let unpublished = 0;
+  const deadline = Date.now() + FETCH_BUDGET_MS;
   const fetched: Stored[] = [];
   await Promise.all(
     Array.from({ length: CONCURRENCY }, async () => {
-      while (next < toFetch.length) {
+      while (next < toFetch.length && Date.now() < deadline) {
         const hour = toFetch[next++];
         const r = await fetchHour(hour);
         if (r) fetched.push(r);
@@ -125,7 +129,10 @@ async function main() {
       }
     })
   );
-  console.log(`Fetched ${fetched.length} hours; ${unpublished} not published or failed (retried next run).`);
+  const skipped = toFetch.length - next;
+  console.log(
+    `Fetched ${fetched.length} hours; ${unpublished} not published or failed${skipped ? `, ${skipped} left for the time budget` : ""} (retried next run).`
+  );
 
   const records = [...stored, ...fetched].sort((a, b) => a.hour - b.hour);
   const names = Object.fromEntries(Object.entries(POE2_EXCHANGE_NAME_TO_ID).map(([name, id]) => [id, name]));
