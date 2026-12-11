@@ -11,7 +11,10 @@ dispatch, and on pushes to prediction-algorithm files, `db/history.duckdb`, `db/
 (a merged league swap). It force-pushes an orphan `precompute-data` branch with `predictions.json`,
 `prices.json`, `history/`, `vercel.json`, and `poe2/` (Path of Exile 2: `prices.json` and
 `history/<League>/<League>.daily.<YYYY-MM>.csv` from `scripts/precompute-poe2-prices.ts`,
-`predictions.json` from `scripts/precompute-predictions.ts --game poe2`). The PoE2 steps can fail
+`predictions.json` from `scripts/precompute-predictions.ts --game poe2`, and `exchange-hours.jsonl.gz` +
+`trading-hours.json` from `scripts/precompute-poe2-trading-hours.ts` for Best trading hours: a rolling 14-day
+store of GGG's hourly trades, topped up each run; its log says how many hours were stored, fetched and
+missing, and how many days/items the page has). The PoE2 steps can fail
 without blocking PoE1; the publish carries the branch's previous `poe2/` files forward, like `history/`.
 
 The scripts only produce the current league's current month, so the publish step first copies the

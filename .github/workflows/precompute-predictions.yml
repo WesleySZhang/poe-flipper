@@ -60,6 +60,8 @@ on:
       - "lib/poe2-league.ts" # a merged PoE2 league swap: start predicting and snapshotting the new league now
       - "lib/poe2-ninja.ts"
       - "scripts/precompute-poe2-prices.ts"
+      - "scripts/precompute-poe2-trading-hours.ts" # Best trading hours (poe2/trading-hours.json)
+      - "lib/trading-hours.ts"
 
 permissions:
   contents: write
@@ -107,6 +109,14 @@ jobs:
         run: npx tsx --conditions=react-server scripts/precompute-predictions.ts --game poe2
         env:
           POE_NINJA_DISK_CACHE: .poe-ninja-cache
+
+      # Best trading hours (/trading-hours): a rolling 14-day store of GGG's hourly exchange trades
+      # (poe2/exchange-hours.jsonl.gz, read back from the branch and topped up with the new hours)
+      # and the page's figures (poe2/trading-hours.json). A first run downloads up to 336 hours.
+      - name: Update Path of Exile 2's best trading hours
+        continue-on-error: true
+        timeout-minutes: 30
+        run: npx tsx --conditions=react-server scripts/precompute-poe2-trading-hours.ts
 
       - name: Snapshot today's prices into the price-history CSVs
         run: npx tsx scripts/precompute-price-history.ts

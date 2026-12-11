@@ -120,6 +120,8 @@ opens its own pull request, `auto/poe2-league-swap`.
   **Deploy to production**.
 - **Too slow or wrong?** Run the workflow by hand with `poe2_league` (and `poe2_start`, YYYY-MM-DD)
   filled in, or locally `npm run league:sync-poe2 -- --league "Name" --start YYYY-MM-DD`.
+- **Best trading hours** starts empty with the new league: the daily job collects its hourly trades
+  and the page fills in after 7 days. Nothing to do.
 - **The ended league's history** (on your machine; the PoE2 data folder isn't in the repo):
   `npm run poe2:history` downloads it again in full from poe2scout and rebuilds
   `db/history-poe2.duckdb`. A league still trading at the last download is fetched again; a

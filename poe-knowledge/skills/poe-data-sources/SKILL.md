@@ -247,6 +247,13 @@ owner's play knowledge, `[unsure]` unchecked - never present these as settled.
   each ratio quote's own two sides (as PoE1); `volume_traded` ratios alone came out 20x off late in a
   league. A league's first exchange hour is a few hours after launch (Dawn of the Hunt: launch
   2025-04-04 ~20:00 UTC, first trades 00:00 the next day). `[verified]`
+- **PoE 2 prices follow the clock.** From the hourly exchange (each item's Exalted pair, units-weighted price per
+  hour, vs the surrounding 24 hours), over Forbidden Rites and Rise of the Abyssal: prices in Exalted ran lowest
+  around 05:00-12:00 UTC and highest around 18:00-23:00 UTC (up to ~13% apart market-wide), while the Divine Orb
+  ran the opposite way - so it's who is online and trading, not Exalted's value. Hours picked from two weeks still
+  paid off a month later for 64-79% of items with 5,000+ ex a day and a held-out gain of +2% or more (68% from a
+  league's first week). One hour's file is ~1.4 MB (every league); older hours often answer 503 "Temporarily
+  Unavailable" and work on a retry. `[verified]` (2026-12-11; `lib/trading-hours.ts`, the Best trading hours page)
 - GGG's leagues API ignores `realm=poe2` without auth (returns the PoE1 list). `[verified]`
 - PoE2 challenge leagues so far (first exchange hour): Dawn of the Hunt 2025-04-05, Rise of the
   Abyssal 2025-08-29, Fate of the Vaal 2025-12-12, Runes of Aldur 2026-05-29, Forbidden Rites

@@ -26,8 +26,9 @@ See [`TODO.md`](TODO.md) for open ideas and known gaps.
 
 The header's **PoE 1 / PoE 2** switch sets the game for the whole site and is remembered per browser. Pages about the
 current league show its name and league day under the page title.
-PoE 2 has only Flip Predictions (and its item pages), Currency Exchange Flip and the Past league simulator so far; the other
-pages are PoE 1 only and leave the nav in PoE 2 mode.
+PoE 2 has Flip Predictions (and its item pages), Currency Exchange Flip, Sold Listings and the Past league simulator; Divination
+Card Flips, Dust Value and the League tester are PoE 1 only, and Best trading hours is PoE 2 only. Each leaves the nav in the
+other game's mode.
 
 | Page | Path | What it's for |
 | --- | --- | --- |
@@ -36,6 +37,7 @@ pages are PoE 1 only and leave the nav in PoE 2 mode.
 | **Divination Card Flips** | `/divination-cards` | Cards whose full stack costs less than the reward it turns into. |
 | **Dust Value** | `/dust-value` | Uniques ranked by Thaumaturgic Dust per chaos, for disenchanting in Kingsmarch. |
 | **Sold Listings** | `/sold-listings` | Trade site listings the sold listing tracker followed: what sold, at what price, after how long. |
+| **Best trading hours** | `/trading-hours` | PoE 2: when in the day each exchange item usually trades cheapest and dearest, in your local time. |
 | **Item detail** | `/item/<category>/<Item_Name>`, PoE2: `/poe2/item/<category>/<Item_Name>` | Everything the app knows about one item. |
 | **Past league simulator** | `/past-league-simulator` | Replays a finished league to compare predictions with what happened. PoE 1 (Allflame, Mirage) is scored by a model trained without that league; PoE 2 (Forbidden Rites, Runes of Aldur, Fate of the Vaal, Rise of the Abyssal, Dawn of the Hunt) by the shipped model, which never trains on PoE 2. PoE 2 has a Chaos tab, at Chaos Orb's price on the replayed day. Each league tab shows its game version (`lib/mirage-league.ts`). |
 | **League tester** | `/current-league-tester` | Applies an item's historical growth to a price you type in. |
@@ -170,6 +172,23 @@ picks which.
   listings are followed against the limit; a red line means it's reached and new listings are
   being skipped.
 
+### Best trading hours
+
+PoE 2 only. From the last 14 days of GGG's hourly Currency Exchange data (each item's Exalted pair), each hour's price vs the
+surrounding 24 hours' average, averaged by hour of day (`lib/trading-hours.ts`):
+
+- **Whole market:** a 24-hour strip in your local time. Highlighted hours are cheaper than usual (buy), black ones dearer (sell);
+  the current hour is outlined.
+- **Table:** items with a steady pattern, with their cheapest (**Buy at**) and dearest (**Sell at**) hour, and **Gain**: what
+  buying at the one and selling at the other made on days the hours weren't picked from (the window's two halves, both
+  ways). Items need 5,000ex traded a day and a gain of at least +2%.
+- **Why it works:** it's who is trading, not what items are worth. Over Forbidden Rites and Rise of the Abyssal, prices in
+  Exalted were lowest around 05:00-12:00 UTC and highest around 18:00-23:00 UTC, while the Divine Orb ran the opposite
+  way. Hours picked from two weeks still paid off a month later for 64-79% of shown items (68% from a league's first week).
+  It helps most when buying or selling at the going price; a patient order already gets a good price.
+- Nothing shows until 7 days are collected, so a new league's page is empty for its first week. Items that mostly trade in
+  Divines drop out (converting their trades would mix in the Divine Orb's own cycle).
+
 ### Item detail page
 
 Reached from any item name, or from the header search (the current game's items only). Opening an
@@ -258,6 +277,7 @@ never triggers a Vercel deploy. Each run replaces the branch with fresh files:
 | --- | --- | --- |
 | `prices.json` (~1.7 MB) | `scripts/precompute-price-snapshot.ts` | poe.ninja's whole price map (price, type, sparkline, seller count, poe.ninja id) plus which categories had listings. The detail page, search and Past league simulator read this instead of calling poe.ninja. |
 | `predictions.json` (~20 MB, ~5 MB gzipped) | `scripts/precompute-predictions.ts` | Every item's prediction for every "Days ahead" from 1 to 30. |
+| `poe2/exchange-hours.jsonl.gz`, `poe2/trading-hours.json` | `scripts/precompute-poe2-trading-hours.ts` | Best trading hours: a rolling 14-day store of the current league's hourly Exalted-pair trades (each run downloads only the hours it lacks; ~1.4 MB per hour from GGG, often a 503 for older hours, retried next run) and the page's figures. `--league`/`--now`/`--store`/`--out` replay a past league; `TRADING_HOURS_FILE` points the app at a local file. |
 | `poe2/prices.json`, `poe2/history/<League>/*.csv` | `scripts/precompute-poe2-prices.ts` | Path of Exile 2's price snapshot (item pages and search read it) and daily prices (they extend the current league's chart line past the last poe2scout download; missed days rebuilt from the sparkline, like PoE1's). In Exalted. |
 | `poe2/predictions.json` (~1.5 MB) | `scripts/precompute-predictions.ts --game poe2` | The same predictions for Path of Exile 2. The PoE2 steps may fail without blocking PoE1; the branch then keeps the previous PoE2 files. |
 | `current-league-chart.json` (~4 MB) | `scripts/build-current-league-chart.ts` | The current league's chart lines, pre-parsed from the CSVs below, so the server reads one small file instead of ~60 MB of CSVs. If it's missing or for another league, the server parses the CSVs (slow). |
@@ -585,7 +605,7 @@ The app deploys to Vercel as a normal Next.js project; nothing is trained in pro
 | --- | --- |
 | `app/page.tsx` | Flip Predictions (renders `components/dashboard.tsx`; code/routes still say "flip-suggestions") |
 | `app/item/[category]/[key]/page.tsx` | An item's page; PoE2's `/poe2/item/...` is rewritten to it with `?game=poe2` (`next.config.ts`) |
-| `app/currency_exchange_flip/`, `app/divination-cards/`, `app/dust-value/`, `app/sold-listings/`, `app/past-league-simulator/` (`/mirage-simulator` redirects there), `app/current-league-tester/` | Other pages |
+| `app/currency_exchange_flip/`, `app/divination-cards/`, `app/dust-value/`, `app/sold-listings/`, `app/trading-hours/`, `app/past-league-simulator/` (`/mirage-simulator` redirects there), `app/current-league-tester/` | Other pages |
 | `app/api/[...path]/route.ts`, `app/api/_routes/*.ts` | The JSON endpoints (Route Handlers, not Server Actions): one catch-all route that hands each `/api/<name>` to its handler file, so all of them are one Vercel function (Hobby allows 12) |
 | `proxy.ts`, `lib/site-auth.ts` | Password gate |
 
@@ -627,6 +647,7 @@ The app deploys to Vercel as a normal Next.js project; nothing is trained in pro
 | --- | --- |
 | `lib/poe-ninja.ts` | poe.ninja client, item keys, display names, poewiki links |
 | `lib/poe2-ninja.ts` | poe.ninja's PoE2 prices, converted to Exalted |
+| `lib/trading-hours.ts`, `lib/poe2-trading-hours.ts` | Best trading hours: the hour-of-day figures (shared by the daily script and tests) and the page's reader of `poe2/trading-hours.json` |
 | `lib/poe2-price-snapshot.ts`, `lib/poe2-current-league-history.ts` | PoE2's `poe2/prices.json` and `poe2/history/` from the `precompute-data` branch |
 | `lib/price-snapshot.ts` | Reads/builds `prices.json` |
 | `lib/faustus.ts`, `lib/faustus-gold.ts` | Currency Exchange client (Chaos and Divine markets per item) and gold costs |

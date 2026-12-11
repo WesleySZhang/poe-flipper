@@ -57,6 +57,8 @@ sync with this. In short, in order:
    - The ended league's full history is a local step (the data folder is outside the repo). Run
      `npm run poe2:history`, then add the league to `SIMULATED_LEAGUES_BY_GAME.poe2` with the last
      day it prints, and commit `db/history-poe2.duckdb`.
+   - Best trading hours (`/trading-hours`) starts again with a new league: the daily job's 14-day store keeps
+     one league only, and the page shows "Collecting" until 7 days are in.
    - poe2scout's raw files are cached; the download refetches any league that was still trading at
      the last download. poe2scout can keep a league marked "current" after it ends, so league end
      dates come from the exchange instead.
