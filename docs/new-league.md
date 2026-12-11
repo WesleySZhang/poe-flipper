@@ -120,6 +120,17 @@ opens its own pull request, `auto/poe2-league-swap`.
   **Deploy to production**.
 - **Too slow or wrong?** Run the workflow by hand with `poe2_league` (and `poe2_start`, YYYY-MM-DD)
   filled in, or locally `npm run league:sync-poe2 -- --league "Name" --start YYYY-MM-DD`.
+- **Launch day, the fast way:** GitHub starts the scheduled check 10-14 hours late. Instead, once
+  `https://poe.ninja/poe2/api/economy/leagues` lists the league, copy its exact `id` and run
+  **Check for a new league** with `poe2_league` = that id and `poe2_start` = the launch date. With
+  `poe2_start` filled in it skips the exchange-market check (GGG's data lags ~2 h), so it works
+  straight away. Merge the PR, then Deploy to production, then run **Track sold listings** by hand
+  (otherwise the PoE 2 sold page waits for the next scheduled run).
+- **New poe.ninja categories:** compare poe.ninja's PoE 2 economy sidebar with
+  `POE2_EXCHANGE_TYPES` / `POE2_UNIQUE_TYPES` (`lib/poe2-ninja.ts`); nothing checks this for you.
+- **The first days' predictions:** on days 0-1 the model only matches the plain past-league average
+  (`ml/README.md` section 14). From day 3 on it beats that average. Trust the ranking more than the
+  % sizes: past leagues' day-0 30-day moves ranged from x0.8 to x13.
 - **The ended league's history** (on your machine; the PoE2 data folder isn't in the repo):
   `npm run poe2:history` downloads it again in full from poe2scout and rebuilds
   `db/history-poe2.duckdb`. A league still trading at the last download is fetched again; a

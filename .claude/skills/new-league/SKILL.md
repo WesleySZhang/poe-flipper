@@ -54,6 +54,11 @@ sync with this. In short, in order:
    - Merge the PR, check `poe2/prices.json` names the new league, then Deploy to production.
    - Manual override: the workflow's `poe2_league` / `poe2_start` inputs, or
      `npm run league:sync-poe2 -- --league "Name" --start YYYY-MM-DD`.
+   - Launch day: don't wait for the scheduled check (GitHub starts it 10-14 h late). Once poe.ninja's
+     PoE2 leagues list shows the league, dispatch with `poe2_league` (its exact id) and `poe2_start`
+     (filling the date skips the exchange-market check, whose data lags ~2 h). Merge, deploy, then
+     dispatch "Track sold listings". Also compare poe.ninja's PoE2 categories with
+     `POE2_EXCHANGE_TYPES` / `POE2_UNIQUE_TYPES`; nothing checks them automatically.
    - The ended league's full history is a local step (the data folder is outside the repo). Run
      `npm run poe2:history`, then add the league to `SIMULATED_LEAGUES_BY_GAME.poe2` with the last
      day it prints, and commit `db/history-poe2.duckdb`.
