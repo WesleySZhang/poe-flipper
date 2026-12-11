@@ -160,6 +160,8 @@ interface ItemHistoryRowProps {
   tradeUrl?: string;
   /** PoE1 by default. A PoE2 row fetches PoE2's history and links to the PoE2 item page and poe2wiki. */
   game?: Game;
+  /** The league being replayed (Past league simulator) - see PriceHistoryChart's actualLeague prop. */
+  actualLeague?: string;
   /** See UseItemHistoryExpandArgs.baseDivisor. */
   baseDivisor?: number;
 }
@@ -187,6 +189,7 @@ export function ItemHistoryRow({
   expandable = true,
   tradeUrl,
   game = "poe1",
+  actualLeague,
   baseDivisor,
 }: ItemHistoryRowProps) {
   const { expanded, hasExpandedOnce, state, predictedCurve, toggle } = useItemHistoryExpand({
@@ -308,6 +311,7 @@ export function ItemHistoryRow({
                     predictedCurve={predictedCurve}
                     priceUnit={priceUnit}
                     game={game}
+                    actualLeague={actualLeague}
                   />
                 </div>
               )}

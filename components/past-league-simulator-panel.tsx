@@ -370,6 +370,7 @@ export function PastLeagueSimulatorPanel({ game }: { game: Game }) {
                 priceUnit={priceUnit}
                 baseDivisor={chaosDivisor}
                 game={game}
+                actualLeague={league}
                 fields={[
                   {
                     label: "Confidence",
@@ -458,6 +459,7 @@ export function PastLeagueSimulatorPanel({ game }: { game: Game }) {
                   priceUnit={priceUnit}
                   baseDivisor={chaosDivisor}
                   game={game}
+                  actualLeague={league}
                   colSpan={8}
                 >
                   <TableCell className="hidden sm:table-cell">

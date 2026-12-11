@@ -43,6 +43,8 @@ interface ItemHistoryCardProps {
   tradeUrl?: string;
   /** See ItemHistoryRow's identical prop. */
   game?: Game;
+  /** The league being replayed (Past league simulator) - see PriceHistoryChart's actualLeague prop. */
+  actualLeague?: string;
   /** See ItemHistoryRow's identical prop. */
   baseDivisor?: number;
 }
@@ -71,6 +73,7 @@ export function ItemHistoryCard({
   expandable = true,
   tradeUrl,
   game = "poe1",
+  actualLeague,
   baseDivisor,
 }: ItemHistoryCardProps) {
   const { expanded, hasExpandedOnce, state, predictedCurve, toggle } = useItemHistoryExpand({
@@ -186,6 +189,7 @@ export function ItemHistoryCard({
                   predictedCurve={predictedCurve}
                   priceUnit={priceUnit}
                   game={game}
+                  actualLeague={actualLeague}
                 />
               </div>
             )}
