@@ -21,14 +21,17 @@ import { GameToggle } from "@/components/game-toggle";
 import { GAMES, type Game } from "@/lib/games";
 import { currentLeagueDay } from "@/lib/league-day";
 
-// `poe1Only`: hidden in PoE 2 mode (the site-wide game, lib/use-game.ts) - PoE 2 has Flip
-// Predictions, Currency Exchange Flip, the Past league simulator and Sold Listings so far. Hidden with CSS (`poe2:hidden`), so there's no flash before hydration.
+// `poe1Only`: hidden in PoE 2 mode (the site-wide game, lib/use-game.ts); `poe2Only`: hidden in
+// PoE 1 mode. PoE 2 has Flip Predictions, Currency Exchange Flip, Sold Listings, Best trading hours
+// and the Past league simulator so far. Hidden with CSS (`poe2:hidden` / `poe1:hidden`), so there's
+// no flash before hydration.
 const NAV_LINKS = [
   { href: "/", label: "Flip Predictions" },
   { href: "/currency_exchange_flip", label: "Currency Exchange Flip" },
   { href: "/divination-cards", label: "Divination Card Flips", poe1Only: true },
   { href: "/dust-value", label: "Dust Value", poe1Only: true },
   { href: "/sold-listings", label: "Sold Listings" },
+  { href: "/trading-hours", label: "Best trading hours", poe2Only: true },
 ];
 
 // Testing/simulation utilities, not same-day-actionable tools - grouped under one "Testing" menu so
@@ -99,6 +102,7 @@ export function AppHeader({ title, league }: { title: string; league?: "selected
                   className={cn(
                     "px-2 py-2 text-sm hover:bg-muted",
                     "poe1Only" in l && l.poe1Only && "poe2:hidden",
+                    "poe2Only" in l && l.poe2Only && "poe1:hidden",
                     pathname === l.href ? "font-bold underline decoration-[3px] underline-offset-[6px]" : "text-muted-foreground"
                   )}
                 >
@@ -115,7 +119,7 @@ export function AppHeader({ title, league }: { title: string; league?: "selected
         <NavigationMenu className="hidden xl:flex" aria-label="Pages">
           <NavigationMenuList>
             {NAV_LINKS.map((l) => (
-              <NavigationMenuItem key={l.href} className={cn(l.poe1Only && "poe2:hidden")}>
+              <NavigationMenuItem key={l.href} className={cn(l.poe1Only && "poe2:hidden", l.poe2Only && "poe1:hidden")}>
                 <NavigationMenuLink
                   active={pathname === l.href}
                   render={<Link href={l.href} />}

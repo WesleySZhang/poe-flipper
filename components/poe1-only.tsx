@@ -22,6 +22,21 @@ export function Poe1Only({ children }: { children: React.ReactNode }) {
   );
 }
 
+/** PoE 2-only counterpart of Poe1Only. */
+export function Poe2Only({ children }: { children: React.ReactNode }) {
+  const game = useGame();
+  if (game === null) return null;
+  if (game === "poe2") return children;
+  return (
+    <div className="flex flex-col items-start gap-3 border-t-[3px] border-foreground pt-4">
+      <p className="text-sm">PoE 2 only.</p>
+      <Button size="sm" onClick={() => setGame("poe2")}>
+        Switch to PoE 2
+      </Button>
+    </div>
+  );
+}
+
 /** Makes the site follow the game of the item page being viewed (from a link or search result).
  *  Once, on arrival: switching games from the header afterwards leaves the page (GameToggle) and
  *  must not be undone here. */

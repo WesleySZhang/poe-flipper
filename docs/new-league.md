@@ -131,6 +131,8 @@ opens its own pull request, `auto/poe2-league-swap`.
 - **The first days' predictions:** on days 0-1 the model only matches the plain past-league average
   (`ml/README.md` section 14). From day 3 on it beats that average. Trust the ranking more than the
   % sizes: past leagues' day-0 30-day moves ranged from x0.8 to x13.
+- **Best trading hours** starts empty with the new league: the daily job collects its hourly trades
+  and the page fills in after 7 days. Nothing to do.
 - **The ended league's history** (on your machine; the PoE2 data folder isn't in the repo):
   `npm run poe2:history` downloads it again in full from poe2scout and rebuilds
   `db/history-poe2.duckdb`. A league still trading at the last download is fetched again; a

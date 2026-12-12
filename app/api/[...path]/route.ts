@@ -13,6 +13,7 @@ import * as pastLeagueSimulation from "../_routes/past-league-simulation";
 import * as predictItem from "../_routes/predict-item";
 import * as priceHistory from "../_routes/price-history";
 import * as soldListings from "../_routes/sold-listings";
+import * as tradingHours from "../_routes/trading-hours";
 
 /**
  * Every /api/* endpoint, in ONE Route Handler. Vercel deploys each route as its own serverless
@@ -43,6 +44,7 @@ const ROUTES: Record<string, RouteModule> = {
   "predict-item": predictItem,
   "price-history": priceHistory,
   "sold-listings": soldListings,
+  "trading-hours": tradingHours,
 };
 
 async function dispatch(method: "GET" | "POST", request: Request, path: string[]): Promise<Response> {
