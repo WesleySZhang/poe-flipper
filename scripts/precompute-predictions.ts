@@ -60,9 +60,18 @@ function itemKey(s: FlipSuggestion): string {
   return `${s.category}|${s.historyName}|${s.variant ?? ""}`;
 }
 
+/** PoE2's file isn't written before this league day. The page shows only the file's items once there
+ *  is one, and poe.ninja lists few at launch (26 three hours into Conquerors of Wraeclast), so a
+ *  file would hide everything listed later that day. Without one the page predicts from live prices. */
+const POE2_FIRST_DAY = 3;
+
 async function main() {
   installRawResponseCache(); // share poe.ninja responses with the other daily-job scripts - see raw-response-cache.ts
   const currentDay = currentLeagueDay(CURRENT_LEAGUE_START_DATE);
+  if (GAME === "poe2" && currentDay < POE2_FIRST_DAY) {
+    console.log(`PoE2 league day ${currentDay}: no predictions file before day ${POE2_FIRST_DAY}, the page uses live prices.`);
+    return;
+  }
   const durations: number[] = [];
   for (let d = CURVE_MIN_DURATION_DAYS; d <= CURVE_MAX_DURATION_DAYS; d++) durations.push(d);
 

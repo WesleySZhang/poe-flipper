@@ -247,6 +247,10 @@ owner's play knowledge, `[unsure]` unchecked - never present these as settled.
   each ratio quote's own two sides (as PoE1); `volume_traded` ratios alone came out 20x off late in a
   league. A league's first exchange hour is a few hours after launch (Dawn of the Hunt: launch
   2025-04-04 ~20:00 UTC, first trades 00:00 the next day). `[verified]`
+- **poe.ninja's PoE2 quote currency changes:** `core.primary` was `exalted` in Conquerors of Wraeclast's first
+  hours and `divine` in older leagues; `core.rates` is how many of each currency one primary buys (the stash
+  overview's can be empty). Read the unit, never assume it (`exaltedPerUnit` in `lib/poe2-ninja.ts`). PoE2 1.0
+  also added permanent "Early Access" leagues, which aren't challenge leagues. `[verified]` (2026-12-11)
 - GGG's leagues API ignores `realm=poe2` without auth (returns the PoE1 list). `[verified]`
 - PoE2 challenge leagues so far (first exchange hour): Dawn of the Hunt 2025-04-05, Rise of the
   Abyssal 2025-08-29, Fate of the Vaal 2025-12-12, Runes of Aldur 2026-05-29, Forbidden Rites

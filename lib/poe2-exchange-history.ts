@@ -86,8 +86,8 @@ export async function endHour(league: string, from: number, latest: number): Pro
   return (await firstTrue(lo, latest, gone)) - HOUR;
 }
 
-/** A challenge league's name, not a permanent or private one ("Standard", "HC Forbidden Rites",
+/** A challenge league's name, not a permanent or private one ("Standard", "Early Access" (since 1.0), "HC Forbidden Rites",
  *  "Full Release Stallathon (PL88398)"). Hardcore and SSF variants are left out. */
 export function isChallengeLeague(name: string): boolean {
-  return !/^(Standard|Hardcore|HC |SSF |Solo Self-Found)/i.test(name) && !/\(PL\d+\)$/.test(name);
+  return !/^(Standard|Hardcore|Early Access|HC |SSF |Solo Self-Found)/i.test(name) && !/\(PL\d+\)$/.test(name);
 }

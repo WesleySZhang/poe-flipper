@@ -11,7 +11,9 @@ dispatch, and on pushes to prediction-algorithm files, `db/history.duckdb`, `db/
 (a merged league swap). It force-pushes an orphan `precompute-data` branch with `predictions.json`,
 `prices.json`, `history/`, `vercel.json`, and `poe2/` (Path of Exile 2: `prices.json` and
 `history/<League>/<League>.daily.<YYYY-MM>.csv` from `scripts/precompute-poe2-prices.ts`,
-`predictions.json` from `scripts/precompute-predictions.ts --game poe2`). The PoE2 steps can fail
+`predictions.json` from `scripts/precompute-predictions.ts --game poe2`, not written on league days 0-2: the
+page then predicts from live prices, so items listed during launch show up. `prices.json` is refused while
+poe.ninja lists under 50 currencies or 100 uniques, also normal at launch). The PoE2 steps can fail
 without blocking PoE1; the publish carries the branch's previous `poe2/` files forward, like `history/`.
 
 The scripts only produce the current league's current month, so the publish step first copies the
