@@ -13,6 +13,8 @@ import { MobileSortControl } from "@/components/mobile-sort-control";
 import { Pagination } from "@/components/pagination";
 import { PoeItemTooltip } from "@/components/poe-item-tooltip";
 import { SearchInput } from "@/components/search-input";
+import { NumericRangeFilter, isWithinRange, type NumericRange } from "@/components/numeric-range-filter";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { TradeSiteLink } from "@/components/trade-site-link";
 import { sortByKey, toggleSort, type SortState } from "@/lib/sort";
 import {
@@ -46,6 +48,21 @@ const TAB_TITLE: Record<Tab, string> = {
 };
 // The end date's sort label per tab; on Unsold it's the expiry, or the last check for one still up.
 const ENDED_LABEL: Record<Tab, string> = { sold: "Sold", unsold: "Last seen" };
+
+/** A price in divines within the range; one with no known rate (undefined) never is. */
+function inPriceRange(divines: number | undefined, range: NumericRange): boolean {
+  return divines !== undefined && Number.isFinite(divines) && isWithinRange(divines, range);
+}
+
+// The sold (on Unsold: expired / last seen) date filter, in days back from the page load; "any" = no limit.
+const ENDED_WITHIN = [
+  { key: "any", label: "Any time" },
+  { key: "1", label: "Last 24 hours" },
+  { key: "3", label: "Last 3 days" },
+  { key: "7", label: "Last 7 days" },
+  { key: "30", label: "Last 30 days" },
+] as const;
+type EndedWithin = (typeof ENDED_WITHIN)[number]["key"];
 
 // Listings still up count as unsold.
 function tabOf(t: TrackedListing): Tab {
@@ -256,11 +273,21 @@ function SoldListingsGamePanel({ game }: { game: Game }) {
   }, [tabListings]);
 
   const normalizedSearch = searchText.trim().toLowerCase();
+  // Price in divines at today's rates, like the price sort; with a bound set, a listing whose
+  // currency has no rate can't be placed, so it's left out (see inPriceRange).
+  const [priceRange, setPriceRange] = useState<NumericRange>({});
+  const priceFiltered = priceRange.min !== undefined || priceRange.max !== undefined;
+  const [endedWithin, setEndedWithin] = useState<EndedWithin>("any");
+  const endedSinceMs = endedWithin === "any" ? undefined : Date.parse(loadedAt) - Number(endedWithin) * 24 * 60 * 60 * 1000;
   const visible = useMemo(
     () =>
       sortByKey(
         tabListings.filter(
-          (t) => (pickedSearches.size === 0 || t.searches.some((l) => pickedSearches.has(l))) && matchesSearch(t, normalizedSearch)
+          (t) =>
+            (pickedSearches.size === 0 || t.searches.some((l) => pickedSearches.has(l))) &&
+            matchesSearch(t, normalizedSearch) &&
+            (!priceFiltered || inPriceRange(priceInDivines(currentPrice(t), file?.chaosRates), priceRange)) &&
+            (endedSinceMs === undefined || Date.parse(endedAt(t)) >= endedSinceMs)
         ),
         sort,
         (t, key) => {
@@ -279,7 +306,7 @@ function SoldListingsGamePanel({ game }: { game: Game }) {
           }
         }
       ),
-    [tabListings, pickedSearches, normalizedSearch, sort, loadedAt, file?.chaosRates]
+    [tabListings, pickedSearches, normalizedSearch, sort, loadedAt, file?.chaosRates, priceFiltered, priceRange, endedSinceMs]
   );
   const pageCount = Math.max(1, Math.ceil(visible.length / PAGE_SIZE));
   const pageStart = Math.min(page, pageCount - 1) * PAGE_SIZE;
@@ -300,6 +327,16 @@ function SoldListingsGamePanel({ game }: { game: Game }) {
     if (next.has(label)) next.delete(label);
     else next.add(label);
     changePickedSearches(next);
+  }
+
+  function changePriceRange(range: NumericRange) {
+    setPriceRange(range);
+    setPage(0);
+  }
+
+  function changeEndedWithin(value: EndedWithin) {
+    setEndedWithin(value);
+    setPage(0);
   }
 
   function changeSearchText(text: string) {
@@ -416,20 +453,38 @@ function SoldListingsGamePanel({ game }: { game: Game }) {
             )}
           </div>
         )}
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
           <SearchInput value={searchText} onChange={changeSearchText} placeholder="Search items or mods..." />
+          <NumericRangeFilter label="price (d)" onChange={changePriceRange} />
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-medium whitespace-nowrap">{ENDED_LABEL[tab]}</span>
+            <Select value={endedWithin} onValueChange={(value) => changeEndedWithin(value as EndedWithin)}>
+              <SelectTrigger className="h-8 w-36" size="sm" aria-label={`${ENDED_LABEL[tab]} within`}>
+                <SelectValue>{(value: EndedWithin) => ENDED_WITHIN.find((o) => o.key === value)?.label ?? value}</SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                {ENDED_WITHIN.map((o) => (
+                  <SelectItem key={o.key} value={o.key}>
+                    {o.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
           {!isPending && file && listings.length > 0 && (
-            <MobileSortControl
-              allWidths
-              options={[
-                { key: "ended", label: ENDED_LABEL[tab] },
-                { key: "listed", label: "Listed" },
-                { key: "price", label: "Price" },
-                { key: "duration", label: "Time up" },
-              ]}
-              sort={sort}
-              onSort={handleSort}
-            />
+            <div className="w-full sm:ml-auto sm:w-auto">
+              <MobileSortControl
+                allWidths
+                options={[
+                  { key: "ended", label: ENDED_LABEL[tab] },
+                  { key: "listed", label: "Listed" },
+                  { key: "price", label: "Price" },
+                  { key: "duration", label: "Time up" },
+                ]}
+                sort={sort}
+                onSort={handleSort}
+              />
+            </div>
           )}
         </div>
         {isPending && (
