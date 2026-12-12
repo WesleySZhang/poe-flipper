@@ -504,6 +504,19 @@ have its own model.
 
 Not checked: PoE2 1.0 (2026-12-11) - every training league is early access.
 
+**The first days** (checked 2026-12-10). Replayed through the simulator with the holdout models on
+days 0, 1 and 3, horizons 7 and 30, against the past-league average (`baselineRatio`):
+- **Day 0:** slightly worse. Exalted Spearman is 0.01 lower on average, and lower in 4 of 5
+  leagues at h7. Divine log error is 0.02-0.08 higher at h7 in all 5 leagues, and higher in 4 of 5
+  at h30.
+- **Day 1:** a tie.
+- **Day 3:** the model wins (e.g. Dawn of the Hunt h7, divine Spearman 0.52 vs 0.32).
+
+Its day-0 divine forecasts are lower than the average's (median h30 x0.27-0.41 vs x0.34-0.60). The
+outcome was lower than both in 3 leagues and higher in 2, so this isn't a one-way bias. Realised
+day-0 h30 exalted medians ran from x0.82 to x12.95 across leagues, so no model gets the level
+right at launch. Left as is: the gaps are small and rankings tie.
+
 **Shipped** (2026-12-08) as `lib/models/predictor-poe2.json` (the final model, all five leagues);
 Flip Predictions' PoE2 switch and the precompute job use it, and the Past league simulator replays
 each PoE2 league with its holdout model (`lib/models/holdout/poe2/`). Parity: TypeScript matches
