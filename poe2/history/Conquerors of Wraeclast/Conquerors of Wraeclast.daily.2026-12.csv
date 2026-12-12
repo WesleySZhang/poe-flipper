@@ -1,0 +1,895 @@
+League;Date;Kind;Type;Name;Value;Confidence
+Conquerors of Wraeclast;2026-12-12;currency;Currency;Orb of Alchemy;0.4398;High
+Conquerors of Wraeclast;2026-12-12;currency;Currency;Orb of Annulment;5.2;High
+Conquerors of Wraeclast;2026-12-12;currency;Currency;Architect's Orb;10;High
+Conquerors of Wraeclast;2026-12-12;currency;Currency;Artificer's Orb;0.4062;High
+Conquerors of Wraeclast;2026-12-12;currency;Currency;Chaos Orb;2.5;High
+Conquerors of Wraeclast;2026-12-12;currency;Currency;Orb of Augmentation;0.02523;High
+Conquerors of Wraeclast;2026-12-12;currency;Currency;Glassblower's Bauble;0.4465;High
+Conquerors of Wraeclast;2026-12-12;currency;Currency;Orb of Chance;1.43;High
+Conquerors of Wraeclast;2026-12-12;currency;Currency;Divine Orb;51.83;High
+Conquerors of Wraeclast;2026-12-12;currency;Currency;Arcanist's Etcher;0.1988;High
+Conquerors of Wraeclast;2026-12-12;currency;Currency;Greater Regal Orb;1.47;High
+Conquerors of Wraeclast;2026-12-12;currency;Currency;Lesser Jeweller's Orb;0.2973;High
+Conquerors of Wraeclast;2026-12-12;currency;Currency;Perfect Chaos Orb;25.39;High
+Conquerors of Wraeclast;2026-12-12;currency;Currency;Perfect Exalted Orb;22.68;High
+Conquerors of Wraeclast;2026-12-12;currency;Currency;Perfect Jeweller's Orb;62.04;High
+Conquerors of Wraeclast;2026-12-12;currency;Currency;Perfect Regal Orb;5.31;High
+Conquerors of Wraeclast;2026-12-12;currency;Currency;Regal Orb;0.1962;High
+Conquerors of Wraeclast;2026-12-12;currency;Currency;Armourer's Scrap;0.2197;High
+Conquerors of Wraeclast;2026-12-12;currency;Currency;Crystallised Corruption;6.83;High
+Conquerors of Wraeclast;2026-12-12;currency;Currency;Fracturing Orb;197;High
+Conquerors of Wraeclast;2026-12-12;currency;Currency;Hinekora's Lock;1918;High
+Conquerors of Wraeclast;2026-12-12;currency;Currency;Artificer's Shard;0.2683;High
+Conquerors of Wraeclast;2026-12-12;currency;Currency;Chance Shard;0.2785;High
+Conquerors of Wraeclast;2026-12-12;currency;Currency;Kopec's Orb of Sacrifice;5;High
+Conquerors of Wraeclast;2026-12-12;currency;Currency;Vaal Blacksmith's Infuser;2;High
+Conquerors of Wraeclast;2026-12-12;currency;Currency;Gemcutter's Prism;1.54;High
+Conquerors of Wraeclast;2026-12-12;currency;Currency;Greater Chaos Orb;6.28;High
+Conquerors of Wraeclast;2026-12-12;currency;Currency;Greater Exalted Orb;6.1;High
+Conquerors of Wraeclast;2026-12-12;currency;Currency;Greater Jeweller's Orb;6.11;High
+Conquerors of Wraeclast;2026-12-12;currency;Currency;Greater Orb of Augmentation;0.2289;High
+Conquerors of Wraeclast;2026-12-12;currency;Currency;Greater Orb of Transmutation;0.2776;High
+Conquerors of Wraeclast;2026-12-12;currency;Currency;Orb of Extraction;15;High
+Conquerors of Wraeclast;2026-12-12;currency;Currency;Perfect Orb of Augmentation;3.53;High
+Conquerors of Wraeclast;2026-12-12;currency;Currency;Perfect Orb of Transmutation;3.24;High
+Conquerors of Wraeclast;2026-12-12;currency;Currency;Regal Shard;0.1111;High
+Conquerors of Wraeclast;2026-12-12;currency;Currency;Orb of Transmutation;0.03435;High
+Conquerors of Wraeclast;2026-12-12;currency;Currency;Vaal Catalysing Infuser;6;High
+Conquerors of Wraeclast;2026-12-12;currency;Currency;Vaal Orb;0.2547;High
+Conquerors of Wraeclast;2026-12-12;currency;Currency;Vaal Cultivation Orb;37.44;High
+Conquerors of Wraeclast;2026-12-12;currency;Currency;Blacksmith's Whetstone;0.4933;High
+Conquerors of Wraeclast;2026-12-12;currency;Currency;Scroll of Wisdom;0.004406;High
+Conquerors of Wraeclast;2026-12-12;currency;Fragments;Cowardly Fate;14.21;High
+Conquerors of Wraeclast;2026-12-12;currency;Fragments;Twilight Reliquary Key;1.58;High
+Conquerors of Wraeclast;2026-12-12;currency;Fragments;Kulemak's Invitation;34.27;High
+Conquerors of Wraeclast;2026-12-12;currency;Fragments;Origin Cradle;100.6;High
+Conquerors of Wraeclast;2026-12-12;currency;Fragments;Ancient Crisis Fragment;61.5;High
+Conquerors of Wraeclast;2026-12-12;currency;Fragments;Deadly Fate;17.53;High
+Conquerors of Wraeclast;2026-12-12;currency;Fragments;Faded Crisis Fragment;50;High
+Conquerors of Wraeclast;2026-12-12;currency;Fragments;Origin Spark;119.6;High
+Conquerors of Wraeclast;2026-12-12;currency;Fragments;Victorious Fate;16.37;High
+Conquerors of Wraeclast;2026-12-12;currency;Fragments;Weathered Crisis Fragment;54.5;High
+Conquerors of Wraeclast;2026-12-12;currency;Abyss;Amanamu's Gaze;155.5;High
+Conquerors of Wraeclast;2026-12-12;currency;Abyss;Ancient Collarbone;36.04;High
+Conquerors of Wraeclast;2026-12-12;currency;Abyss;Ancient Jawbone;61.02;High
+Conquerors of Wraeclast;2026-12-12;currency;Abyss;Ancient Rib;27.23;High
+Conquerors of Wraeclast;2026-12-12;currency;Abyss;Gnawed Jawbone;4.14;High
+Conquerors of Wraeclast;2026-12-12;currency;Abyss;Preserved Cranium;8.11;High
+Conquerors of Wraeclast;2026-12-12;currency;Abyss;Preserved Jawbone;6.02;High
+Conquerors of Wraeclast;2026-12-12;currency;Abyss;Gnawed Collarbone;2.3;High
+Conquerors of Wraeclast;2026-12-12;currency;Abyss;Gnawed Rib;1.49;High
+Conquerors of Wraeclast;2026-12-12;currency;Abyss;Preserved Collarbone;10.2;High
+Conquerors of Wraeclast;2026-12-12;currency;Abyss;Preserved Rib;10.76;High
+Conquerors of Wraeclast;2026-12-12;currency;UncutGems;Uncut Skill Gem (Level 12);0.7885;High
+Conquerors of Wraeclast;2026-12-12;currency;UncutGems;Uncut Skill Gem (Level 14);0.834;High
+Conquerors of Wraeclast;2026-12-12;currency;UncutGems;Uncut Skill Gem (Level 15);1.23;High
+Conquerors of Wraeclast;2026-12-12;currency;UncutGems;Uncut Skill Gem (Level 17);2.91;High
+Conquerors of Wraeclast;2026-12-12;currency;UncutGems;Uncut Skill Gem (Level 19);5.12;High
+Conquerors of Wraeclast;2026-12-12;currency;UncutGems;Uncut Skill Gem (Level 5);0.9621;High
+Conquerors of Wraeclast;2026-12-12;currency;UncutGems;Uncut Skill Gem (Level 7);1.52;High
+Conquerors of Wraeclast;2026-12-12;currency;UncutGems;Uncut Skill Gem (Level 8);1.61;High
+Conquerors of Wraeclast;2026-12-12;currency;UncutGems;Uncut Skill Gem (Level 9);0.7532;High
+Conquerors of Wraeclast;2026-12-12;currency;UncutGems;Uncut Spirit Gem (Level 12);0.9023;High
+Conquerors of Wraeclast;2026-12-12;currency;UncutGems;Uncut Spirit Gem (Level 15);2.81;High
+Conquerors of Wraeclast;2026-12-12;currency;UncutGems;Uncut Spirit Gem (Level 18);4.32;High
+Conquerors of Wraeclast;2026-12-12;currency;UncutGems;Uncut Spirit Gem (Level 19);1.68;High
+Conquerors of Wraeclast;2026-12-12;currency;UncutGems;Uncut Spirit Gem (Level 4);1.99;High
+Conquerors of Wraeclast;2026-12-12;currency;UncutGems;Uncut Spirit Gem (Level 5);1.01;High
+Conquerors of Wraeclast;2026-12-12;currency;UncutGems;Uncut Spirit Gem (Level 6);0.9091;High
+Conquerors of Wraeclast;2026-12-12;currency;UncutGems;Uncut Skill Gem (Level 10);0.7382;High
+Conquerors of Wraeclast;2026-12-12;currency;UncutGems;Uncut Skill Gem (Level 11);0.8986;High
+Conquerors of Wraeclast;2026-12-12;currency;UncutGems;Uncut Skill Gem (Level 13);0.8405;High
+Conquerors of Wraeclast;2026-12-12;currency;UncutGems;Uncut Skill Gem (Level 16);1.82;High
+Conquerors of Wraeclast;2026-12-12;currency;UncutGems;Uncut Skill Gem (Level 18);3.7;High
+Conquerors of Wraeclast;2026-12-12;currency;UncutGems;Uncut Skill Gem (Level 1);1.16;High
+Conquerors of Wraeclast;2026-12-12;currency;UncutGems;Uncut Skill Gem (Level 20);46.27;High
+Conquerors of Wraeclast;2026-12-12;currency;UncutGems;Uncut Skill Gem (Level 2);0.375;High
+Conquerors of Wraeclast;2026-12-12;currency;UncutGems;Uncut Skill Gem (Level 3);0.5942;High
+Conquerors of Wraeclast;2026-12-12;currency;UncutGems;Uncut Skill Gem (Level 4);0.493;High
+Conquerors of Wraeclast;2026-12-12;currency;UncutGems;Uncut Skill Gem (Level 6);0.4412;High
+Conquerors of Wraeclast;2026-12-12;currency;UncutGems;Uncut Spirit Gem (Level 10);1.25;High
+Conquerors of Wraeclast;2026-12-12;currency;UncutGems;Uncut Spirit Gem (Level 11);1.81;High
+Conquerors of Wraeclast;2026-12-12;currency;UncutGems;Uncut Spirit Gem (Level 13);1.21;High
+Conquerors of Wraeclast;2026-12-12;currency;UncutGems;Uncut Spirit Gem (Level 14);4.42;High
+Conquerors of Wraeclast;2026-12-12;currency;UncutGems;Uncut Spirit Gem (Level 16);3.35;High
+Conquerors of Wraeclast;2026-12-12;currency;UncutGems;Uncut Spirit Gem (Level 17);3.08;High
+Conquerors of Wraeclast;2026-12-12;currency;UncutGems;Uncut Spirit Gem (Level 20);51.83;High
+Conquerors of Wraeclast;2026-12-12;currency;UncutGems;Uncut Spirit Gem (Level 7);1.87;High
+Conquerors of Wraeclast;2026-12-12;currency;UncutGems;Uncut Spirit Gem (Level 8);6.63;High
+Conquerors of Wraeclast;2026-12-12;currency;UncutGems;Uncut Spirit Gem (Level 9);3.84;High
+Conquerors of Wraeclast;2026-12-12;currency;UncutGems;Uncut Support Gem (Level 1);0.4733;High
+Conquerors of Wraeclast;2026-12-12;currency;UncutGems;Uncut Support Gem (Level 2);0.7249;High
+Conquerors of Wraeclast;2026-12-12;currency;UncutGems;Uncut Support Gem (Level 3);1.63;High
+Conquerors of Wraeclast;2026-12-12;currency;UncutGems;Uncut Support Gem (Level 4);1.78;High
+Conquerors of Wraeclast;2026-12-12;currency;UncutGems;Uncut Support Gem (Level 5);2.15;High
+Conquerors of Wraeclast;2026-12-12;currency;LineageSupportGems;Ahn's Citadel;150.9;High
+Conquerors of Wraeclast;2026-12-12;currency;LineageSupportGems;Ailith's Chimes;285.1;High
+Conquerors of Wraeclast;2026-12-12;currency;LineageSupportGems;Amanamu's Tithe;5.39;High
+Conquerors of Wraeclast;2026-12-12;currency;LineageSupportGems;Arjun's Medal;1;High
+Conquerors of Wraeclast;2026-12-12;currency;LineageSupportGems;Atziri's Allure;6;High
+Conquerors of Wraeclast;2026-12-12;currency;LineageSupportGems;Arakaali's Lust;3.06;High
+Conquerors of Wraeclast;2026-12-12;currency;LineageSupportGems;Bhatair's Vengeance;1.2;High
+Conquerors of Wraeclast;2026-12-12;currency;LineageSupportGems;Daresso's Passion;1.88;High
+Conquerors of Wraeclast;2026-12-12;currency;LineageSupportGems;Dominus' Grasp;32.7;High
+Conquerors of Wraeclast;2026-12-12;currency;LineageSupportGems;Kurgal's Leash;2.19;High
+Conquerors of Wraeclast;2026-12-12;currency;LineageSupportGems;Oisín's Oath;6.38;High
+Conquerors of Wraeclast;2026-12-12;currency;LineageSupportGems;Romira's Requital;2.23;High
+Conquerors of Wraeclast;2026-12-12;currency;LineageSupportGems;Sione's Temper;35.7;High
+Conquerors of Wraeclast;2026-12-12;currency;LineageSupportGems;Uhtred's Rite;8.25;High
+Conquerors of Wraeclast;2026-12-12;currency;LineageSupportGems;Vilenta's Propulsion;1.83;High
+Conquerors of Wraeclast;2026-12-12;currency;LineageSupportGems;Dialla's Desire;431.9;High
+Conquerors of Wraeclast;2026-12-12;currency;LineageSupportGems;Atalui's Bloodletting;121.7;High
+Conquerors of Wraeclast;2026-12-12;currency;LineageSupportGems;Atziri's Communion;2747;High
+Conquerors of Wraeclast;2026-12-12;currency;LineageSupportGems;Garukhan's Resolve;155.5;High
+Conquerors of Wraeclast;2026-12-12;currency;LineageSupportGems;Medved's Felling;12.2;High
+Conquerors of Wraeclast;2026-12-12;currency;LineageSupportGems;Rakiata's Flow;870.8;High
+Conquerors of Wraeclast;2026-12-12;currency;LineageSupportGems;Vruun's Aftermath;1;High
+Conquerors of Wraeclast;2026-12-12;currency;LineageSupportGems;Zerphi's Infamy;12;High
+Conquerors of Wraeclast;2026-12-12;currency;LineageSupportGems;Doedre's Undoing;59.61;High
+Conquerors of Wraeclast;2026-12-12;currency;LineageSupportGems;Eonyr's Thunder;9.9;High
+Conquerors of Wraeclast;2026-12-12;currency;LineageSupportGems;Kulemak's Dominion;1;High
+Conquerors of Wraeclast;2026-12-12;currency;LineageSupportGems;Olroth's Hubris;2;High
+Conquerors of Wraeclast;2026-12-12;currency;LineageSupportGems;Paquate's Pact;2.12;High
+Conquerors of Wraeclast;2026-12-12;currency;LineageSupportGems;Prototype Seventeen;8;High
+Conquerors of Wraeclast;2026-12-12;currency;LineageSupportGems;Ratha's Assault;3.83;High
+Conquerors of Wraeclast;2026-12-12;currency;LineageSupportGems;Guatelitzi's Ablation;10;High
+Conquerors of Wraeclast;2026-12-12;currency;LineageSupportGems;Helbrym's Hide;1;High
+Conquerors of Wraeclast;2026-12-12;currency;LineageSupportGems;Kaom's Madness;165.5;High
+Conquerors of Wraeclast;2026-12-12;currency;LineageSupportGems;Khatal's Rejuvenation;45;High
+Conquerors of Wraeclast;2026-12-12;currency;LineageSupportGems;Meginord's Pride;3;High
+Conquerors of Wraeclast;2026-12-12;currency;LineageSupportGems;Morgana's Tempest;3.68;High
+Conquerors of Wraeclast;2026-12-12;currency;LineageSupportGems;Styrn's Ferocity;155.5;High
+Conquerors of Wraeclast;2026-12-12;currency;LineageSupportGems;Tacati's Ire;1.41;High
+Conquerors of Wraeclast;2026-12-12;currency;LineageSupportGems;Tasalio's Rhythm;1;High
+Conquerors of Wraeclast;2026-12-12;currency;LineageSupportGems;Tawhoa's Tending;1.6;High
+Conquerors of Wraeclast;2026-12-12;currency;LineageSupportGems;Tecrod's Revenge;103.7;High
+Conquerors of Wraeclast;2026-12-12;currency;LineageSupportGems;Uhtred's Augury;241.9;High
+Conquerors of Wraeclast;2026-12-12;currency;LineageSupportGems;Uhtred's Constellation;9.67;High
+Conquerors of Wraeclast;2026-12-12;currency;LineageSupportGems;Uhtred's Omen;4;High
+Conquerors of Wraeclast;2026-12-12;currency;LineageSupportGems;Uruk's Smelting;2.78;High
+Conquerors of Wraeclast;2026-12-12;currency;LineageSupportGems;Vorana's Siege;125.1;High
+Conquerors of Wraeclast;2026-12-12;currency;LineageSupportGems;Xibaqua's Rending;4.5;High
+Conquerors of Wraeclast;2026-12-12;currency;LineageSupportGems;Zarokh's Refrain;9;High
+Conquerors of Wraeclast;2026-12-12;currency;LineageSupportGems;Zarokh's Revolt;7.4;High
+Conquerors of Wraeclast;2026-12-12;currency;LineageSupportGems;Vruun's Inevitability;1;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Essence of Electricity;2;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Essence of Enhancement;1.93;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Essence of Flames;0.9881;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Essence of Insulation;2.85;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Essence of Ruin;1.31;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Essence of Sorcery;1.33;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Essence of the Infinite;0.9688;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Greater Essence of Command;1.33;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Greater Essence of Enhancement;1.42;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Greater Essence of Flames;0.9153;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Greater Essence of Grounding;3.22;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Greater Essence of Ice;1.11;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Greater Essence of Insulation;3.38;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Greater Essence of Opulence;3.62;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Greater Essence of Ruin;2.41;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Greater Essence of Sorcery;0.9319;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Greater Essence of the Body;0.9183;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Perfect Essence of Battle;39.02;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Perfect Essence of Haste;3.27;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Essence of Abrasion;10.47;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Essence of Alacrity;0.9697;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Essence of Command;1.28;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Essence of Grounding;2.83;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Essence of Haste;2.03;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Essence of Horror;11.8;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Essence of Hysteria;34.09;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Essence of Ice;1.69;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Essence of Insanity;3;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Essence of Opulence;2.36;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Essence of Seeking;1;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Essence of Thawing;2.81;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Essence of the Abyss;1.14;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Essence of the Body;2.61;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Essence of the Mind;0.5;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Essence of Battle;1;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Essence of Delirium;1;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Greater Essence of Alacrity;0.8913;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Lesser Essence of Alacrity;1;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Lesser Essence of Opulence;1.25;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Perfect Essence of Abrasion;7.69;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Perfect Essence of Alacrity;2.52;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Greater Essence of Abrasion;3.38;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Greater Essence of Battle;0.9804;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Greater Essence of Electricity;0.9499;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Greater Essence of Haste;1.21;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Greater Essence of Seeking;0.9151;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Greater Essence of Thawing;3.43;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Greater Essence of the Infinite;0.9648;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Greater Essence of the Mind;0.3469;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Lesser Essence of Abrasion;4.2;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Lesser Essence of Command;0.871;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Lesser Essence of Electricity;0.8919;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Lesser Essence of Enhancement;0.7465;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Lesser Essence of Flames;0.7143;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Lesser Essence of Grounding;1.27;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Lesser Essence of Haste;2.79;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Lesser Essence of Ice;0.9583;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Lesser Essence of Insulation;0.8716;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Lesser Essence of Ruin;1;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Lesser Essence of Seeking;1;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Lesser Essence of Sorcery;0.8913;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Lesser Essence of Thawing;1.08;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Lesser Essence of the Body;0.72;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Lesser Essence of the Infinite;0.875;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Perfect Essence of Command;2.58;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Perfect Essence of Electricity;2.15;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Perfect Essence of Enhancement;3.22;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Perfect Essence of Flames;2.4;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Perfect Essence of Grounding;1;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Perfect Essence of Ice;2.52;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Perfect Essence of Insulation;0.875;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Perfect Essence of Opulence;2.78;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Perfect Essence of Ruin;1.67;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Perfect Essence of Seeking;1;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Perfect Essence of Sorcery;6.93;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Perfect Essence of Thawing;1.33;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Perfect Essence of the Body;1.29;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Perfect Essence of the Infinite;1;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Perfect Essence of the Mind;2.45;High
+Conquerors of Wraeclast;2026-12-12;currency;Essences;Lesser Essence of Battle;1;High
+Conquerors of Wraeclast;2026-12-12;currency;SoulCores;Atmohua's Soul Core of Retreat;1;High
+Conquerors of Wraeclast;2026-12-12;currency;SoulCores;Soul Core of Citaqualotl;1.73;High
+Conquerors of Wraeclast;2026-12-12;currency;SoulCores;Soul Core of Opiloti;0.8837;High
+Conquerors of Wraeclast;2026-12-12;currency;SoulCores;Soul Core of Tacati;1.54;High
+Conquerors of Wraeclast;2026-12-12;currency;SoulCores;Soul Core of Topotante;0.8769;High
+Conquerors of Wraeclast;2026-12-12;currency;SoulCores;Xipocado's Soul Core of Dominion;26;High
+Conquerors of Wraeclast;2026-12-12;currency;SoulCores;Cholotl's Soul Core of War;18;High
+Conquerors of Wraeclast;2026-12-12;currency;SoulCores;Citaqualotl's Soul Core of Foulness;1;High
+Conquerors of Wraeclast;2026-12-12;currency;SoulCores;Soul Core of Azcapa;23.37;High
+Conquerors of Wraeclast;2026-12-12;currency;SoulCores;Guatelitzi's Soul Core of Endurance;6;High
+Conquerors of Wraeclast;2026-12-12;currency;SoulCores;Jiquani's Soul Core of Abundance;20;High
+Conquerors of Wraeclast;2026-12-12;currency;SoulCores;Jiquani's Soul Core of Quaking;2;High
+Conquerors of Wraeclast;2026-12-12;currency;SoulCores;Quipolatl's Soul Core of Flow;2.5;High
+Conquerors of Wraeclast;2026-12-12;currency;SoulCores;Soul Core of Jiquani;5.08;High
+Conquerors of Wraeclast;2026-12-12;currency;SoulCores;Soul Core of Ticaba;1.3;High
+Conquerors of Wraeclast;2026-12-12;currency;SoulCores;Soul Core of Zantipi;1.5;High
+Conquerors of Wraeclast;2026-12-12;currency;SoulCores;Hayoxi's Soul Core of Heatproofing;3.83;High
+Conquerors of Wraeclast;2026-12-12;currency;SoulCores;Jiquani's Soul Core of Malediction;17.5;High
+Conquerors of Wraeclast;2026-12-12;currency;SoulCores;Jiquani's Soul Core of Radiance;3.5;High
+Conquerors of Wraeclast;2026-12-12;currency;SoulCores;Jiquani's Soul Core of Rippling;6.67;High
+Conquerors of Wraeclast;2026-12-12;currency;SoulCores;Jiquani's Soul Core of Severing;20;High
+Conquerors of Wraeclast;2026-12-12;currency;SoulCores;Jiquani's Soul Core of Snares;7;High
+Conquerors of Wraeclast;2026-12-12;currency;SoulCores;Jiquani's Soul Core of Squalls;5.33;High
+Conquerors of Wraeclast;2026-12-12;currency;SoulCores;Jiquani's Soul Core of Targeting;1;High
+Conquerors of Wraeclast;2026-12-12;currency;SoulCores;Opiloti's Soul Core of Assault;2.5;High
+Conquerors of Wraeclast;2026-12-12;currency;SoulCores;Soul Core of Atmohua;12.33;High
+Conquerors of Wraeclast;2026-12-12;currency;SoulCores;Soul Core of Cholotl;11.5;High
+Conquerors of Wraeclast;2026-12-12;currency;SoulCores;Soul Core of Puhuarte;3.39;High
+Conquerors of Wraeclast;2026-12-12;currency;SoulCores;Soul Core of Quipolatl;7.11;High
+Conquerors of Wraeclast;2026-12-12;currency;SoulCores;Soul Core of Tzamoto;7.43;High
+Conquerors of Wraeclast;2026-12-12;currency;SoulCores;Soul Core of Xopec;1.5;High
+Conquerors of Wraeclast;2026-12-12;currency;SoulCores;Soul Core of Zalatl;3.83;High
+Conquerors of Wraeclast;2026-12-12;currency;SoulCores;Tacati's Soul Core of Affliction;3.29;High
+Conquerors of Wraeclast;2026-12-12;currency;SoulCores;Topotante's Soul Core of Dampening;5;High
+Conquerors of Wraeclast;2026-12-12;currency;SoulCores;Tzamoto's Soul Core of Ferocity;14.33;High
+Conquerors of Wraeclast;2026-12-12;currency;SoulCores;Xopec's Soul Core of Power;4;High
+Conquerors of Wraeclast;2026-12-12;currency;SoulCores;Zalatl's Soul Core of Insulation;3;High
+Conquerors of Wraeclast;2026-12-12;currency;Idols;Carved Tenacity;10;High
+Conquerors of Wraeclast;2026-12-12;currency;Idols;Cat Idol;1;High
+Conquerors of Wraeclast;2026-12-12;currency;Idols;Idol of Alira;2.67;High
+Conquerors of Wraeclast;2026-12-12;currency;Idols;Idol of Eeshta;26.83;High
+Conquerors of Wraeclast;2026-12-12;currency;Idols;Idol of Egrin;4.27;High
+Conquerors of Wraeclast;2026-12-12;currency;Idols;Idol of Ralakesh;10.26;High
+Conquerors of Wraeclast;2026-12-12;currency;Idols;Primate Idol;9.23;High
+Conquerors of Wraeclast;2026-12-12;currency;Idols;Bear Idol;2.92;High
+Conquerors of Wraeclast;2026-12-12;currency;Idols;Boar Idol;1;High
+Conquerors of Wraeclast;2026-12-12;currency;Idols;Idol of Maxarius;3.41;High
+Conquerors of Wraeclast;2026-12-12;currency;Idols;Owl Idol;1;High
+Conquerors of Wraeclast;2026-12-12;currency;Idols;Stoat Idol;1.5;High
+Conquerors of Wraeclast;2026-12-12;currency;Idols;Hawk Idol;3.89;High
+Conquerors of Wraeclast;2026-12-12;currency;Idols;Idol of Greust;2.83;High
+Conquerors of Wraeclast;2026-12-12;currency;Idols;Idol of Grold;3.43;High
+Conquerors of Wraeclast;2026-12-12;currency;Idols;Idol of Kraityn;1;High
+Conquerors of Wraeclast;2026-12-12;currency;Idols;Idol of Oak;1.5;High
+Conquerors of Wraeclast;2026-12-12;currency;Idols;Idol of Silk;1;High
+Conquerors of Wraeclast;2026-12-12;currency;Idols;Idol of Sirrius;13.28;High
+Conquerors of Wraeclast;2026-12-12;currency;Idols;Idol of the Martyr;10;High
+Conquerors of Wraeclast;2026-12-12;currency;Idols;Idol of the Pharisee;11;High
+Conquerors of Wraeclast;2026-12-12;currency;Idols;Idol of the Sycophant;5;High
+Conquerors of Wraeclast;2026-12-12;currency;Idols;Idol of Thruldana;9.13;High
+Conquerors of Wraeclast;2026-12-12;currency;Idols;Ox Idol;1.72;High
+Conquerors of Wraeclast;2026-12-12;currency;Idols;Panther Idol;1;High
+Conquerors of Wraeclast;2026-12-12;currency;Idols;Rabbit Idol;35.78;High
+Conquerors of Wraeclast;2026-12-12;currency;Idols;Snake Idol;1.62;High
+Conquerors of Wraeclast;2026-12-12;currency;Idols;Stag Idol;1;High
+Conquerors of Wraeclast;2026-12-12;currency;Idols;Wolf Idol;1;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Adept Rune;1.75;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Aldur's Legacy;259.2;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Ancient Rune of Blades;7;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Ancient Rune of Control;1;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Ancient Rune of Detonation;1.5;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Ancient Rune of Discovery;8;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Ancient Rune of Mechanism;1.33;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Ancient Rune of Retaliation;3;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Ancient Rune of Shattering;4.19;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Ancient Rune of Splinters;2.49;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Ancient Rune of the Horde;1.83;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Astrid's Creativity;22.73;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Betrayal of Aldur;8.86;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Body Rune;1.29;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Breath of Aldur;2.11;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Cadigan's Epiphany;11.33;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Ancient Rune of Witchcraft;1;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Countess Seske's Rune of Archery;14.63;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Craiceann's Rune of Warding;4.19;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Farrul's Rune of the Chase;5.34;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Farrul's Rune of the Hunt;4.83;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Fenumus' Rune of Agony;3.34;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Fenumus' Rune of Draining;2.11;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Fenumus' Rune of Spinning;1.42;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Glacial Rune;1.54;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Greater Adept Rune;2.06;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Greater Desert Rune;2.47;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Greater Resolve Rune;1.96;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Greater Robust Rune;2.1;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Greater Stone Rune;0.4722;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Greater Vision Rune;6.27;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Iron Rune;3.71;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Lesser Desert Rune;0.7179;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Lesser Resolve Rune;0.9277;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Masterwork Rune;3.08;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Resolve Rune;1.69;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Robust Rune;2.07;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Rune of Liberation;1.71;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Rune of the Blossom;2.17;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Saqawal's Rune of the Sky;5.03;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Storm Rune;2.07;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Thane Girt's Rune of Wildness;1;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Thane Grannell's Rune of Mastery;4.33;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;The Greatwolf's Rune of Willpower;5.1;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Warding Rune of Heart;1.29;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Courtesan Mannan's Rune of Cruelty;3.82;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Desert Rune;1.32;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Emergent Protection;5;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Ancient Rune of Extraction;2.67;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Craiceann's Rune of Recovery;2.79;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Kolr's Hunt;9.33;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Lesser Rebirth Rune;0.3333;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Lesser Ward Rune;3;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Rune of Confrontation;1;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Rune of Consistency;1.35;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Serle's Triumph;18;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Thane Leld's Rune of Spring;1.3;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Warding Rune of Hollowing;1;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Warding Rune of Obsession;6;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Farrul's Rune of Grace;1;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Greater Body Rune;1.43;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Greater Charging Rune;1.3;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Greater Glacial Rune;2.78;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Greater Inspiration Rune;0.875;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Greater Iron Rune;5.07;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Greater Mind Rune;0.4295;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Greater Rebirth Rune;1.08;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Greater Rune of Alacrity;6;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Greater Storm Rune;3.18;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Greater Ward Rune;1.31;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Hedgewitch Assandra's Rune of Wisdom;6.12;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Inspiration Rune;0.6667;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Ire of Aldur;2.73;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Katla's Gloom;3.86;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Lady Hestra's Rune of Winter;1.25;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Lesser Adept Rune;0.8941;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Lesser Body Rune;0.4306;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Lesser Glacial Rune;0.5849;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Lesser Inspiration Rune;0.9091;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Lesser Iron Rune;1.88;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Lesser Mind Rune;0.375;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Lesser Robust Rune;0.9714;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Lesser Stone Rune;0.3333;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Lesser Storm Rune;0.8389;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Medved's Tending;6.4;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Mind Rune;0.8636;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Passion of Aldur;4.49;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Rebirth Rune;1;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Rune of Accumulation;2.05;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Rune of Culmination;1;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Rune of Foundations;1.22;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Rune of Reach;1.02;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Rune of Renown;1.26;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Rune of the Hunt;1.36;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Rune of the Prism;2.07;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Rune of Vital Flame;1;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Rune of Vitality;1.19;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Saqawal's Rune of Erosion;4.53;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Saqawal's Rune of Memory;2.38;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Stone Rune;0.5;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Thane Myrk's Rune of Summer;1;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;The Greatwolf's Rune of Claws;3.63;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Warding Rune of Annihilation;15;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Warding Rune of Bodyguards;2;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Warding Rune of Disintegration;2.2;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Warding Rune of Equinox;1.74;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Warding Rune of Nourishment;2;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Warding Rune of Reinforcement;1;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Warding Rune of Salvaging;1;High
+Conquerors of Wraeclast;2026-12-12;currency;Runes;Ward Rune;1.67;High
+Conquerors of Wraeclast;2026-12-12;currency;Ritual;Omen of Abyssal Echoes;51.55;High
+Conquerors of Wraeclast;2026-12-12;currency;Ritual;Omen of Greater Exaltation;6.4;High
+Conquerors of Wraeclast;2026-12-12;currency;Ritual;Omen of Light;132.2;High
+Conquerors of Wraeclast;2026-12-12;currency;Ritual;Omen of Sinistral Necromancy;23.48;High
+Conquerors of Wraeclast;2026-12-12;currency;Ritual;Omen of the Liege;11.98;High
+Conquerors of Wraeclast;2026-12-12;currency;Ritual;Omen of Dextral Crystallisation;66.7;High
+Conquerors of Wraeclast;2026-12-12;currency;Ritual;Omen of Sinistral Crystallisation;55;High
+Conquerors of Wraeclast;2026-12-12;currency;Ritual;Omen of Chaotic Quantity;2.5;High
+Conquerors of Wraeclast;2026-12-12;currency;Ritual;Medved's Saga;2;High
+Conquerors of Wraeclast;2026-12-12;currency;Ritual;Olroth's Saga;3.44;High
+Conquerors of Wraeclast;2026-12-12;currency;Ritual;Omen of Amelioration;3.12;High
+Conquerors of Wraeclast;2026-12-12;currency;Ritual;Omen of Bartering;2.92;High
+Conquerors of Wraeclast;2026-12-12;currency;Ritual;Omen of Catalysing Exaltation;5;High
+Conquerors of Wraeclast;2026-12-12;currency;Ritual;Omen of Chaotic Monsters;3.5;High
+Conquerors of Wraeclast;2026-12-12;currency;Ritual;Omen of Chaotic Rarity;2.15;High
+Conquerors of Wraeclast;2026-12-12;currency;Ritual;Omen of Dextral Exaltation;12.82;High
+Conquerors of Wraeclast;2026-12-12;currency;Ritual;Omen of Dextral Necromancy;10.67;High
+Conquerors of Wraeclast;2026-12-12;currency;Ritual;Omen of Gambling;1;High
+Conquerors of Wraeclast;2026-12-12;currency;Ritual;Omen of Putrefaction;22.69;High
+Conquerors of Wraeclast;2026-12-12;currency;Ritual;Omen of Refreshment;0.9091;High
+Conquerors of Wraeclast;2026-12-12;currency;Ritual;Omen of Resurgence;1.58;High
+Conquerors of Wraeclast;2026-12-12;currency;Ritual;Omen of Sinistral Exaltation;4.51;High
+Conquerors of Wraeclast;2026-12-12;currency;Ritual;Omen of the Ancients;1.49;High
+Conquerors of Wraeclast;2026-12-12;currency;Ritual;Omen of the Blackblooded;1.77;High
+Conquerors of Wraeclast;2026-12-12;currency;Ritual;Omen of the Sovereign;2.38;High
+Conquerors of Wraeclast;2026-12-12;currency;Ritual;Omen of Whittling;131.6;High
+Conquerors of Wraeclast;2026-12-12;currency;Ritual;Uhtred's Saga;3.85;High
+Conquerors of Wraeclast;2026-12-12;currency;Ritual;Vorana's Saga;3.89;High
+Conquerors of Wraeclast;2026-12-12;currency;Expedition;Blazing Flux;3.48;High
+Conquerors of Wraeclast;2026-12-12;currency;Expedition;Chilling Flux;4.95;High
+Conquerors of Wraeclast;2026-12-12;currency;Expedition;Crackling Flux;3.74;High
+Conquerors of Wraeclast;2026-12-12;currency;Expedition;Thaumaturgic Flux (Level 13);1;High
+Conquerors of Wraeclast;2026-12-12;currency;Expedition;Thaumaturgic Flux (Level 15);1;High
+Conquerors of Wraeclast;2026-12-12;currency;Expedition;Void Flux;5.3;High
+Conquerors of Wraeclast;2026-12-12;currency;Expedition;Perfect Flux;84.23;High
+Conquerors of Wraeclast;2026-12-12;currency;Expedition;Thaumaturgic Flux (Level 20);51.83;High
+Conquerors of Wraeclast;2026-12-12;currency;Expedition;Thaumaturgic Flux (Level 16);1;High
+Conquerors of Wraeclast;2026-12-12;currency;Expedition;Expedition Logbook;41.89;High
+Conquerors of Wraeclast;2026-12-12;currency;Expedition;Thaumaturgic Flux (Level 17);1;High
+Conquerors of Wraeclast;2026-12-12;currency;Expedition;Thaumaturgic Flux (Level 18);2.14;High
+Conquerors of Wraeclast;2026-12-12;currency;Expedition;Thaumaturgic Flux (Level 19);1.08;High
+Conquerors of Wraeclast;2026-12-12;currency;Delirium;Liquid Despair;6.37;High
+Conquerors of Wraeclast;2026-12-12;currency;Delirium;Liquid Paranoia;5.81;High
+Conquerors of Wraeclast;2026-12-12;currency;Delirium;Concentrated Liquid Fear;26.36;High
+Conquerors of Wraeclast;2026-12-12;currency;Delirium;Concentrated Liquid Isolation;90.71;High
+Conquerors of Wraeclast;2026-12-12;currency;Delirium;Concentrated Liquid Suffering;46.58;High
+Conquerors of Wraeclast;2026-12-12;currency;Delirium;Diluted Liquid Greed;3.58;High
+Conquerors of Wraeclast;2026-12-12;currency;Delirium;Diluted Liquid Guilt;2.37;High
+Conquerors of Wraeclast;2026-12-12;currency;Delirium;Diluted Liquid Ire;1.02;High
+Conquerors of Wraeclast;2026-12-12;currency;Delirium;Liquid Disgust;3.31;High
+Conquerors of Wraeclast;2026-12-12;currency;Delirium;Liquid Envy;0.9878;High
+Conquerors of Wraeclast;2026-12-12;currency;Delirium;Potent Liquid Melancholy;26.67;High
+Conquerors of Wraeclast;2026-12-12;currency;Breach;Adaptive Catalyst;3.6;High
+Conquerors of Wraeclast;2026-12-12;currency;Breach;Breach Splinter;0.07388;High
+Conquerors of Wraeclast;2026-12-12;currency;Breach;Esh's Catalyst;1.57;High
+Conquerors of Wraeclast;2026-12-12;currency;Breach;Sibilant Catalyst;5;High
+Conquerors of Wraeclast;2026-12-12;currency;Breach;Chayula's Catalyst;5;High
+Conquerors of Wraeclast;2026-12-12;currency;Breach;Carapace Catalyst;1;High
+Conquerors of Wraeclast;2026-12-12;currency;Breach;Flesh Catalyst;3.4;High
+Conquerors of Wraeclast;2026-12-12;currency;Breach;Xoph's Catalyst;1.44;High
+Conquerors of Wraeclast;2026-12-12;currency;Breach;Neural Catalyst;7;High
+Conquerors of Wraeclast;2026-12-12;currency;Breach;Reaver Catalyst;1;High
+Conquerors of Wraeclast;2026-12-12;currency;Breach;Tul's Catalyst;3;High
+Conquerors of Wraeclast;2026-12-12;currency;Breach;Uul-Netol's Catalyst;2;High
+Conquerors of Wraeclast;2026-12-12;currency;Verisium;Adaptive Alloy;1.6;High
+Conquerors of Wraeclast;2026-12-12;currency;Verisium;Sovereign Alloy;4.12;High
+Conquerors of Wraeclast;2026-12-12;currency;Verisium;Transcendent Alloy;9.24;High
+Conquerors of Wraeclast;2026-12-12;currency;Verisium;Verisium;0.01112;High
+Conquerors of Wraeclast;2026-12-12;currency;Verisium;Cyclonic Alloy;1.17;High
+Conquerors of Wraeclast;2026-12-12;currency;Verisium;Celestial Alloy;8.53;High
+Conquerors of Wraeclast;2026-12-12;currency;Verisium;Expansive Alloy;2;High
+Conquerors of Wraeclast;2026-12-12;currency;Verisium;Runic Alloy;0.7143;High
+Conquerors of Wraeclast;2026-12-12;currency;Verisium;Swift Alloy;1.33;High
+Conquerors of Wraeclast;2026-12-12;currency;Verisium;Exceptional Verisium;1.4;High
+Conquerors of Wraeclast;2026-12-12;currency;Verisium;Liquid Verisium;6.71;High
+Conquerors of Wraeclast;2026-12-12;currency;Verisium;Medved's Crest of the Circle;2.04;High
+Conquerors of Wraeclast;2026-12-12;currency;Verisium;Mystic Alloy;2.12;High
+Conquerors of Wraeclast;2026-12-12;currency;Verisium;Olroth's Crest of the Sun;6.63;High
+Conquerors of Wraeclast;2026-12-12;currency;Verisium;Prismatic Alloy;2.51;High
+Conquerors of Wraeclast;2026-12-12;currency;Verisium;The Runebinder's Alloy;11.92;High
+Conquerors of Wraeclast;2026-12-12;currency;Verisium;The Runefather's Alloy;1;High
+Conquerors of Wraeclast;2026-12-12;currency;Verisium;Uhtred's Crest of the Chalice;4.37;High
+Conquerors of Wraeclast;2026-12-12;currency;Verisium;Veridical Starlit Ore;3.25;High
+Conquerors of Wraeclast;2026-12-12;currency;Verisium;Vorana's Crest of the Scythe;2.44;High
+Conquerors of Wraeclast;2026-12-12;currency;Verisium;Warding Starlit Ore;8.05;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;Marohi Erqi;1897;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;Lioneye's Glare;560.4;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;The Hammer of Faith;232.8;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;Hoghunt;0.3422;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;Guiding Palm of the Mind;88.98;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;Brutus' Lead Sprinkler;86.22;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;Tyranny's Grip;2.27;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;Splinterheart;4.54;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;Agnar;77.18;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;Guiding Palm of the Heart;64.28;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;Guiding Palm of the Eye;43.11;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;Chober Chaber;2.27;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;Double Vision;2.27;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;Winter's Bite;43.11;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;Nazir's Judgement;2.27;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;Greentusk;22.47;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;Tidebreaker;17.93;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;Trenchtimbre;16.9;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;Hrimnor's Hymn;13.62;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;Hiltless;11.35;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;Doomfletch;6.81;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;Saitha's Spear;6.81;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;Viper's Pledge;6.81;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;Slivertongue;4.54;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;Nebuloch;3;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;Widowhail;2.27;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;Skysliver;2.27;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;Fairgraves' Curse;2.27;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;Dusk Vigil;2.27;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;Lifesprig;2.27;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;Amor Mandragora;2.27;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;Sire of Shards;2.27;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;Matsya;2.27;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;The Empty Roar;2.27;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;Death's Harp;2.27;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;Hysseg's Claw;2.27;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;Tangletongue;2.27;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;The Sentry;2.27;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;Splinter of Lorrata;2.27;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;Chainsting;2.27;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;Pillar of the Caged God;2.27;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;Font of Power;2.27;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;The Searing Touch;2.27;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;Quill Rain;2.27;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;Frostbreath;2.27;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;Brain Rattler;2.27;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;Shyaba;2.27;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;Rampart Raptor;2.27;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;Earthbound;2.27;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;Daevata's Wind;2.27;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;Sculpted Suffering;2.27;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;Surge of the Tide;2.27;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;Spiteful Floret;2.27;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;Ironbound;2.27;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;Redbeak;2.27;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;Seske's Spoon;2.27;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;Shiversting;2.27;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;Elysium;2.27;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;Edge of Confluence;2.27;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;Screamcatcher;2.27;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;Grasp of Undeath;2.27;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;Death's Hand;2.27;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;Ervig's Cane;2.27;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;Trephina;2.11;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;Taryn's Shiver;1;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;The Flesh Poppet;1;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;Bluetongue;0.6844;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;The Dark Defiler;0.6502;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;Cursecarver;0.3422;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;Sanguine Diviner;0.3422;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;Mist Whisper;0.3422;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;Enezun's Charge;0.3422;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;The Wicked Quill;0.3422;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;Brynhand's Mark;0.3422;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueWeapons;The Blood Thorn;0.3422;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Death Articulated;1449;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Cadiro's Gambit;624.8;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Forgotten Warden;444.3;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Alpha's Howl;277.7;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Leopold's Applause;217.5;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Prism Guardian;199;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Sunsplinter;142.1;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;The Unleashed;138.8;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Cospri's Will;92.56;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;The Mutable Star;92.56;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Maligaro's Virtuosity;92.56;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Decree of Acuity;92.56;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Sacrosanctum;17.25;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;The Brass Dome;83.54;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Treefingers;72;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Keeper of the Arc;71.07;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Heatshiver;71.07;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Reverie;71.07;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;The Coming Calamity;70.78;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Bones of Ullr;70;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;The Bringer of Rain;61.49;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Asphyxia's Wrath;60.48;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Decree of Flight;48.38;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Queen of the Forest;47.38;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Tabula Rasa;46.28;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Mahuxotl's Machination;46.28;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Drillneck;46.28;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Silks of Veneration;46.02;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Blood Price;36.5;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Kaom's Heart;30;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Chernobog's Pillar;29.12;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Thunderfist;28.43;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Thrillsteel;23.69;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Crown of Eyes;23.69;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Constricting Command;23.69;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Doryani's Prototype;20.82;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Plaguefinger;20.16;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Titanrot Cataphract;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Cloak of Defiance;16.4;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Wake of Destruction;15.28;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Yriel's Fostering;15;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Atziri's Acuity;4.48;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Trampletoe;14.6;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Svalinn;13.5;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Birth of Fury;13.37;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Snakebite;13;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Vis Mortis;12.3;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Cloak of Flame;12.28;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Belly of the Beast;3;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Goldrim;11.2;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Sierran Inheritance;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Pledge of Absolution;11.2;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Atziri's Step;10;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Essentia Sanguis;10;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;The Vertex;10;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Corpsewade;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Myris Uxor;9.9;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Mind of the Council;9.2;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Bitterbloom;0.6867;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Redblade Banner;6.72;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Bushwhack;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Candlemaker;5.73;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Ghostwrithe;5.73;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Waveshaper;5.73;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Murkshaft;5.3;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;The Covenant;4.48;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Windscream;4.48;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Leer Cast;4.48;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Powertread;4.48;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Bloodbarrier;4.48;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Crown of the Victor;4.48;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Veil of the Night;4.48;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Enfolding Dawn;4.48;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Couture of Crimson;4;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Cornathaum;4;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Ghostmarch;4;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Painter's Servant;4;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Decree of Loyalty;4;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Facebreaker;3.82;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Beetlebite;3.82;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Greed's Embrace;3.6;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Deathblow;3;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Sands of Silk;3;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Tetzlapokal's Desire;2.46;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Lightning Coil;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Redflare Conduit;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Window to Paradise;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Rearguard;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Dreadfist;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Darkray Vectors;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Doomgate;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Greymake;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;The Infinite Pursuit;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Pariah's Embrace;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;The Smiling Knight;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Feathered Fortress;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;The Eternal Spark;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Crown of the Pale King;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Gloamgown;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Deidbell;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Saffell's Frame;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Gamblesprint;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Carrion Call;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Mask of the Sanguimancer;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Mask of the Stitched Demon;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Blackgleam;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Grip of Winter;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Blackbraid;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Atziri's Disdain;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Blueflame Bracers;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Erian's Cobble;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Apron of Emiran;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;The Hollow Mask;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;The Black Doubt;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Elevore;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Demon Stitcher;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Edyrn's Tusks;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Kitoko's Current;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Crest of Ardura;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Prayers for Rain;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Widow's Reign;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Radiant Grief;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Briarpatch;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Aurseize;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Bristleboar;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;The Knight-errant;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Rise of the Phoenix;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Calgyra's Arc;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Ashrend;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Nightscale;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Valako's Vice;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Rondel de Ezo;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Foxshade;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Lycosidae;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Briskwrap;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Kaltenhalt;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Jarngreipr;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Gravebind;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Legionstride;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;The Prisoner's Manacles;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;The Sunken Vessel;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Geofri's Sanctuary;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Nightwalker;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;The Biting Gale;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Bronzebeard;2.05;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Scold's Bridle;2;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Indigon;2;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Icetomb;2;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Voll's Protector;2;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Quatl's Molt;1.95;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Bramblejack;1.91;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Wings of Caelyn;1.91;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Soul Mantle;1.91;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;The Rat Cage;1.91;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Idle Hands;1.91;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Innsmouth;1.91;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;The Vile Knight;1.91;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Ezomyte Peak;1.91;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;The Three Dragons;1.91;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Silverthorne;1.91;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Dionadair;1.91;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Obern's Bastion;1.91;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Doedre's Tenure;1.91;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Luminous Pace;1.91;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Dustbloom;1.91;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Northpaw;1.91;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Lochtonial Caress;1.91;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Empire's Grasp;1.91;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Crown of Thorns;1.91;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Deathrattle;1.91;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Atsak's Sight;1.91;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Corona of the Red Sun;1.91;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Gloomform;1.91;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;The Devouring Diadem;1.91;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Nocturne;1.91;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Threaded Light;1.91;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Horns of Brynden;1.91;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Vow of Naoma;1.91;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Wondertrap;1.82;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Wandering Reliquary;1.82;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Apep's Supremacy;1.36;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Effigy of Cruelty;1;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;The Black Insignia;1;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Starkonja's Head;1;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;The Lethal Draw;1;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Serpent's Lesson;1;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Ironride;1;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Dunkelhalt;0.6867;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Oaksworn;0.6;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Shackles of the Wretched;0.3614;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Visage of Ayah;0.3614;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Alkem Eira;0.3614;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Necromantle;0.3614;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Coat of Red;0.3614;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Shankgonne;0.3614;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Arvil's Wheel;0.3614;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;Wulfsbane;0.3614;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueArmours;The Barrow Dweller;0.3614;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;Headhunter;3957;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;Mageblood;3545;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;Yoke of Suffering;439.7;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;Kalandra's Touch;310.1;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;Defiance of Destiny;231.4;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;Blackflame;92.56;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;Original Sin;92.56;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;Berek's Pass;92.56;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;Coward's Legacy;86.97;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;Berek's Respite;76.16;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;Berek's Grip;53.54;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;Astramentis;46.28;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;Fireflower;39.8;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;Hinekora's Sight;39.5;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;Ryslatha's Coil;33.6;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;Shavronne's Satchel;20.83;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;Dream Fragments;20.16;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;Molten Tenet;19.4;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;Snakepit;15.68;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;Prized Pain;12.5;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;Levinstone;11.2;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;Carnage Heart;5.1;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;Serpent's Egg;4.95;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;Thief's Torment;4.48;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;Andvarius;4.48;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;Byrnabas;4.48;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;Fixation of Yix;4.26;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;Revered Resin;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;Ming's Heart;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;The Everlasting Gaze;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;Ungil's Harmony;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;The Anvil;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;Idol of Uldurn;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;Igniferis;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;Bijouborne;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;Death Rush;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;Vigilant View;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;Eye of Chayula;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;Perandus Seal;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;Ventor's Gamble;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;Waistgate;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;Blackheart;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;Icefang Orbit;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;Venopuncture;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;Surefooted Sigil;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;Ligurium Talisman;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;Stone of Lazhwar;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;Doedre's Damning;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;Glowswarm;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;Seed of Cataclysm;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;Keelhaul;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;Soul Tether;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;Rondel of Fragility;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;Evergrasping Ring;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;Heartbound Loop;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;Goregirdle;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;Gifts from Above;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;Meginord's Girdle;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;Blistering Bond;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;Cracklecreep;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;Polcirkeln;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;Whisper of the Brotherhood;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;Beacon of Azis;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;Call of the Brotherhood;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;The Burrower;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;Birthright Buckle;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;Cat O' Nine Tails;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;Midnight Braid;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;Umbilicus Immortalis;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;Bonemeld;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueAccessories;Siegebreaker;0.3614;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueFlasks;Uhtred's Chalice;92.56;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueFlasks;Lavianga's Spirits;70.51;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueFlasks;Blood of the Warrior;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueCharms;Rite of Passage;324;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueCharms;The Fall of the Axe;40.32;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueCharms;Nascent Hope;10.98;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueCharms;Beira's Anguish;6.72;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueCharms;For Utopia;4.48;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueCharms;Forsaken Bangle;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueCharms;Arakaali's Gift;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueCharms;Ngamahu's Chosen;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueCharms;Breath of the Mountains;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueCharms;Sanguis Heroum;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueCharms;Valako's Roar;2.24;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueCharms;The Black Cat;2.19;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueJewels;Heart of the Well;60.16;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueJewels;Prism of Belief;6.72;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueSanctumRelics;The Desperate Alliance;88;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueSanctumRelics;The Peacemaker's Draught;10;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueSanctumRelics;The Changing Seasons;1;High
+Conquerors of Wraeclast;2026-12-12;item;UniqueSanctumRelics;The Burden of Leadership;1;High
+Conquerors of Wraeclast;2026-12-11;item;UniqueWeapons;Skysliver;29.98678996036993;Medium
+Conquerors of Wraeclast;2026-12-11;item;UniqueWeapons;The Blood Thorn;15.008771929824533;Medium
+Conquerors of Wraeclast;2026-12-11;item;UniqueArmours;Corpsewade;9.999999999999996;Medium
+Conquerors of Wraeclast;2026-12-11;item;UniqueArmours;Bitterbloom;2.0002912904165457;Medium
+Conquerors of Wraeclast;2026-12-11;item;UniqueArmours;Redblade Banner;132.54437869822493;Medium
+Conquerors of Wraeclast;2026-12-11;item;UniqueArmours;Leer Cast;25.15440763615946;Medium
+Conquerors of Wraeclast;2026-12-11;item;UniqueArmours;Enfolding Dawn;26.49319929036075;Medium
+Conquerors of Wraeclast;2026-12-11;item;UniqueArmours;Doomgate;2.8600612870275794;Medium
+Conquerors of Wraeclast;2026-12-11;item;UniqueArmours;The Infinite Pursuit;2.9998660774072587;Medium
+Conquerors of Wraeclast;2026-12-11;item;UniqueArmours;Deidbell;5.40019286403086;Medium
+Conquerors of Wraeclast;2026-12-11;item;UniqueArmours;Blackgleam;9.999999999999996;Medium
+Conquerors of Wraeclast;2026-12-11;item;UniqueArmours;Atziri's Disdain;40.21543985637345;Medium
+Conquerors of Wraeclast;2026-12-11;item;UniqueArmours;Erian's Cobble;2.9998660774072587;Medium
+Conquerors of Wraeclast;2026-12-11;item;UniqueArmours;Demon Stitcher;5.000000000000001;Medium
+Conquerors of Wraeclast;2026-12-11;item;UniqueArmours;Kitoko's Current;5.000000000000001;Medium
+Conquerors of Wraeclast;2026-12-11;item;UniqueArmours;Prayers for Rain;5.349892524480536;Medium
+Conquerors of Wraeclast;2026-12-11;item;UniqueArmours;Bristleboar;4;Medium
+Conquerors of Wraeclast;2026-12-11;item;UniqueArmours;The Knight-errant;1;Medium
+Conquerors of Wraeclast;2026-12-11;item;UniqueArmours;Rise of the Phoenix;9.999999999999996;Medium
+Conquerors of Wraeclast;2026-12-11;item;UniqueArmours;Ashrend;4;Medium
+Conquerors of Wraeclast;2026-12-11;item;UniqueArmours;Valako's Vice;15.003348961821827;Medium
+Conquerors of Wraeclast;2026-12-11;item;UniqueArmours;Foxshade;7.499163039839303;Medium
+Conquerors of Wraeclast;2026-12-11;item;UniqueArmours;Lycosidae;9.999999999999996;Medium
+Conquerors of Wraeclast;2026-12-11;item;UniqueArmours;Briskwrap;2;Medium
+Conquerors of Wraeclast;2026-12-11;item;UniqueArmours;Kaltenhalt;1;Medium
+Conquerors of Wraeclast;2026-12-11;item;UniqueArmours;Jarngreipr;1;Medium
+Conquerors of Wraeclast;2026-12-11;item;UniqueArmours;Legionstride;9.999999999999996;Medium
+Conquerors of Wraeclast;2026-12-11;item;UniqueArmours;The Prisoner's Manacles;15.003348961821827;Medium
+Conquerors of Wraeclast;2026-12-11;item;UniqueArmours;The Sunken Vessel;9.999999999999996;Medium
+Conquerors of Wraeclast;2026-12-11;item;UniqueArmours;Nightwalker;11.00196463654224;Medium
+Conquerors of Wraeclast;2026-12-11;item;UniqueArmours;The Biting Gale;9.999999999999996;Medium
+Conquerors of Wraeclast;2026-12-11;item;UniqueArmours;Dunkelhalt;0.9999999999999999;Medium
+Conquerors of Wraeclast;2026-12-11;item;UniqueArmours;Arvil's Wheel;0.9999999999999999;Medium
+Conquerors of Wraeclast;2026-12-11;item;UniqueArmours;The Barrow Dweller;7.003875968992251;Medium
