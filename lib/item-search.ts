@@ -2,6 +2,8 @@ import "server-only";
 import { formatItemDisplayName, parseItemPriceKey } from "./poe-ninja";
 import { getCurrencyPricesPreferSnapshot, getItemPricesPreferSnapshot } from "./price-snapshot";
 import { GAMES, type Game } from "./games";
+import { getKnownNames } from "./growth-ratios";
+import { POE2_ITEMS } from "./poe2-items";
 import { getPoe2PricesPreferSnapshot } from "./poe2-price-snapshot";
 
 /**
@@ -21,8 +23,11 @@ export interface ItemSearchResult {
   name: string;
   variant?: string;
   displayName: string;
-  /** poe.ninja's own bucket (Scarab, SkillGem, ...), shown as a small hint next to the name. */
+  /** poe.ninja's own bucket (Scarab, SkillGem, ...), shown as a small hint next to the name. Empty
+   *  for an unpriced currency (the history doesn't store it). */
   type: string;
+  /** No price in the current league yet (PoE2 only). */
+  unpriced?: boolean;
 }
 
 interface IndexEntry extends ItemSearchResult {
@@ -32,7 +37,11 @@ interface IndexEntry extends ItemSearchResult {
 let index: { currency: object; items: object; entries: IndexEntry[] } | undefined;
 let poe2Index: { currency: object; entries: IndexEntry[] } | undefined;
 
-/** PoE2's daily snapshot (live poe.ninja if it's missing), rebuilt when it changes. */
+/**
+ * PoE2's daily snapshot (live poe.ninja if it's missing), rebuilt when it changes, plus every item in
+ * the game (lib/poe2-items.ts) or in a past league's history: in a league's first days poe.ninja lists
+ * almost no uniques (2 on Conquerors of Wraeclast's first day), and every item has a page regardless.
+ */
 async function getPoe2Index(): Promise<IndexEntry[]> {
   const prices = await getPoe2PricesPreferSnapshot(GAMES.poe2.currentLeague);
   if (poe2Index && poe2Index.currency === prices.currency) return poe2Index.entries;
@@ -43,6 +52,16 @@ async function getPoe2Index(): Promise<IndexEntry[]> {
   for (const [key, price] of prices.items) {
     const { name } = parseItemPriceKey(key);
     entries.push({ game: "poe2", category: "item", name, displayName: name, type: price.type, lower: name.toLowerCase() });
+  }
+  const priced = new Set(entries.map((e) => e.name));
+  const known = await getKnownNames("poe2").catch(() => []); // search still works on live prices alone
+  const listed = (["item", "currency"] as const).flatMap((category) =>
+    Object.entries(POE2_ITEMS[category]).map(([name, type]) => ({ category, name, type }))
+  );
+  for (const { category, name, type } of [...listed, ...known]) {
+    if (priced.has(name)) continue;
+    priced.add(name);
+    entries.push({ game: "poe2", category, name, displayName: name, type: type ?? "", unpriced: true, lower: name.toLowerCase() });
   }
   poe2Index = { currency: prices.currency, entries };
   return entries;
@@ -102,5 +121,6 @@ export async function searchItems(league: string, query: string, limit: number, 
     variant: entry.variant,
     displayName: entry.displayName,
     type: entry.type,
+    unpriced: entry.unpriced,
   }));
 }

@@ -4,6 +4,7 @@ import { ItemDetailPanel } from "@/components/item-detail-panel";
 import { FollowGame } from "@/components/poe1-only";
 import { parseItemDetailUrlKey, formatItemDisplayName } from "@/lib/poe-ninja";
 import { parseGame } from "@/lib/games";
+import { poe2ItemType } from "@/lib/poe2-items";
 
 // Next.js 16 passes dynamic route params as a Promise (confirmed against
 // node_modules/next/dist/docs/01-app/03-api-reference/03-file-conventions/dynamic-routes.md - no
@@ -32,7 +33,7 @@ export default async function ItemDetailPage({
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 p-2 sm:p-6">
       <AppHeader title={game === "poe2" ? `${title} (PoE 2)` : title} league={game} />
       <FollowGame game={game} />
-      <ItemDetailPanel category={category} historyName={name} variant={variant} game={game} />
+      <ItemDetailPanel category={category} historyName={name} variant={variant} game={game} knownType={game === "poe2" ? poe2ItemType(name) : undefined} />
     </div>
   );
 }

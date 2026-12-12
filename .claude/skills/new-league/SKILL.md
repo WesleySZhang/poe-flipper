@@ -33,6 +33,11 @@ sync with this. In short, in order:
    does (see the `poe-item-categories` skill): history lookups by exact category can miss.
 5. **First days:** the league day reads 0-1, and `history/<League>/` appears on the `precompute-data` branch
    after the first daily run (see the `precompute-check` skill).
+   **PoE 2 launch day:** test against the real new league, not Standard or a past league: both are
+   mature and hide what breaks on day 1. Check every filter and price tab for an empty table (few items
+   are worth a Divine, every exchange flip is Low liquidity), and search an unpriced unique
+   (poe.ninja listed 2 uniques in the first 9 hours of Conquerors of Wraeclast). Rerun
+   `npx tsx scripts/generate-poe2-items.ts --write` for new items.
 6. **Tidy up:** knowledge skills in `poe-knowledge/` (league list, new mechanics), the README, and
    optionally `ml/README.md` results.
 7. **Past league simulator** (`/past-league-simulator`): to offer the ended league, add it to

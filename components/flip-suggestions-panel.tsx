@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { LoadFailed } from "@/components/load-failed";
+import { NoMatches } from "@/components/no-matches";
 import { fetchJson, loadTimeoutSignal, useLoad } from "@/lib/use-load";
 import { Loader2 } from "lucide-react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -36,6 +37,7 @@ import { sortByKey, toggleSort, type SortState } from "@/lib/sort";
 import {
   activePrice,
   activeRatio,
+  defaultDivineRange,
   formatPriceValue,
   priceUnitLabel,
   type PriceUnit,
@@ -203,18 +205,21 @@ export function FlipSuggestionsPanel({ game }: { game: Game }) {
     [displaySuggestions, sort, priceUnit]
   );
   const normalizedSearch = searchText.trim().toLowerCase();
-  const visibleSuggestions = sortedSuggestions.filter((s) => {
+  // Every filter but confidence - what the confidence filter then hides is counted for NoMatches.
+  const matchingSuggestions = sortedSuggestions.filter((s) => {
     // Undefined only when the row has no divine figure at all - don't exclude on a check we can't
     // actually evaluate, same philosophy as the sort/format helpers elsewhere in this unit.
     const activeCurrent = activePrice(s.currentChaosValue, s.currentDivineValue, priceUnit);
-    const activeConf = activeConfidence(s.confidence, s.confidenceDivine, priceUnit);
     return (
       !hiddenCategories.has(s.filterCategory) &&
       (activeCurrent === undefined || isWithinRange(activeCurrent, currentRange)) &&
       s.name.toLowerCase().includes(normalizedSearch) &&
-      (!faustusOnly || s.faustusTradeable) &&
-      (activeConf === undefined || !hiddenConfidenceTiers.has(confidenceTier(activeConf)))
+      (!faustusOnly || s.faustusTradeable)
     );
+  });
+  const visibleSuggestions = matchingSuggestions.filter((s) => {
+    const activeConf = activeConfidence(s.confidence, s.confidenceDivine, priceUnit);
+    return activeConf === undefined || !hiddenConfidenceTiers.has(confidenceTier(activeConf));
   });
   const pageCount = Math.max(1, Math.ceil(visibleSuggestions.length / PAGE_SIZE));
   const pageStart = Math.min(page, pageCount - 1) * PAGE_SIZE;
@@ -264,7 +269,11 @@ export function FlipSuggestionsPanel({ game }: { game: Game }) {
     // meaningless as a divine max. Divine mode specifically defaults to a minimum of 1: chaos-scale
     // noise (a fraction of a divine) otherwise clutters the table with items too cheap to matter at
     // divine granularity.
-    setCurrentRange(unit === "divine" ? { min: 1 } : {});
+    // (defaultDivineRange skips it when too little is worth a Divine.)
+    const shownInDivine = displaySuggestions.filter(
+      (r) => r.confidenceDivine === undefined || !hiddenConfidenceTiers.has(confidenceTier(r.confidenceDivine))
+    );
+    setCurrentRange(unit === "divine" ? defaultDivineRange(shownInDivine.map((r) => r.currentDivineValue)) : {});
     setPage(0);
   }
 
@@ -377,7 +386,7 @@ export function FlipSuggestionsPanel({ game }: { game: Game }) {
             key={priceUnit}
             label={`cost (${priceUnitLabel(priceUnit)})`}
             onChange={changeCurrentRange}
-            initialMin={priceUnit === "divine" ? 1 : undefined}
+            initialMin={currentRange.min}
           />
           <Badge
             variant={faustusOnly ? "default" : "outline"}
@@ -574,7 +583,14 @@ export function FlipSuggestionsPanel({ game }: { game: Game }) {
           </Table>
         )}
         {hasData && visibleSuggestions.length === 0 && (
-          <p className="text-sm text-muted-foreground">No suggestions match the current filters.</p>
+          <NoMatches
+            message="No suggestions match the current filters."
+            game={game}
+            searchText={searchText}
+            hiddenCount={matchingSuggestions.length}
+            filterName="Confidence"
+            onShowAll={() => setHiddenConfidenceTiers(new Set())}
+          />
         )}
         <Pagination
           page={Math.min(page, pageCount - 1)}

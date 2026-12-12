@@ -758,6 +758,8 @@ export interface KnownName {
   category: "currency" | "item";
   name: string;
   variant?: string;
+  /** poe.ninja's bucket in the history - items only, the currency history has none. */
+  type?: string;
 }
 
 /**
@@ -773,7 +775,7 @@ export async function getKnownNames(game: Game = "poe1"): Promise<KnownName[]> {
   const db = await getDb(game);
   const [currencyReader, itemReader] = await Promise.all([
     db.runAndReadAll("SELECT DISTINCT name FROM currency_history_dayed ORDER BY name"),
-    db.runAndReadAll("SELECT DISTINCT name, variant FROM item_history_dayed ORDER BY name, variant"),
+    db.runAndReadAll("SELECT name, variant, MAX(type) AS type FROM item_history_dayed GROUP BY name, variant ORDER BY name, variant"),
   ]);
   const names: KnownName[] = currencyReader
     .getRowObjects()
@@ -783,6 +785,7 @@ export async function getKnownNames(game: Game = "poe1"): Promise<KnownName[]> {
       category: "item",
       name: String(row.name),
       variant: row.variant ? String(row.variant) : undefined,
+      type: row.type ? String(row.type) : undefined,
     });
   }
   return names;

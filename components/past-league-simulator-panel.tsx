@@ -31,6 +31,7 @@ import { sortByKey, toggleSort, type SortState } from "@/lib/sort";
 import {
   activePrice,
   activeRatio,
+  defaultDivineRange,
   formatPercentChange,
   formatPriceValue,
   priceUnitLabel,
@@ -209,7 +210,11 @@ export function PastLeagueSimulatorPanel({ game }: { game: Game }) {
     // meaningless as a divine max. Divine mode specifically defaults to a minimum of 1: chaos-scale
     // noise (a fraction of a divine) otherwise clutters the table with items too cheap to matter at
     // divine granularity.
-    setNowRange(unit === "divine" ? { min: 1 } : {});
+    // (defaultDivineRange skips it when too little is worth a Divine.)
+    const shownInDivine = rows.filter(
+      (r) => r.confidenceDivine === undefined || !hiddenConfidenceTiers.has(confidenceTier(r.confidenceDivine))
+    );
+    setNowRange(unit === "divine" ? defaultDivineRange(shownInDivine.map((r) => r.actualNowDivine)) : {});
     setPage(0);
   }
 
@@ -322,7 +327,7 @@ export function PastLeagueSimulatorPanel({ game }: { game: Game }) {
             key={priceUnit}
             label={`cost (${priceUnitLabel(priceUnit)})`}
             onChange={changeNowRange}
-            initialMin={priceUnit === "divine" ? 1 : undefined}
+            initialMin={nowRange.min}
           />
         </div>
         {isPending && (

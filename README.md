@@ -531,6 +531,7 @@ To regenerate one list by hand (prints by default; `--write` writes the file):
 | --- | --- |
 | `npx tsx scripts/generate-faustus-mapping.ts --write` | Currency Exchange name ↔ id map in `lib/faustus.ts` (replaces it with what's traded this hour) |
 | `npx tsx scripts/generate-faustus-mapping.ts --poe2 --write` | PoE2's map in `lib/poe2-exchange.ts`, from RePoE's PoE2 dump and the last 24 hours of trades. Rerun when a league adds exchange items |
+| `npx tsx scripts/generate-poe2-items.ts --write` | `lib/poe2-items.json`: every PoE2 unique and exchange item, from the trade site, so search and item pages cover items poe.ninja doesn't price yet. Rerun when a league adds items |
 | `npx tsx scripts/generate-faustus-doc.ts` | `docs/faustus-mapping.md` |
 | `npx tsx scripts/generate-divination-cards.ts --write` | `lib/divination-cards.ts` (stack sizes, rewards) |
 | `npx tsx scripts/generate-disenchant-values.ts --write` | `lib/disenchant-values.ts` (each unique's dust value, from poedb; not part of the daily check) |
@@ -670,6 +671,8 @@ The app deploys to Vercel as a normal Next.js project; nothing is trained in pro
 | `lib/price-history.ts` | Past-league history for the chart |
 | `lib/current-league-history.ts`, `lib/current-league-chart.ts` | Current league's history: `current-league-chart.json` from the `precompute-data` branch (CSV fallback), cached 2 min and refreshed in the background |
 | `lib/spark-backfill.ts` | Rebuilding missed days from poe.ninja's sparkline |
+| `lib/poe2-items.ts`, `lib/poe2-items.json` | Every PoE2 item by name, priced or not |
+| `components/no-matches.tsx` | A table with no rows left: how many the tier filter hides, and links to matching item pages |
 | `lib/item-detail.ts`, `lib/item-search.ts`, `lib/ninja-link.ts` | Detail page data, search, poe.ninja links |
 | `lib/divination-cards.ts`, `lib/divination-flips.ts` | Card data (generated) and card flip scoring |
 | `lib/disenchant-values.ts`, `lib/dust.ts`, `lib/dust-value.ts` | Dust values (generated), the dust formula, and the Dust Value ranking |

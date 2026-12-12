@@ -164,7 +164,7 @@ export function GlobalSearch({ variant }: { variant: "desktop" | "mobile" }) {
                 >
                   <span className="min-w-0 break-words">{r.displayName}</span>
                   <span className="shrink-0 text-xs text-muted-foreground">
-                    {humanizeCategoryName(r.type)}
+                    {[humanizeCategoryName(r.type), r.unpriced && "No price yet"].filter(Boolean).join(" · ")}
                   </span>
                 </li>
               ))}

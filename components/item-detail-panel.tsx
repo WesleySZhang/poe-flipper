@@ -120,6 +120,8 @@ interface ItemDetailPanelProps {
   /** PoE1 by default; /poe2/item/... (rewritten to the item page with ?game=poe2) passes "poe2" (PoE2 prices in Exalted, its own history and
    *  predictions, no Currency Exchange or divination card sections, poe2wiki). */
   game?: Game;
+  /** PoE2: the item's category from the full item list (lib/poe2-items.ts), for one with no live price. */
+  knownType?: string;
 }
 
 /**
@@ -131,7 +133,7 @@ interface ItemDetailPanelProps {
  * sparkline, GGG's Currency Exchange spread) doesn't depend on the chosen duration at all, so it's
  * fetched once, separately - see lib/item-detail.ts's own module doc.
  */
-export function ItemDetailPanel({ category, historyName, variant, game = "poe1" }: ItemDetailPanelProps) {
+export function ItemDetailPanel({ category, historyName, variant, game = "poe1", knownType }: ItemDetailPanelProps) {
   const { baseUnit, leagueStartDate } = GAMES[game];
   const [precomputedData, setPrecomputedData] = useState<PrecomputedPredictions | null | undefined>(undefined);
   const [liveSuggestions, setLiveSuggestions] = useState<FlipSuggestion[]>([]);
@@ -411,7 +413,9 @@ export function ItemDetailPanel({ category, historyName, variant, game = "poe1" 
                 price" message, which was simply wrong in the second, common case - ItemDetail.
                 currentChaosValue now lets Current still show even without a prediction. */}
             {!detail && (
-              <p className="text-sm text-muted-foreground">No live price right now.</p>
+              <p className="text-sm text-muted-foreground">
+                {rawDetail === undefined ? "Loading price..." : knownType ? "No price yet this league." : "No live price right now."}
+              </p>
             )}
             {detail && (
               <Stat
@@ -429,7 +433,7 @@ export function ItemDetailPanel({ category, historyName, variant, game = "poe1" 
                 <p className="text-sm text-muted-foreground">No {displayDurationDays}-day prediction - try a shorter duration.</p>
               )
             )}
-            <Stat label="Category" value={detail?.filterCategory ? humanizeCategoryName(detail.filterCategory) : "—"} />
+            <Stat label="Category" value={humanizeCategoryName(detail?.filterCategory ?? knownType ?? "—")} />
             {/* sellerCount is only ever set for an "item"-category lookup (see lib/item-detail.ts) -
                 gated on the field itself, not the URL's own `category`, since a name reached via a
                 category "item" URL (see fetchItemDetailWithFallback's comment) can still resolve its

@@ -18,6 +18,7 @@ import { NumericRangeFilter, isWithinRange, type NumericRange } from "@/componen
 import type { FaustusSpread } from "@/lib/faustus";
 import type { Poe2Flip, Poe2FlipLeg } from "@/lib/poe2-exchange";
 import { LEG_LABEL, otherCurrencyTitle, profitUnit } from "@/lib/exchange-route";
+import { NoMatches } from "@/components/no-matches";
 import { GAMES, type Game } from "@/lib/games";
 import { currentLeagueDay } from "@/lib/league-day";
 import { liquidityTier, poe2LiquidityTier, type LiquidityTier } from "@/lib/liquidity";
@@ -192,12 +193,9 @@ export function CurrencyExchangeFlipPanel({ game }: { game: Game }) {
   );
 
   const normalizedSearch = searchText.trim().toLowerCase();
-  const visible = sorted.filter(
-    (s) =>
-      s.name.toLowerCase().includes(normalizedSearch) &&
-      isWithinRange(s.buyBase, buyRange) &&
-      !hiddenLiquidityTiers.has(s.liquidity)
-  );
+  // Every filter but liquidity - what the liquidity filter then hides is counted for NoMatches.
+  const matching = sorted.filter((s) => s.name.toLowerCase().includes(normalizedSearch) && isWithinRange(s.buyBase, buyRange));
+  const visible = matching.filter((s) => !hiddenLiquidityTiers.has(s.liquidity));
   const pageCount = Math.max(1, Math.ceil(visible.length / PAGE_SIZE));
   const pageStart = Math.min(page, pageCount - 1) * PAGE_SIZE;
   const paged = visible.slice(pageStart, pageStart + PAGE_SIZE);
@@ -394,7 +392,14 @@ export function CurrencyExchangeFlipPanel({ game }: { game: Game }) {
           </Table>
         )}
         {!isPending && spreads.length > 0 && visible.length === 0 && (
-          <p className="text-sm text-muted-foreground">No items match the current filters.</p>
+          <NoMatches
+            message="No items match the current filters."
+            game={game}
+            searchText={searchText}
+            hiddenCount={matching.length}
+            filterName="Liquidity"
+            onShowAll={() => setHiddenLiquidityTiers(new Set())}
+          />
         )}
         <Pagination page={Math.min(page, pageCount - 1)} pageCount={pageCount} totalRows={visible.length} onPageChange={setPage} />
       </CardContent>

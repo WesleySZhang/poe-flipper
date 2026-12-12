@@ -5,6 +5,19 @@
  */
 export type PriceUnit = "chaos" | "exalted" | "divine";
 
+/** Fewer rows than this worth a Divine, and Divine mode starts with no minimum cost. */
+const MIN_ROWS_OVER_ONE_DIVINE = 10;
+
+/**
+ * The cost filter Divine mode starts with: at least 1 Divine, to hide items too cheap to matter at
+ * that scale. Not early in a league, when almost nothing is worth a Divine yet (Conquerors of
+ * Wraeclast's day 1) and the table would come up empty. `values` = the Divine prices of the rows the
+ * other filters let through.
+ */
+export function defaultDivineRange(values: Array<number | undefined>): { min?: number } {
+  return values.filter((v) => v !== undefined && v >= 1).length >= MIN_ROWS_OVER_ONE_DIVINE ? { min: 1 } : {};
+}
+
 /** The base-currency unit for a game: what its "chaos" fields hold. */
 export function baseUnit(game: "poe1" | "poe2"): PriceUnit {
   return game === "poe2" ? "exalted" : "chaos";
