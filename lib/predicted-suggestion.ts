@@ -141,8 +141,8 @@ export function buildFlipRationale(
   const basePct = Math.round((baselineGrowthRatio - 1) * 100);
   const direction = pctChange >= 0 ? "risen" : "fallen";
   return mode === "baseline"
-    ? `Historically has ${direction} ${Math.abs(pctChange)}% over the next ${durationDays} days from this point in the league, averaged over ${leagueCount} past leagues.`
-    : `Model expects ${pctChange >= 0 ? "+" : "-"}${Math.abs(pctChange)}% over the next ${durationDays} days. Past leagues averaged ${basePct >= 0 ? "+" : "-"}${Math.abs(basePct)}% from this point (${leagueCount} leagues); the forecast adjusts that for how today's price compares with those leagues' and for the last 7 days' trend.`;
+    ? `Historically has ${direction} ${Math.abs(pctChange)}% over the next ${durationDays === 1 ? "day" : `${durationDays} days`} from this point in the league, averaged over ${leagueCount} past leagues.`
+    : `Model expects ${pctChange >= 0 ? "+" : "-"}${Math.abs(pctChange)}% over the next ${durationDays === 1 ? "day" : `${durationDays} days`}. Past leagues averaged ${basePct >= 0 ? "+" : "-"}${Math.abs(basePct)}% from this point (${leagueCount} leagues); the forecast adjusts that for how today's price compares with those leagues' and for the last 7 days' trend.`;
 }
 
 /** Rebuilds one FlipSuggestion from an item's stored columns at duration index `i` - the inverse of

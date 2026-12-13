@@ -32,7 +32,7 @@ other game's mode.
 
 | Page | Path | What it's for |
 | --- | --- | --- |
-| **Flip Predictions** | `/` | Items ranked by predicted growth over a chosen number of days (default 7), for Path of Exile 1 or 2. |
+| **Flip Predictions** | `/` | Items ranked by predicted growth over a chosen number of days (default 1), for Path of Exile 1 or 2. |
 | **Currency Exchange Flip** | `/currency_exchange_flip` | Live buy/sell spreads on GGG's Currency Exchange, for flipping today. |
 | **Divination Card Flips** | `/divination-cards` | Cards whose full stack costs less than the reward it turns into. |
 | **Dust Value** | `/dust-value` | Uniques ranked by Thaumaturgic Dust per chaos, for disenchanting in Kingsmarch. |

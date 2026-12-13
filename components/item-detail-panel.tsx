@@ -137,7 +137,7 @@ export function ItemDetailPanel({ category, historyName, variant, game = "poe1",
   const { baseUnit, leagueStartDate } = GAMES[game];
   const [precomputedData, setPrecomputedData] = useState<PrecomputedPredictions | null | undefined>(undefined);
   const [liveSuggestions, setLiveSuggestions] = useState<FlipSuggestion[]>([]);
-  const [durationDays, setDurationDays] = useState(7);
+  const [durationDays, setDurationDays] = useState(1);
   const [dragValue, setDragValue] = useState<number | undefined>(undefined);
   const [priceUnit, setPriceUnit] = useState<PriceUnit>(baseUnit);
   // Divination Card Flip section: buy the stack off sell orders instead of with a buy order, same
