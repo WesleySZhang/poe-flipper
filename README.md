@@ -85,6 +85,8 @@ show Divine Orb itself as a 50-4,650% flip. A market needs 5+ units traded to co
 apart drop the thinner one, and liquidity tiers are on Exalted traded (30,000 / 3,000). Values in
 Exalted, legs in the currency they trade in (`ex`, `c`, `d`), no gold column (no PoE 2 gold table).
 Converting the currency you end up with back is not counted.
+**Buy with** / **Sell for** chips limit which currencies a flip may pay or be paid in; each item's
+route is re-picked among its allowed markets in the browser (`lib/poe2-flip-route.ts`).
 
 ### Divination Card Flips
 

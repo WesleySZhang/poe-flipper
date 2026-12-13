@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { GAMES, type Game } from "@/lib/games";
@@ -14,6 +15,13 @@ export function GameToggle() {
   const game = useGame();
   const pathname = usePathname();
   const router = useRouter();
+
+  // GAME_INIT_SCRIPT sets <html data-game> before paint, but if React ever throws away the server HTML
+  // (a hydration mismatch re-renders the whole document) the attribute is lost and the nav and league
+  // caption fall back to PoE 1. Put it back whenever the game is known.
+  useEffect(() => {
+    if (game) document.documentElement.setAttribute("data-game", game);
+  }, [game]);
 
   function change(next: Game) {
     if (next === game) return;

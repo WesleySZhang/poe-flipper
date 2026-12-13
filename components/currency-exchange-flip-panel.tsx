@@ -17,6 +17,7 @@ import { SortableHeader } from "@/components/sortable-header";
 import { NumericRangeFilter, isWithinRange, type NumericRange } from "@/components/numeric-range-filter";
 import type { FaustusSpread } from "@/lib/faustus";
 import type { Poe2Flip, Poe2FlipLeg } from "@/lib/poe2-exchange";
+import { bestPoe2Route, POE2_EXCHANGE_CURRENCIES, type Poe2ExchangeCurrency } from "@/lib/poe2-flip-route";
 import { LEG_LABEL, otherCurrencyTitle, profitUnit } from "@/lib/exchange-route";
 import { NoMatches } from "@/components/no-matches";
 import { GAMES, type Game } from "@/lib/games";
@@ -103,32 +104,75 @@ function poe2LegText(leg: Poe2FlipLeg, f: Poe2Flip): { text: string; title: stri
   return { text: ex, title: `≈ ${div}` };
 }
 
-function poe2Row(f: Poe2Flip): FlipRow {
-  const buy = poe2LegText(f.buy, f);
-  const sell = poe2LegText(f.sell, f);
-  const profit = f.sell.exalted - f.buy.exalted;
+function poe2Row(f: Poe2Flip, route: { buy: Poe2FlipLeg; sell: Poe2FlipLeg }): FlipRow {
+  const buy = poe2LegText(route.buy, f);
+  const sell = poe2LegText(route.sell, f);
+  const profit = route.sell.exalted - route.buy.exalted;
   const leg = (verb: string, l: Poe2FlipLeg) =>
     `${verb} on ${POE2_LEG_LABEL[l.currency]}: ${l.units.toLocaleString()} traded this hour (${Math.round(l.volumeExalted).toLocaleString()}ex)`;
   return {
     name: f.name,
-    buyBase: f.buy.exalted,
-    sellBase: f.sell.exalted,
+    buyBase: route.buy.exalted,
+    sellBase: route.sell.exalted,
     profitBase: profit,
-    ratio: f.sell.exalted / f.buy.exalted,
+    ratio: route.sell.exalted / route.buy.exalted,
     buyText: buy.text,
     buyTitle: buy.title,
     sellText: sell.text,
     sellTitle: sell.title,
     profitText: formatPriceValue(profit, undefined, "exalted"),
     profitTitle: `≈ ${formatPriceValue(0, profit / f.exaltedPerDivine, "divine")}`,
-    liquidity: poe2LiquidityTier(Math.min(f.buy.volumeExalted, f.sell.volumeExalted)),
-    liquidityTitle: [leg("Buy", f.buy), leg("Sell", f.sell)].join("\n"),
+    liquidity: poe2LiquidityTier(Math.min(route.buy.volumeExalted, route.sell.volumeExalted)),
+    liquidityTitle: [leg("Buy", route.buy), leg("Sell", route.sell)].join("\n"),
   };
 }
 
-async function fetchFlipRows(game: Game, signal: AbortSignal): Promise<FlipRow[]> {
-  if (game === "poe2") return (await fetchJson<Poe2Flip[]>("/api/faustus-spreads?game=poe2", signal)).map(poe2Row);
-  return (await fetchJson<FaustusSpread[]>("/api/faustus-spreads", signal)).map(poe1Row);
+type FlipData = { game: "poe1"; spreads: FaustusSpread[] } | { game: "poe2"; flips: Poe2Flip[] };
+
+async function fetchFlipData(game: Game, signal: AbortSignal): Promise<FlipData> {
+  if (game === "poe2") return { game, flips: await fetchJson<Poe2Flip[]>("/api/faustus-spreads?game=poe2", signal) };
+  return { game, spreads: await fetchJson<FaustusSpread[]>("/api/faustus-spreads", signal) };
+}
+
+const ALL_POE2_CURRENCIES: ReadonlySet<Poe2ExchangeCurrency> = new Set(POE2_EXCHANGE_CURRENCIES);
+
+/** PoE 2's "Buy with" / "Sell for" chips: which currencies a flip may pay or be paid in. Laid out
+ *  like the Flip Predictions category filter (label left, chips right; stacked on a phone). */
+function CurrencyChips({
+  label,
+  selected,
+  onToggle,
+}: {
+  label: string;
+  selected: ReadonlySet<Poe2ExchangeCurrency>;
+  onToggle: (currency: Poe2ExchangeCurrency) => void;
+}) {
+  return (
+    <div className="flex items-center gap-3" role="group" aria-label={label}>
+      <span className="w-16 shrink-0 text-xs font-bold">{label}</span>
+      <div className="flex flex-wrap gap-1.5">
+        {POE2_EXCHANGE_CURRENCIES.map((c) => (
+          <Badge
+            key={c}
+            variant={selected.has(c) ? "default" : "outline"}
+            role="button"
+            aria-pressed={selected.has(c)}
+            tabIndex={0}
+            onClick={() => onToggle(c)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                onToggle(c);
+              }
+            }}
+            className="cursor-pointer select-none"
+          >
+            {POE2_LEG_LABEL[c]}
+          </Badge>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 /** The page's panel for the site-wide game (keyed, so switching games starts fresh). */
@@ -155,7 +199,9 @@ export function CurrencyExchangeFlip() {
  * market and sells on its dearest, at each market's hourly average; values in Exalted, no gold column.
  */
 export function CurrencyExchangeFlipPanel({ game }: { game: Game }) {
-  const [spreads, setSpreads] = useState<FlipRow[]>([]);
+  const [data, setData] = useState<FlipData>();
+  const [buyWith, setBuyWith] = useState<ReadonlySet<Poe2ExchangeCurrency>>(ALL_POE2_CURRENCIES);
+  const [sellFor, setSellFor] = useState<ReadonlySet<Poe2ExchangeCurrency>>(ALL_POE2_CURRENCIES);
   const [searchText, setSearchText] = useState("");
   const [buyRange, setBuyRange] = useState<NumericRange>({});
   const [page, setPage] = useState(0);
@@ -169,9 +215,22 @@ export function CurrencyExchangeFlipPanel({ game }: { game: Game }) {
   const showGold = game === "poe1";
 
   const { isPending, failed, retry } = useLoad(async (signal) => {
-    setSpreads(await fetchFlipRows(game, signal));
+    setData(await fetchFlipData(game, signal));
     setPage(0);
   }, [game]);
+
+  // PoE 2 rows depend on the currency chips: each item's route is re-picked among the allowed markets.
+  const spreads = useMemo<FlipRow[]>(() => {
+    if (!data) return [];
+    if (data.game === "poe1") return data.spreads.map(poe1Row);
+    return data.flips.flatMap((f) => {
+      const route = bestPoe2Route(f.markets ?? [f.buy, f.sell], buyWith, sellFor);
+      return route ? [poe2Row(f, route)] : [];
+    });
+  }, [data, buyWith, sellFor]);
+
+  /** Rows loaded, before any filter - the table and its filters stay up even when the chips hide all. */
+  const loadedCount = !data ? 0 : data.game === "poe1" ? data.spreads.length : data.flips.length;
 
   const sorted = useMemo(
     () =>
@@ -210,6 +269,16 @@ export function CurrencyExchangeFlipPanel({ game }: { game: Game }) {
     setPage(0);
   }
 
+  function toggleCurrency(set: typeof setBuyWith, currency: Poe2ExchangeCurrency) {
+    set((prev) => {
+      const next = new Set(prev);
+      if (next.has(currency)) next.delete(currency);
+      else next.add(currency);
+      return next;
+    });
+    setPage(0);
+  }
+
   function toggleLiquidityTier(tier: LiquidityTier) {
     setHiddenLiquidityTiers((prev) => {
       const next = new Set(prev);
@@ -240,6 +309,12 @@ export function CurrencyExchangeFlipPanel({ game }: { game: Game }) {
             <NumericRangeFilter label={`buy price (${priceUnitLabel(GAMES[game].baseUnit)})`} onChange={changeBuyRange} />
           </div>
         </div>
+        {game === "poe2" && (
+          <div className="flex flex-col gap-2">
+            <CurrencyChips label="Buy with" selected={buyWith} onToggle={(c) => toggleCurrency(setBuyWith, c)} />
+            <CurrencyChips label="Sell for" selected={sellFor} onToggle={(c) => toggleCurrency(setSellFor, c)} />
+          </div>
+        )}
         {isPending && (
           <div className="flex h-48 flex-col items-center justify-center gap-3 text-muted-foreground">
             <Loader2 className="size-6 animate-spin" />
@@ -247,10 +322,10 @@ export function CurrencyExchangeFlipPanel({ game }: { game: Game }) {
           </div>
         )}
         {failed && <LoadFailed onRetry={retry} />}
-        {!isPending && !failed && spreads.length === 0 && (
+        {!isPending && !failed && loadedCount === 0 && (
           <p className="text-sm text-muted-foreground">No Currency Exchange spread data available right now.</p>
         )}
-        {!isPending && spreads.length > 0 && (
+        {!isPending && loadedCount > 0 && (
           <MobileSortControl
             options={[
               { key: "buy", label: "Buy" },
@@ -265,7 +340,7 @@ export function CurrencyExchangeFlipPanel({ game }: { game: Game }) {
             filter={<LiquidityTierFilter hidden={hiddenLiquidityTiers} onToggle={toggleLiquidityTier} large />}
           />
         )}
-        {!isPending && spreads.length > 0 && (
+        {!isPending && loadedCount > 0 && (
           <div className="flex flex-col gap-2 sm:hidden">
             {paged.map((s) => (
               <ItemHistoryCard
@@ -312,8 +387,8 @@ export function CurrencyExchangeFlipPanel({ game }: { game: Game }) {
             ))}
           </div>
         )}
-        {!isPending && spreads.length > 0 && (
-          // Keyed on spreads.length, not paged.length - the header (and the Liquidity column's tier
+        {!isPending && loadedCount > 0 && (
+          // Keyed on loadedCount, not paged.length - the header (and the Liquidity column's tier
           // filter it carries) must stay visible even when every row is currently filtered out, same
           // reasoning as the flip-suggestions table's Confidence column.
           <Table className="hidden sm:table">
@@ -391,7 +466,7 @@ export function CurrencyExchangeFlipPanel({ game }: { game: Game }) {
             </TableBody>
           </Table>
         )}
-        {!isPending && spreads.length > 0 && visible.length === 0 && (
+        {!isPending && loadedCount > 0 && visible.length === 0 && (
           <NoMatches
             message="No items match the current filters."
             game={game}

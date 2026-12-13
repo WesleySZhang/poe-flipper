@@ -26,6 +26,7 @@
  * `npx tsx scripts/generate-faustus-mapping.ts --poe2 --write` when a league adds exchange items.
  */
 import "server-only";
+import type { Poe2ExchangeCurrency } from "./poe2-flip-route";
 import { fetchExchangeMarkets, type ExchangeMarket, type FaustusPrice } from "./faustus";
 
 const EXALTED_ID = "Metadata/Items/Currency/CurrencyAddModToRare";
@@ -120,7 +121,7 @@ export async function getPoe2ExchangePrice(name: string, league: string): Promis
 
 /** One leg of a PoE 2 flip: an item's market against Exalted, Divine or Chaos that hour. */
 export interface Poe2FlipLeg {
-  currency: "exalted" | "divine" | "chaos";
+  currency: Poe2ExchangeCurrency;
   /** The hour's average, in Exalted (at that hour's rates). */
   exalted: number;
   /** The item's units traded on this market. */
@@ -133,6 +134,9 @@ export interface Poe2Flip {
   name: string;
   buy: Poe2FlipLeg;
   sell: Poe2FlipLeg;
+  /** Every market that counts as a price (the legs above among them), so the page can pick another
+   *  route when the user rules some currencies out (lib/poe2-flip-route.ts). */
+  markets: Poe2FlipLeg[];
   exaltedPerDivine: number;
   exaltedPerChaos?: number;
 }
@@ -193,7 +197,7 @@ async function flipsForHour(league: string, hoursBack: number): Promise<Poe2Flip
       const buy = legs.reduce((a, b) => (b.exalted < a.exalted ? b : a));
       const sell = legs.reduce((a, b) => (b.exalted > a.exalted ? b : a));
       if (sell.exalted / buy.exalted <= MAX_FLIP_GAP) {
-        if (sell.exalted > buy.exalted) flips.push({ name, buy, sell, exaltedPerDivine, exaltedPerChaos });
+        if (sell.exalted > buy.exalted) flips.push({ name, buy, sell, markets: legs, exaltedPerDivine, exaltedPerChaos });
         break;
       }
       const thinner = buy.units < sell.units ? buy : sell;

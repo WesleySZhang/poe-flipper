@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu } from "lucide-react";
@@ -50,7 +50,26 @@ const TESTING_LINKS = [
  * fixed. Below `xl` the links don't fit beside the search box, so they move into a side sheet
  * opened by the menu button.
  */
-const leagueText = (g: Game) => `${GAMES[g].currentLeague} · day ${currentLeagueDay(GAMES[g].leagueStartDate)}`;
+const noSubscribe = () => () => {};
+
+/** Today's league day per game, or null while hydrating. Pages are prerendered at build time, so a
+ *  day computed during render goes stale once the UTC day rolls over: the text no longer matches,
+ *  React drops the server HTML and re-renders the whole document, and that strips <html data-game>
+ *  (seen 2026-12-13: PoE 2 selected, header said "Covens · day 30" with PoE 1-only links). */
+function useLeagueDays(): Record<Game, number> | null {
+  const key = useSyncExternalStore(
+    noSubscribe,
+    () => `${currentLeagueDay(GAMES.poe1.leagueStartDate)}:${currentLeagueDay(GAMES.poe2.leagueStartDate)}`,
+    () => null
+  );
+  if (!key) return null;
+  const [poe1, poe2] = key.split(":").map(Number);
+  return { poe1, poe2 };
+}
+
+function leagueText(g: Game, days: Record<Game, number> | null): string {
+  return days ? `${GAMES[g].currentLeague} · day ${days[g]}` : GAMES[g].currentLeague;
+}
 
 /**
  * The current league and league day under the page title ("Forbidden Rites · day 93"), on pages
@@ -58,15 +77,16 @@ const leagueText = (g: Game) => `${GAMES[g].currentLeague} · day ${currentLeagu
  * stored one (`poe2:`), so there's no flash before hydration. A game pins it (PoE 1-only pages, items).
  */
 function CurrentLeague({ league }: { league: "selected" | Game }) {
+  const days = useLeagueDays();
   return (
     <p className="-mt-2 text-sm text-muted-foreground">
       {league === "selected" ? (
         <>
-          <span className="poe2:hidden">{leagueText("poe1")}</span>
-          <span className="hidden poe2:inline">{leagueText("poe2")}</span>
+          <span className="poe2:hidden">{leagueText("poe1", days)}</span>
+          <span className="hidden poe2:inline">{leagueText("poe2", days)}</span>
         </>
       ) : (
-        leagueText(league)
+        leagueText(league, days)
       )}
     </p>
   );

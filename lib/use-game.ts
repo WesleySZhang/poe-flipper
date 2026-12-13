@@ -29,12 +29,17 @@ function readGame(): Game {
 }
 
 function subscribe(onChange: () => void) {
-  // CHANGE_EVENT: this tab's own writes; "storage": another tab's.
+  // CHANGE_EVENT: this tab's own writes; "storage": another tab's, which setGame never ran for here -
+  // copy it onto <html data-game> too, or the CSS-driven nav and league caption stay on the old game.
+  const onStorage = () => {
+    document.documentElement.setAttribute("data-game", readGame());
+    onChange();
+  };
   window.addEventListener(CHANGE_EVENT, onChange);
-  window.addEventListener("storage", onChange);
+  window.addEventListener("storage", onStorage);
   return () => {
     window.removeEventListener(CHANGE_EVENT, onChange);
-    window.removeEventListener("storage", onChange);
+    window.removeEventListener("storage", onStorage);
   };
 }
 
