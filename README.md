@@ -279,8 +279,11 @@ in it; the start date is its first exchange hour. `npm run league:sync-poe2` run
 
 ## The daily data job
 
-`.github/workflows/precompute-predictions.yml` runs once a day (cron 00:10 UTC), on demand, and on
-any push to `master` that changes the prediction code. It publishes to the **`precompute-data` branch**, which
+`.github/workflows/precompute-predictions.yml` runs every 3 hours (00:10 UTC, then 03:10, 06:10, ...),
+on demand, and on any push to `master` that changes the prediction code. The day's first run (00:10,
+or the first 3-hourly one if that's late or dropped) also writes the price-history rows and copies
+its predictions to `daily/` and `poe2/daily/` (kept for the forecast checks; the app doesn't read them).
+The others only refresh predictions and price snapshots. It publishes to the **`precompute-data` branch**, which
 never triggers a Vercel deploy. Each run replaces the branch with fresh files:
 
 | File | Made by | Used for |
@@ -547,16 +550,25 @@ To regenerate one list by hand (prints by default; `--write` writes the file):
 
 ### Forecast checks
 
-Since 2026-12-14 Flip Predictions forecasts from the live price instead of the daily job's. To see
-whether that's better, "Record forecast checks" logs both every 3 hours (PoE 1 every 6) to the
-`forecast-check-data` branch, and this scores them against the price actually seen 1, 2, 3 and 7 days later:
+Since 2026-12-14 Flip Predictions forecasts from the live price instead of the job's, and the job
+re-runs every 3 hours instead of daily. To see whether each helped, "Record forecast checks" logs
+every version every 3 hours (PoE 1 every 6) to the `forecast-check-data` branch, and this scores them
+against the price actually seen 1, 2, 3 and 7 days later:
 
 ```
 npx tsx scripts/score-forecast-checks.ts            # downloads the branch; --game poe2 for one game
 ```
 
-A = job price x ratio (old), B = live price x ratio (new), half = in between, flat = no change.
-Lower median error is better; "B beats A" over 50% means the live price helped.
+| Arm | Forecast | The page |
+| --- | --- | --- |
+| A | day's first file, its own price | before 2026-12-14 |
+| B | day's first file, live price | live prices, forecasts once a day |
+| C | latest (3-hourly) file, live price | now |
+| C0 | latest file, its own price | - |
+| flat | live price, no change | - |
+
+Lower median error is better. "B beats A" over 50% means live prices helped; "C beats B" over 50%
+means the 3-hourly runs helped.
 
 ### Running the daily job by hand
 

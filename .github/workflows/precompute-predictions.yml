@@ -31,6 +31,12 @@ on:
     # currentDay match) and falling back to a live model run per duration. Running shortly after
     # midnight instead shrinks that window to ~10 minutes.
     - cron: "10 0 * * *"
+    # Re-runs the predictions and price snapshots every 3 hours (since 2026-12-14): early in a league
+    # prices move a lot within a day, and the model's inputs (price vs past leagues, momentum) go stale
+    # with them. These "refresh" runs don't write price-history rows (one reading per day, from the
+    # day's first run) and don't touch daily/ (that day's first predictions, kept so
+    # scripts/record-forecast-check.ts can keep scoring once-a-day forecasts against 3-hourly ones).
+    - cron: "10 3,6,9,12,15,18,21 * * *"
   workflow_dispatch: {} # manual trigger, e.g. right after fixing something
   push:
     # Without this, predictions.json only reflects an algorithm change once the NEXT scheduled run
@@ -66,6 +72,11 @@ on:
 permissions:
   contents: write
 
+# Runs every 3 hours and GitHub starts them late: never let two publishes race (each force-pushes).
+concurrency:
+  group: precompute-predictions
+  cancel-in-progress: false
+
 jobs:
   precompute:
     runs-on: ubuntu-latest
@@ -79,6 +90,26 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+
+      # RUN_KIND: "refresh" = a 3-hourly run (see the schedule above); anything else (the 00:10 run, a
+      # push, a manual run) is a full daily run, as before. A 3-hourly run is also a daily one when
+      # the branch has no daily file from today (UTC) yet: GitHub starts the 00:10 run hours late and
+      # sometimes drops it, and the day still needs its history row and daily file.
+      - name: Daily or 3-hourly run
+        run: |
+          kind=daily
+          if [ "${{ github.event.schedule }}" = "10 3,6,9,12,15,18,21 * * *" ]; then
+            kind=refresh
+            if git fetch --depth=1 origin precompute-data 2>/dev/null; then
+              made=$(git show FETCH_HEAD:daily/predictions.json 2>/dev/null | head -c 300 | grep -o '"generatedAt":"[0-9-]*' | cut -d'"' -f4)
+            fi
+            if [ "${made:-}" != "$(date -u +%Y-%m-%d)" ]; then
+              echo "No daily file from today yet (last: ${made:-none}) - running as the daily run."
+              kind=daily
+            fi
+          fi
+          echo "RUN_KIND=$kind" >> "$GITHUB_ENV"
+          echo "Run kind: $kind"
 
       - run: npm ci
 
@@ -100,7 +131,7 @@ jobs:
       # and the publish step below then keeps the branch's previous PoE2 files.
       - name: Snapshot today's Path of Exile 2 prices
         continue-on-error: true
-        run: npx tsx scripts/precompute-poe2-prices.ts
+        run: npx tsx scripts/precompute-poe2-prices.ts $([ "$RUN_KIND" = refresh ] && echo --snapshot-only)
         env:
           POE_NINJA_DISK_CACHE: .poe-ninja-cache
 
@@ -119,6 +150,7 @@ jobs:
         run: npx tsx --conditions=react-server scripts/precompute-poe2-trading-hours.ts
 
       - name: Snapshot today's prices into the price-history CSVs
+        if: env.RUN_KIND == 'daily'
         run: npx tsx scripts/precompute-price-history.ts
         env:
           POE_NINJA_DISK_CACHE: .poe-ninja-cache
@@ -135,13 +167,21 @@ jobs:
           mkdir -p /tmp/history
           rm -rf /tmp/poe2
           mkdir -p /tmp/poe2
+          rm -rf /tmp/daily
+          mkdir -p /tmp/daily
           if git fetch --depth=1 origin precompute-data; then
+            # The day's first predictions (see the schedule): a refresh run keeps the branch's copy.
+            git archive FETCH_HEAD daily | tar -x -C /tmp || echo "No daily/ on the precompute-data branch yet."
             git archive FETCH_HEAD history | tar -x -C /tmp || echo "No history/ on the precompute-data branch yet."
             # PoE2's files carry forward the same way (earlier history months, and yesterday's
             # snapshot/predictions if today's PoE2 steps failed).
             git archive FETCH_HEAD poe2 | tar -x -C /tmp || echo "No poe2/ on the precompute-data branch yet."
           fi
-          cp -r history/. /tmp/history/
+          if [ -d history ]; then cp -r history/. /tmp/history/; fi
+          if [ "$RUN_KIND" = daily ]; then
+            cp predictions.json /tmp/daily/predictions.json
+            if [ -f poe2/predictions.json ]; then mkdir -p poe2/daily && cp poe2/predictions.json poe2/daily/predictions.json; fi
+          fi
           echo "Publishing history files:" && (cd /tmp/history && find . -name '*.csv' | sort)
           # The current league's chart data, pre-parsed from every month's CSVs: the app reads this
           # one file instead of downloading and parsing ~60 MB of CSVs (lib/current-league-chart.ts).
@@ -183,7 +223,10 @@ jobs:
           # Same as history/: git rm leaves the gitignored poe2/ behind, so replace it, don't nest.
           rm -rf poe2
           cp -r /tmp/poe2 poe2
+          rm -rf daily
+          cp -r /tmp/daily daily
           git add -f predictions.json prices.json current-league-chart.json history vercel.json
+          if [ -n "$(ls -A daily)" ]; then git add -f daily; fi
           if [ -n "$(ls -A poe2)" ]; then git add -f poe2; fi
-          git commit -m "Update precomputed predictions and price history"
+          git commit -m "Update precomputed predictions and price history ($RUN_KIND run)"
           git push --force origin precompute-data-publish:precompute-data

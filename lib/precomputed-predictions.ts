@@ -41,6 +41,11 @@ import { getLivePricesQuickly, type LivePrices } from "./live-prices";
 const DEFAULT_REPO = "WesleySZhang/poe-flipper";
 /** Each game's file on the branch: PoE2's lives under poe2/ (see scripts/precompute-predictions.ts). */
 const DATA_FILE_PATH: Record<Game, string> = { poe1: "predictions.json", poe2: "poe2/predictions.json" };
+/** The day's first run's file, kept unchanged by the 3-hourly runs (the precompute workflow copies it):
+ *  the "once a day" forecasts that scripts/record-forecast-check.ts keeps scoring against the
+ *  3-hourly ones. The app itself never reads it. */
+const DAILY_FILE_PATH: Record<Game, string> = { poe1: "daily/predictions.json", poe2: "poe2/daily/predictions.json" };
+type FileKind = "latest" | "daily";
 const USER_AGENT = "poe-flipper/0.1.0 (personal, non-commercial; unaffiliated with GGG)";
 // The file itself only changes once a day, but kept short (not e.g. lib/poe-ninja.ts's 20-minute
 // window) so that once the daily job (.github/workflows/precompute-predictions.yml) publishes a new
@@ -56,20 +61,20 @@ interface CacheEntry {
   data: PrecomputedPredictions | null;
   expiresAt: number;
 }
-const caches: Partial<Record<Game, CacheEntry>> = {};
+const caches: Partial<Record<`${Game}:${FileKind}`, CacheEntry>> = {};
 
-function rawUrl(game: Game): string {
+function rawUrl(game: Game, kind: FileKind = "latest"): string {
   const repo = process.env.PREDICTIONS_REPO ?? DEFAULT_REPO;
-  return `https://raw.githubusercontent.com/${repo}/${PRECOMPUTE_DATA_BRANCH}/${DATA_FILE_PATH[game]}`;
+  return `https://raw.githubusercontent.com/${repo}/${PRECOMPUTE_DATA_BRANCH}/${(kind === "daily" ? DAILY_FILE_PATH : DATA_FILE_PATH)[game]}`;
 }
 
-async function fetchPrecomputed(game: Game): Promise<PrecomputedPredictions | null> {
-  const cache = caches[game];
+async function fetchPrecomputed(game: Game, kind: FileKind = "latest"): Promise<PrecomputedPredictions | null> {
+  const cache = caches[`${game}:${kind}`];
   if (cache && cache.expiresAt > Date.now()) return cache.data;
 
   let data: PrecomputedPredictions | null = null;
   try {
-    const res = await fetch(rawUrl(game), { headers: { "User-Agent": USER_AGENT }, signal: upstreamSignal() });
+    const res = await fetch(rawUrl(game, kind), { headers: { "User-Agent": USER_AGENT }, signal: upstreamSignal() });
     if (res.ok) {
       const parsed: unknown = await res.json();
       if (isPrecomputedPredictions(parsed)) data = parsed;
@@ -78,7 +83,7 @@ async function fetchPrecomputed(game: Game): Promise<PrecomputedPredictions | nu
     // Network error / malformed JSON - data stays null, caller falls back to a live computation.
   }
 
-  caches[game] = { data, expiresAt: Date.now() + CACHE_TTL_MS };
+  caches[`${game}:${kind}`] = { data, expiresAt: Date.now() + CACHE_TTL_MS };
   return data;
 }
 
@@ -150,8 +155,7 @@ export function applyLivePrices(
 async function fetchValidPrecomputed(
   league: string,
   currentDay: number,
-  game: Game,
-  withLive = true
+  game: Game
 ): Promise<PrecomputedPredictions | undefined> {
   const data = await fetchPrecomputed(game);
   if (!data || data.league !== league) return undefined;
@@ -160,7 +164,6 @@ async function fetchValidPrecomputed(
     aligned = alignedByGame[game] = { source: data, currentDay, data: alignPrecomputedToDay(data, currentDay) };
   }
   if (!aligned.data) return undefined;
-  if (!withLive) return aligned.data;
   const live = await getLivePricesQuickly(game, league);
   if (!live) return aligned.data;
   let priced = livePricedByGame[game];
@@ -252,14 +255,16 @@ export async function getPrecomputedPredictionCurve(
   });
 }
 
-/** The published file in today's terms with the job's own prices - no live overlay. For
- *  scripts/record-forecast-check.ts, which logs both. */
+/** A published file in today's terms with the job's own prices - no live overlay: the latest
+ *  (3-hourly) one the app uses, or the day's first. For scripts/record-forecast-check.ts. */
 export async function getPublishedPredictionsFile(
   league: string,
   currentDay: number,
-  game: Game
+  game: Game,
+  kind: FileKind = "latest"
 ): Promise<{ aligned: PrecomputedPredictions; source: PrecomputedPredictions } | undefined> {
-  const aligned = await fetchValidPrecomputed(league, currentDay, game, false);
-  const source = await fetchPrecomputed(game);
-  return aligned && source ? { aligned, source } : undefined;
+  const source = await fetchPrecomputed(game, kind);
+  if (!source || source.league !== league) return undefined;
+  const aligned = alignPrecomputedToDay(source, currentDay);
+  return aligned ? { aligned, source } : undefined;
 }

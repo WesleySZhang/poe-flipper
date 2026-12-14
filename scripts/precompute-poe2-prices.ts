@@ -66,6 +66,9 @@ async function main() {
   const snapshotFile = path.join(OUT_DIR, "prices.json");
   fs.writeFileSync(snapshotFile, JSON.stringify(buildPoe2PriceSnapshot(LEAGUE, prices)));
   console.log(`poe2/prices.json: ${(fs.statSync(snapshotFile).size / 1024).toFixed(0)} KB, ${prices.currency.size} currency, ${prices.items.size} items`);
+  // The 3-hourly runs refresh the snapshot only: history keeps one reading per day, from the day's
+  // first run (.github/workflows/precompute-predictions.yml), like every day before them.
+  if (process.argv.includes("--snapshot-only")) return;
 
   const rows: Array<{ spark?: Array<number | null>; value: number; row: (date: string, value: number, confidence: string) => string }> = [];
   for (const [name, p] of prices.currency) {

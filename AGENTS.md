@@ -20,7 +20,7 @@ past mistakes that the code doesn't show. Load them unprompted; the owner should
 | The sold listing tracker (PoE 1 and PoE 2), `/sold-listings`, `sold-tracker/searches*.md`, `lib/trade-api.ts`, the "Track sold listings", "Add or remove a sold tracker search", "Pause or resume the sold tracker", "Start the sold tracker on a search change" or "Cull sold tracker archive" workflows, the sold-tracker-data or sold-tracker-control branches | `sold-tracker` |
 | Any UI change (before calling it done) | `verify-ui` |
 | A new page, or a page panel's layout | `new-page` |
-| The daily precompute job, the `precompute-data` branch, stale predictions/prices | `precompute-check` |
+| The precompute job (every 3 hours), the `precompute-data` branch, stale predictions/prices | `precompute-check` |
 | A league starting or ending (PoE1 or PoE2) | `new-league`, `poe-league-lifecycle` |
 | Where a number comes from, or why it's missing/wrong (poe.ninja, GGG exchange or trade API, RePoE); any Path of Exile 2 data (poe2scout, poe.ninja PoE2) | `poe-data-sources` |
 | What a price means, spreads, liquidity, whether a flip or sale is real | `poe-economy-basics` |

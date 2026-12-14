@@ -1,14 +1,15 @@
 /**
- * Scores the forecast-check log (scripts/record-forecast-check.ts): did forecasting from the live
- * price (B, what Flip Predictions shows since 2026-12-14) beat forecasting from the daily job's
- * price (A, what it showed before)?
- *
- * For each logged check at time t and horizon h, the "actual" price is the live price in the check
- * closest to t + h days (within MATCH_WINDOW_H hours). Arms:
- *   A    job price x ratio (old page)      B    the page's price x the page's ratio (new page)
- *   half halfway (geometric) between A and B - in case B overshoots      flat  live price, no change
- * Error = |ln(forecast / actual)|. "B beats A" = the share of items where B's error is smaller (ties
- * excluded). PoE 2 also scores against GGG's exchange price where the later check has one.
+ * Scores the forecast-check log (scripts/record-forecast-check.ts). Arms, each a forecast of the
+ * price h days later:
+ *   A    daily file's price x its ratio              - the page before 2026-12-14
+ *   B    daily file at the live price                - the page from 2026-12-14 (live prices)
+ *   C    3-hourly file at the live price             - the page once forecasts re-run every 3 hours
+ *   C0   3-hourly file at its own price
+ *   flat the live price, no change                   - does the model beat doing nothing?
+ * The "actual" price is the live price in the check closest to t + h days (within MATCH_WINDOW_H
+ * hours). Error = |ln(forecast / actual)|, shown as %. "X beats Y" = the share of items (that both
+ * forecast) where X's error was smaller, ties excluded: over 50% means X was better. PoE 2 also
+ * scores against GGG's exchange price where the later check has one.
  *
  * Run:  npx tsx scripts/score-forecast-checks.ts [--dir <folder holding forecast-checks/>] [--game poe2]
  *       Without --dir it downloads the forecast-check-data branch (needs git and the origin remote).
@@ -35,9 +36,13 @@ interface Row {
   f: number | null;
   l: number | null;
   g?: number | null;
-  r: (number | null)[];
+  r?: (number | null)[];
   p?: number | null;
   rp?: (number | null)[];
+  cf?: number | null;
+  cr?: (number | null)[];
+  cp?: number | null;
+  crp?: (number | null)[];
 }
 interface Check {
   header: Header;
@@ -90,16 +95,31 @@ const median = (xs: number[]) => {
 };
 const pct = (x: number) => (Number.isFinite(x) ? `${(x * 100).toFixed(1)}%` : "-");
 
-type Arm = "A" | "B" | "half" | "flat";
-const ARMS: Arm[] = ["A", "B", "half", "flat"];
+type Arm = "A" | "B" | "C" | "C0" | "flat";
+const ARMS: Arm[] = ["A", "B", "C", "C0", "flat"];
+const DUELS: Array<[Arm, Arm]> = [["B", "A"], ["C", "B"], ["C", "C0"], ["C", "flat"]];
+
+const times = (price: number | null | undefined, ratios: (number | null)[] | undefined, i: number) => {
+  const r = ratios?.[i];
+  return price && r ? price * r : undefined;
+};
+
+/** Every arm's forecast for one logged row at horizon index i (undefined = that arm had none). */
+function forecasts(row: Row, i: number): Record<Arm, number | undefined> {
+  return {
+    A: times(row.f, row.r, i),
+    // The first checks (2026-12-14 12:30) predate p/rp: then the page was the live price x the file's ratio.
+    B: row.p !== undefined ? times(row.p, row.rp, i) : times(row.l, row.r, i),
+    C: times(row.cp, row.crp, i),
+    C0: times(row.cf, row.cr, i),
+    flat: row.l ?? undefined,
+  };
+}
 
 function score(checks: Check[], horizon: number, actualOf: (r: Row) => number | null | undefined) {
-  const errs: Record<Arm, number[]> = { A: [], B: [], half: [], flat: [] };
-  let bWins = 0;
-  let aWins = 0;
+  const errs: Record<Arm, number[]> = { A: [], B: [], C: [], C0: [], flat: [] };
+  const duels = DUELS.map(() => ({ wins: 0, losses: 0 }));
   let pairs = 0;
-  let moved = 0; // rows where live and job prices differ by over 10%
-  const movedErrs: Record<"A" | "B", number[]> = { A: [], B: [] };
   for (const c of checks) {
     const hi = c.header.horizons.indexOf(horizon);
     if (hi === -1) continue;
@@ -113,31 +133,25 @@ function score(checks: Check[], horizon: number, actualOf: (r: Row) => number | 
     if (!later) continue;
     pairs++;
     for (const row of c.rows.values()) {
-      const r = row.r[hi];
       const actualRow = later.rows.get(row.k);
       const actual = actualRow ? actualOf(actualRow) : undefined;
-      if (!r || !row.f || !row.l || !actual || actual <= 0) continue;
-      const e = (forecast: number) => Math.abs(Math.log(forecast / actual));
-      const fa = row.f * r;
-      const rb = row.rp ? row.rp[hi] : r;
-      const fb = row.p !== undefined ? (row.p && rb ? row.p * rb : undefined) : row.l * r;
-      if (!fb) continue;
-      const a = e(fa);
-      const b = e(fb);
-      errs.A.push(a);
-      errs.B.push(b);
-      errs.half.push(e(Math.sqrt(fa * fb)));
-      errs.flat.push(e(row.l));
-      if (b < a) bWins++;
-      else if (a < b) aWins++;
-      if (Math.abs(Math.log(row.l / row.f)) > Math.log(1.1)) {
-        moved++;
-        movedErrs.A.push(a);
-        movedErrs.B.push(b);
+      if (!actual || actual <= 0) continue;
+      const f = forecasts(row, hi);
+      const e: Partial<Record<Arm, number>> = {};
+      for (const arm of ARMS) {
+        const v = f[arm];
+        if (v && v > 0) errs[arm].push((e[arm] = Math.abs(Math.log(v / actual))));
       }
+      DUELS.forEach(([x, y], n) => {
+        const ex = e[x];
+        const ey = e[y];
+        if (ex === undefined || ey === undefined) return;
+        if (ex < ey) duels[n].wins++;
+        else if (ey < ex) duels[n].losses++;
+      });
     }
   }
-  return { pairs, n: errs.A.length, errs, bWins, aWins, moved, movedErrs };
+  return { pairs, errs, duels };
 }
 
 function report(label: string, checks: Check[], actualOf: (r: Row) => number | null | undefined) {
@@ -146,17 +160,14 @@ function report(label: string, checks: Check[], actualOf: (r: Row) => number | n
   const table: Record<string, Record<string, string | number>> = {};
   for (const h of horizons) {
     const s = score(checks, h, actualOf);
-    if (s.n === 0) {
-      table[`${h}d`] = { "check pairs": s.pairs, items: 0 };
-      continue;
-    }
-    const row: Record<string, string | number> = { "check pairs": s.pairs, items: s.n };
+    const row: Record<string, string | number> = { "check pairs": s.pairs };
+    for (const arm of ARMS) row[`items ${arm}`] = s.errs[arm].length;
     for (const arm of ARMS) row[`median err ${arm}`] = pct(median(s.errs[arm]));
-    for (const arm of ARMS) row[`within 10% ${arm}`] = pct(s.errs[arm].filter((x) => x <= Math.log(1.1)).length / s.n);
-    row["B beats A"] = pct(s.bWins / Math.max(1, s.bWins + s.aWins));
-    row["moved >10%"] = s.moved;
-    row["moved: median err A"] = pct(median(s.movedErrs.A));
-    row["moved: median err B"] = pct(median(s.movedErrs.B));
+    for (const arm of ARMS) row[`within 10% ${arm}`] = s.errs[arm].length ? pct(s.errs[arm].filter((x) => x <= Math.log(1.1)).length / s.errs[arm].length) : "-";
+    DUELS.forEach(([x, y], n) => {
+      const { wins, losses } = s.duels[n];
+      row[`${x} beats ${y}`] = wins + losses ? pct(wins / (wins + losses)) : "-";
+    });
     table[`${h}d`] = row;
   }
   // One row per horizon, transposed so it fits a terminal.
@@ -186,8 +197,9 @@ function main() {
     if (game === "poe2") report("Actual = later GGG exchange price (exchange items that traded)", mine, (r) => r.g);
   }
   console.log(
-    "\nErrors are |ln(forecast/actual)| shown as %. A = job price x ratio (old page), B = live price x ratio (new page),\n" +
-      "half = halfway between, flat = live price, no change. B beats A = share of items where B was closer."
+    "\nA = daily forecast at the job's price (before 2026-12-14). B = daily forecast at the live price. C = 3-hourly\n" +
+      "forecast at the live price. C0 = 3-hourly at its own price. flat = no change. Errors |ln(forecast/actual)| as %;\n" +
+      "'X beats Y' over 50% = X was closer more often."
   );
 }
 

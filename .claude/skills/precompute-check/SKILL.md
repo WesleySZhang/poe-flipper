@@ -1,12 +1,14 @@
 ---
 name: precompute-check
-description: Use to check or trigger the daily precompute job - whether the precompute-data branch is fresh, prices.json/predictions.json/history exist and look right, or a rerun is needed after a deploy or data bug.
+description: Use to check or trigger the precompute job (every 3 hours) - whether the precompute-data branch is fresh, prices.json/predictions.json/history exist and look right, or a rerun is needed after a deploy or data bug.
 ---
 
 # Check the precompute job
 
-The workflow (`.github/workflows/precompute-predictions.yml`) runs at 00:10 UTC, on manual
-dispatch, and on pushes to prediction-algorithm files, `db/history.duckdb`, `db/history-poe2.duckdb`,
+The workflow (`.github/workflows/precompute-predictions.yml`) runs every 3 hours from 00:10 UTC
+(since 2026-12-14; the day's first run is the "daily" one - it alone writes history rows and the
+`daily/` copies, and a 3-hourly run takes that role when no daily file from today exists yet; the
+run log says "Run kind"), on manual dispatch, and on pushes to prediction-algorithm files, `db/history.duckdb`, `db/history-poe2.duckdb`,
 `lib/games.ts` or `lib/league-recency.ts`
 (a merged league swap). It force-pushes an orphan `precompute-data` branch with `predictions.json`,
 `prices.json`, `history/`, `vercel.json`, and `poe2/` (Path of Exile 2: `prices.json` and
