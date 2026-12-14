@@ -1,0 +1,75 @@
+name: Record forecast checks
+
+# Logs what Flip Predictions forecasts from the daily job's price and from the live price
+# (scripts/record-forecast-check.ts), so the switch to live prices (2026-12-14) can be scored later
+# with scripts/score-forecast-checks.ts. Appends one file per game per run to the
+# "forecast-check-data" branch (normal commits; never deployed - vercel.json). PoE 2 every 3 hours
+# (~40 KB a run); PoE 1 every 6 (~500 KB a run: ~12,700 items).
+
+on:
+  schedule:
+    - cron: "25 */3 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: record-forecast-checks
+  cancel-in-progress: false
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - run: npm ci
+
+      - name: Record Path of Exile 2
+        continue-on-error: true
+        run: npx tsx --conditions=react-server scripts/record-forecast-check.ts --game poe2 --out "$RUNNER_TEMP/fc/forecast-checks"
+
+      - name: Record Path of Exile 1 (every 6 hours)
+        continue-on-error: true
+        run: |
+          hour=$(date -u +%H)
+          if [ "${{ github.event_name }}" = "schedule" ] && [ $((10#$hour % 6)) -ne 0 ]; then
+            echo "PoE 1 records every 6 hours; skipping $hour:xx UTC."
+            exit 0
+          fi
+          npx tsx --conditions=react-server scripts/record-forecast-check.ts --game poe1 --out "$RUNNER_TEMP/fc/forecast-checks"
+
+      - name: Append to the forecast-check-data branch
+        run: |
+          set -e
+          if [ ! -d "$RUNNER_TEMP/fc/forecast-checks" ]; then echo "Nothing recorded."; exit 1; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          cp vercel.json "$RUNNER_TEMP/vercel.json"
+          for attempt in 1 2 3; do
+            rm -rf "$RUNNER_TEMP/branch"
+            if git fetch --depth=1 origin forecast-check-data 2>/dev/null; then
+              git worktree add --force "$RUNNER_TEMP/branch" FETCH_HEAD
+              git -C "$RUNNER_TEMP/branch" checkout -B forecast-check-data
+            else
+              git worktree add --force --orphan -b forecast-check-data "$RUNNER_TEMP/branch"
+            fi
+            cp -r "$RUNNER_TEMP/fc/forecast-checks" "$RUNNER_TEMP/branch/"
+            # Keeps Vercel from deploying this branch (it reads vercel.json from the pushed commit).
+            cp "$RUNNER_TEMP/vercel.json" "$RUNNER_TEMP/branch/vercel.json"
+            git -C "$RUNNER_TEMP/branch" add -f forecast-checks vercel.json
+            git -C "$RUNNER_TEMP/branch" commit -q -m "Forecast checks $(date -u +%Y-%m-%dT%H:%MZ)"
+            if git -C "$RUNNER_TEMP/branch" push origin forecast-check-data; then exit 0; fi
+            git worktree remove --force "$RUNNER_TEMP/branch"
+            git branch -D forecast-check-data || true
+            sleep 10
+          done
+          exit 1

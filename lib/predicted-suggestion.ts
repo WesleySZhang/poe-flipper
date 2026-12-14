@@ -49,6 +49,9 @@ export interface PrecomputedPredictions {
   league: string;
   currentDay: number;
   generatedAt: string;
+  /** When the current prices were read: set when the server swapped in live poe.ninja prices
+   *  (lib/precomputed-predictions.ts's applyLivePrices); absent = the job's own, from generatedAt. */
+  pricesAt?: string;
   durations: number[];
   items: PrecomputedItem[];
 }
@@ -84,9 +87,9 @@ export const MAX_PRECOMPUTED_LAG_DAYS = 2;
  * Re-expresses a file computed `lag` days before `currentDay` in today's terms: the file's horizon h
  * targets league day (file.currentDay + h), which is today + (h - lag), so it becomes today's
  * duration h - lag. Horizons at or before today are dropped (a lag-day-old file covers durations
- * 1..30-lag); every per-horizon array is sliced to stay index-aligned with `durations`. Prices and
- * ratios are the file's own, untouched - the price snapshot the app shows is from the same run, so
- * nothing gets staler than it already was. Undefined when the file is from a later day or too old.
+ * 1..30-lag); every per-horizon array is sliced to stay index-aligned with `durations`. Ratios are
+ * the file's own, untouched; the server then swaps in live prices (lib/precomputed-predictions.ts's
+ * applyLivePrices). Undefined when the file is from a later day or too old.
  */
 export function alignPrecomputedToDay(
   data: PrecomputedPredictions,

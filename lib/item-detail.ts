@@ -7,6 +7,7 @@ import { momentumFromPath, sparkToLogPath } from "./prediction-features";
 import { ninjaItemUrl, ninjaPoe2ItemUrl } from "./ninja-link";
 import type { Game } from "./games";
 import { getPoe2PricesPreferSnapshot } from "./poe2-price-snapshot";
+import { getLivePricesQuickly } from "./live-prices";
 
 /** Log-space momentum stats straight from lib/prediction-features.ts's own model-input math (see
  *  that file's momentumFromPath) - the same numbers the learned model itself sees, not a separate
@@ -62,6 +63,23 @@ export async function getItemDetail(
   historyName: string,
   variant: string | undefined,
   game: Game = "poe1"
+): Promise<ItemDetail | undefined> {
+  const [detail, live] = await Promise.all([
+    getSnapshotItemDetail(league, category, historyName, variant, game),
+    getLivePricesQuickly(game, league),
+  ]);
+  // This hour's price, the same one Flip Predictions shows (lib/precomputed-predictions.ts), so a row
+  // and its item page agree; the sparkline and seller count stay the daily snapshot's.
+  const price = detail && live?.lookup(category, historyName, variant);
+  return detail && price ? { ...detail, currentChaosValue: price.chaosValue, currentDivineValue: price.divineValue ?? detail.currentDivineValue } : detail;
+}
+
+async function getSnapshotItemDetail(
+  league: string,
+  category: "currency" | "item",
+  historyName: string,
+  variant: string | undefined,
+  game: Game
 ): Promise<ItemDetail | undefined> {
   if (game === "poe2") return getPoe2ItemDetail(league, category, historyName, variant);
   if (category === "currency") {

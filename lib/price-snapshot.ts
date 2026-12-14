@@ -12,9 +12,9 @@ import {
  * A once-a-day snapshot of poe.ninja's whole live price map, published by the daily precompute job
  * (scripts/precompute-price-snapshot.ts -> the "precompute-data" branch's prices.json) and read back here, so
  * the running app stops calling poe.ninja (~48 requests per cold server instance) for data that
- * doesn't need to be fresher than the predictions themselves already are - those are computed once
- * a day from the same prices, so showing a live sparkline/price next to a day-old forecast was
- * never actually more correct, just less consistent.
+ * doesn't need to be fresh: sparklines, seller counts, categories. The current PRICE shown with a
+ * prediction is live instead (lib/live-prices.ts): a once-a-day price was badly stale early in a
+ * league (2026-12-14), and the forecasts are ratios, so they move with it.
  *
  * Same overall shape as lib/precomputed-predictions.ts (raw GitHub file, short in-memory cache, a
  * validity check, never throws - `undefined` means "no usable snapshot", and every caller falls back

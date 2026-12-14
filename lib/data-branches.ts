@@ -11,3 +11,7 @@ export const PRECOMPUTE_DATA_BRANCH = "precompute-data";
 
 /** "Track sold listings" (every 6 hours): state/, sold-listings/, ended/. */
 export const SOLD_TRACKER_DATA_BRANCH = "sold-tracker-data";
+
+/** "Record forecast checks" (every 3 hours): forecast-checks/<game>/<day>/<HHMM>.jsonl.gz - appended, not
+ *  force-pushed (scripts/record-forecast-check.ts; scored by scripts/score-forecast-checks.ts). */
+export const FORECAST_CHECK_DATA_BRANCH = "forecast-check-data";

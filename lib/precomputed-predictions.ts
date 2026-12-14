@@ -10,6 +10,7 @@ import {
   type PrecomputedItem,
   type PrecomputedPredictions,
 } from "./predicted-suggestion";
+import { getLivePricesQuickly, type LivePrices } from "./live-prices";
 
 /**
  * Reads today's flip suggestions from a small file a scheduled GitHub Actions job publishes once a
@@ -85,6 +86,34 @@ async function fetchPrecomputed(game: Game): Promise<PrecomputedPredictions | nu
 const alignedByGame: Partial<
   Record<Game, { source: PrecomputedPredictions; currentDay: number; data: PrecomputedPredictions | undefined }>
 > = {};
+// The aligned file re-priced at live prices, once per (aligned file, live price read).
+const livePricedByGame: Partial<
+  Record<Game, { source: PrecomputedPredictions; live: LivePrices; data: PrecomputedPredictions }>
+> = {};
+
+/**
+ * The file with each item's current price swapped for this hour's poe.ninja price (lib/live-prices.ts).
+ * Forecasts are stored as growth ratios, and every reader multiplies the current price by them, so the
+ * predicted price moves with it. Items with no live price keep the file's. New objects throughout: the
+ * aligned file can be the cached download itself.
+ *
+ * Whether forecasting from the live price beats forecasting from the job's is being measured:
+ * scripts/record-forecast-check.ts logs both every 3 hours, scripts/score-forecast-checks.ts scores them.
+ */
+export function applyLivePrices(data: PrecomputedPredictions, live: LivePrices): PrecomputedPredictions {
+  let repriced = 0;
+  const items = data.items.map((item) => {
+    const price = live.lookup(item.category, item.historyName, item.variant);
+    if (!price) return item;
+    repriced++;
+    return {
+      ...item,
+      currentChaosValue: price.chaosValue,
+      currentDivineValue: price.divineValue ?? (item.currentDivineValue === null ? null : item.currentDivineValue * (price.chaosValue / item.currentChaosValue)),
+    };
+  });
+  return { ...data, items, pricesAt: repriced > 0 ? live.fetchedAt : data.pricesAt };
+}
 
 /** Fetches the cached file and returns it in TODAY's (league, currentDay) terms. A file from an
  *  earlier day is still used, shifted to today (see alignPrecomputedToDay), up to
@@ -95,7 +124,8 @@ const alignedByGame: Partial<
 async function fetchValidPrecomputed(
   league: string,
   currentDay: number,
-  game: Game
+  game: Game,
+  withLive = true
 ): Promise<PrecomputedPredictions | undefined> {
   const data = await fetchPrecomputed(game);
   if (!data || data.league !== league) return undefined;
@@ -103,7 +133,15 @@ async function fetchValidPrecomputed(
   if (aligned?.source !== data || aligned.currentDay !== currentDay) {
     aligned = alignedByGame[game] = { source: data, currentDay, data: alignPrecomputedToDay(data, currentDay) };
   }
-  return aligned.data;
+  if (!aligned.data) return undefined;
+  if (!withLive) return aligned.data;
+  const live = await getLivePricesQuickly(game, league);
+  if (!live) return aligned.data;
+  let priced = livePricedByGame[game];
+  if (priced?.source !== aligned.data || priced.live !== live) {
+    priced = livePricedByGame[game] = { source: aligned.data, live, data: applyLivePrices(aligned.data, live) };
+  }
+  return priced.data;
 }
 
 /**
@@ -186,4 +224,10 @@ export async function getPrecomputedPredictionCurve(
       ratioDivine,
     };
   });
+}
+
+/** The published file in today's terms with the job's own prices - no live overlay. For
+ *  scripts/record-forecast-check.ts, which logs both. */
+export function getPublishedPredictionsFile(league: string, currentDay: number, game: Game): Promise<PrecomputedPredictions | undefined> {
+  return fetchValidPrecomputed(league, currentDay, game, false);
 }

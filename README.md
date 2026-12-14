@@ -295,6 +295,11 @@ never triggers a Vercel deploy. Each run replaces the branch with fresh files:
 
 How the app uses them:
 
+- **Live prices.** The server swaps each item's price in the file for this hour's poe.ninja price
+  (`lib/live-prices.ts`, cached ~10-20 min) and keeps the file's growth ratios, so "Current" and
+  "Predicted" follow the market through the day. Item pages show the same price. If poe.ninja is slow
+  (over 6 s) or down, the file's prices are used. Whether this forecasts better than the job's price
+  is being measured: see "Forecast checks" below.
 - **Instant slider.** The browser downloads `predictions.json` once and rebuilds each day's rows
   itself (`lib/predicted-suggestion.ts`), so dragging the slider makes no network requests.
 - **Late runs are expected.** GitHub starts the scheduled run hours late (usually 04:00–05:00 UTC).
@@ -540,6 +545,19 @@ To regenerate one list by hand (prints by default; `--write` writes the file):
 | `npx tsx scripts/generate-divination-cards.ts --write` | `lib/divination-cards.ts` (stack sizes, rewards) |
 | `npx tsx scripts/generate-disenchant-values.ts --write` | `lib/disenchant-values.ts` (each unique's dust value, from poedb; not part of the daily check) |
 
+### Forecast checks
+
+Since 2026-12-14 Flip Predictions forecasts from the live price instead of the daily job's. To see
+whether that's better, "Record forecast checks" logs both every 3 hours (PoE 1 every 6) to the
+`forecast-check-data` branch, and this scores them against the price actually seen 1, 2, 3 and 7 days later:
+
+```
+npx tsx scripts/score-forecast-checks.ts            # downloads the branch; --game poe2 for one game
+```
+
+A = job price x ratio (old), B = live price x ratio (new), half = in between, flat = no change.
+Lower median error is better; "B beats A" over 50% means the live price helped.
+
 ### Running the daily job by hand
 
 GitHub → Actions → "Precompute predictions" → Run workflow, or `gh workflow run
@@ -644,7 +662,8 @@ The app deploys to Vercel as a normal Next.js project; nothing is trained in pro
 | `lib/mirage-simulator.ts`, `lib/mirage-league.ts`, `lib/simulator-models.ts`, `lib/models/holdout/` | The Past league simulator: replays a league in `SIMULATED_LEAGUES_BY_GAME` (PoE 1: with a model trained without it (copied from the retrain's `model_holdout_<League>.json`; PoE 2: likewise, from `lib/models/holdout/poe2/`; the in-progress league is also left out of the growth ratios) |
 | `lib/flip-suggestions.ts` | Ranks live prices by predicted growth (live path) |
 | `lib/confidence.ts` | Confidence tiers |
-| `lib/precomputed-predictions.ts` | Reads `predictions.json` from the `precompute-data` branch |
+| `lib/precomputed-predictions.ts` | Reads `predictions.json` from the `precompute-data` branch and swaps in live prices |
+| `lib/live-prices.ts` | This hour's poe.ninja price per item, for the predictions and item pages |
 | `lib/predicted-suggestion.ts` | Rebuilds rows from that file (server and browser), and shifts a day-old file to today |
 | `lib/horizon-fill.ts` | Fills missing days in the precomputed file |
 | `lib/league-recency.ts`, `lib/league-day.ts` | Current league, release dates, league-day math |
@@ -687,6 +706,7 @@ The app deploys to Vercel as a normal Next.js project; nothing is trained in pro
 | Path | What it is |
 | --- | --- |
 | `scripts/precompute-*.ts` | The daily job's three scripts; `raw-response-cache.ts` is their shared disk cache |
+| `scripts/record-forecast-check.ts`, `scripts/score-forecast-checks.ts`, `.github/workflows/record-forecast-checks.yml` | Forecast checks: log job-price and live-price forecasts every 3 hours (`forecast-check-data` branch), then score them |
 | `scripts/track-sold-listings.ts`, `sold-tracker/searches.md`, `sold-tracker/searches-poe2.md` | The sold listing tracker and the searches it follows (PoE 1, PoE 2) |
 | `scripts/sold-tracker-control.ts`, `.github/workflows/pause-sold-tracker.yml` | Pause or resume the tracker, a game or one search (`control.json` on the `sold-tracker-control` branch) |
 | `scripts/edit-sold-searches.ts`, `.github/workflows/edit-sold-search.yml` | Add or remove a tracker search from the Actions tab (opens a PR) |

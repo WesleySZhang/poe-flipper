@@ -53,7 +53,12 @@ collection only began 2026-09-21, so Allflame has nothing before that.
    returns `[]`, `/api/flip-suggestions/precomputed` returns `null`, and tables/charts only update on
    slider release. Compare `currentDay` in the published file with `currentLeagueDay()`.
    Scheduled runs start hours after the 00:10 UTC cron; that alone is expected, not a failure.
-7. **App picks it up** within ~30 min (`prices.json` cache) / ~2 min (history and predictions). If the
+7. **Prices on the page are live, not the file's** (since 2026-12-14): `lib/precomputed-predictions.ts`
+   swaps in poe.ninja's current price (`lib/live-prices.ts`) and keeps the file's ratios. A "wrong
+   price" is then poe.ninja's (or a >6 s poe.ninja stall, which falls back to the file's price), not
+   a stale file. The response's `pricesAt` says which: set = live. Forecast quality from live vs job
+   prices: `npx tsx scripts/score-forecast-checks.ts` (README "Forecast checks").
+8. **App picks it up** within ~30 min (`prices.json` cache) / ~2 min (history and predictions). If the
    page still looks stale after that, suspect raw.githubusercontent.com's CDN cache (up to ~5 min), and
    Vercel's CDN copy of `/api/flip-suggestions/precomputed` (`s-maxage=120`,
    `stale-while-revalidate=600`: up to ~12 min). `curl -sI` that endpoint (with the login cookie) and
