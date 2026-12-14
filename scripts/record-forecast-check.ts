@@ -2,7 +2,8 @@
  * Logs what Flip Predictions would forecast right now two ways, so they can be scored later
  * (scripts/score-forecast-checks.ts):
  *   A. the daily job's price x the job's growth ratio (what the page showed before 2026-12-14);
- *   B. this hour's poe.ninja price x the same ratio (what it shows since).
+ *   B. what it shows since: this hour's poe.ninja price x the ratio, less any growth already behind a
+ *      day-old file (lib/precomputed-predictions.ts's applyLivePrices - the same function).
  * Raw inputs are stored, not finished forecasts, so other variants (e.g. moving only part of the way
  * to the live price) can be scored from the same log.
  *
@@ -10,7 +11,8 @@
  *   k   "category|historyName|variant"   f/fd  job price (base currency / Divine)
  *   l/ld  live price (null when poe.ninja doesn't list it)
  *   g   PoE 2 only: GGG's latest-hour exchange price (lib/poe2-exchange.ts), when it traded
- *   r/rd  growth ratios at HORIZONS days (null = no forecast)
+ *   r/rd  the file's growth ratios at HORIZONS days, as the old page used them (null = no forecast)
+ *   p/rp  the page's price and ratios now (B) - differ from l/r only for a day-old file or no live price
  * "Record forecast checks" (.github/workflows/record-forecast-checks.yml) runs it every 3 hours and
  * appends the files to the forecast-check-data branch.
  *
@@ -21,7 +23,7 @@ import path from "node:path";
 import zlib from "node:zlib";
 import { GAMES, parseGame } from "../lib/games";
 import { currentLeagueDay } from "../lib/league-day";
-import { getPublishedPredictionsFile } from "../lib/precomputed-predictions";
+import { applyLivePrices, getPublishedPredictionsFile } from "../lib/precomputed-predictions";
 import { getLivePrices } from "../lib/live-prices";
 import { getPoe2ExchangePrices } from "../lib/poe2-exchange";
 
@@ -39,13 +41,15 @@ async function main() {
   const { currentLeague: league, leagueStartDate } = GAMES[game];
   const now = new Date();
   const currentDay = currentLeagueDay(leagueStartDate, now);
-  const [file, live, exchange] = await Promise.all([
+  const [published, live, exchange] = await Promise.all([
     getPublishedPredictionsFile(league, currentDay, game),
     getLivePrices(game, league),
     game === "poe2" ? getPoe2ExchangePrices(league).catch(() => undefined) : Promise.resolve(undefined),
   ]);
-  if (!file) throw new Error(`No usable published predictions for ${game} ${league} day ${currentDay}`);
+  if (!published) throw new Error(`No usable published predictions for ${game} ${league} day ${currentDay}`);
   if (!live) throw new Error(`No live prices for ${game} ${league}`);
+  const file = published.aligned;
+  const page = applyLivePrices(file, live, published.source);
 
   const idx = HORIZONS.map((h) => file.durations.indexOf(h));
   const lines: string[] = [
@@ -55,13 +59,15 @@ async function main() {
       league,
       currentDay,
       fileGeneratedAt: file.generatedAt,
+      fileDay: published.source.currentDay,
       livePricesAt: live.fetchedAt,
       liveDivineRate: live.divineRate ?? null,
       horizons: HORIZONS,
     }),
   ];
   let withLive = 0;
-  for (const item of file.items) {
+  for (const [j, item] of file.items.entries()) {
+    const shown = page.items[j];
     const lp = live.lookup(item.category, item.historyName, item.variant);
     if (lp) withLive++;
     const g = item.category === "currency" ? exchange?.get(item.historyName)?.chaosValue : undefined;
@@ -75,6 +81,8 @@ async function main() {
         ...(g !== undefined ? { g: sig(g) } : {}),
         r: idx.map((i) => (i === -1 ? null : sig(item.r[i]))),
         rd: idx.map((i) => (i === -1 ? null : sig(item.rd[i]))),
+        p: sig(shown.currentChaosValue),
+        rp: idx.map((i) => (i === -1 ? null : sig(shown.r[i]))),
       })
     );
   }

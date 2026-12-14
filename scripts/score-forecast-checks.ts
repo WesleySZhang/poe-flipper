@@ -5,8 +5,8 @@
  *
  * For each logged check at time t and horizon h, the "actual" price is the live price in the check
  * closest to t + h days (within MATCH_WINDOW_H hours). Arms:
- *   A    job price x ratio        B    live price x ratio        flat  live price (no change)
- *   half price halfway (geometric) between job and live x ratio - in case B overshoots
+ *   A    job price x ratio (old page)      B    the page's price x the page's ratio (new page)
+ *   half halfway (geometric) between A and B - in case B overshoots      flat  live price, no change
  * Error = |ln(forecast / actual)|. "B beats A" = the share of items where B's error is smaller (ties
  * excluded). PoE 2 also scores against GGG's exchange price where the later check has one.
  *
@@ -19,7 +19,9 @@ import path from "node:path";
 import zlib from "node:zlib";
 import { execSync } from "node:child_process";
 
-const MATCH_WINDOW_H = 2;
+/** A later check counts as "h days later" within this many hours (PoE 1 logs every 6 hours, and
+ *  GitHub starts scheduled runs late). */
+const MATCH_WINDOW_H = 3.5;
 
 interface Header {
   t: string;
@@ -34,6 +36,8 @@ interface Row {
   l: number | null;
   g?: number | null;
   r: (number | null)[];
+  p?: number | null;
+  rp?: (number | null)[];
 }
 interface Check {
   header: Header;
@@ -114,11 +118,15 @@ function score(checks: Check[], horizon: number, actualOf: (r: Row) => number | 
       const actual = actualRow ? actualOf(actualRow) : undefined;
       if (!r || !row.f || !row.l || !actual || actual <= 0) continue;
       const e = (forecast: number) => Math.abs(Math.log(forecast / actual));
-      const a = e(row.f * r);
-      const b = e(row.l * r);
+      const fa = row.f * r;
+      const rb = row.rp ? row.rp[hi] : r;
+      const fb = row.p !== undefined ? (row.p && rb ? row.p * rb : undefined) : row.l * r;
+      if (!fb) continue;
+      const a = e(fa);
+      const b = e(fb);
       errs.A.push(a);
       errs.B.push(b);
-      errs.half.push(e(Math.sqrt(row.f * row.l) * r));
+      errs.half.push(e(Math.sqrt(fa * fb)));
       errs.flat.push(e(row.l));
       if (b < a) bWins++;
       else if (a < b) aWins++;

@@ -97,22 +97,48 @@ const livePricedByGame: Partial<
  * predicted price moves with it. Items with no live price keep the file's. New objects throughout: the
  * aligned file can be the cached download itself.
  *
+ * A file `lag` days old (before the daily run lands, alignPrecomputedToDay): its ratios run from the
+ * file's day, but the live price is today's, so each is divided by the item's own ratio at `lag` -
+ * the growth already behind it (r'_h = r_(h+lag) / r_lag; baselines likewise). An item with no ratio
+ * at `lag` keeps the file's price and ratios. `aligned.items[j]` is `source.items[j]` sliced.
+ *
  * Whether forecasting from the live price beats forecasting from the job's is being measured:
  * scripts/record-forecast-check.ts logs both every 3 hours, scripts/score-forecast-checks.ts scores them.
  */
-export function applyLivePrices(data: PrecomputedPredictions, live: LivePrices): PrecomputedPredictions {
+export function applyLivePrices(
+  aligned: PrecomputedPredictions,
+  live: LivePrices,
+  source: PrecomputedPredictions = aligned
+): PrecomputedPredictions {
+  const lag = aligned.currentDay - source.currentDay;
+  const lagIndex = lag > 0 ? source.durations.indexOf(lag) : -1;
+  if (lag > 0 && lagIndex === -1) return aligned;
   let repriced = 0;
-  const items = data.items.map((item) => {
+  const items = aligned.items.map((item, j) => {
     const price = live.lookup(item.category, item.historyName, item.variant);
     if (!price) return item;
+    const src = source.items[j];
+    let rebased: Partial<PrecomputedItem> = {};
+    if (lag > 0) {
+      const base = src?.r[lagIndex];
+      if (!base || src.historyName !== item.historyName) return item;
+      const by = (arr: (number | null)[], b: number | null | undefined) => arr.map((v) => (v === null || !b ? null : v / b));
+      rebased = {
+        r: by(item.r, base),
+        rd: by(item.rd, src.rd[lagIndex]),
+        br: by(item.br, src.br[lagIndex]),
+        brd: by(item.brd, src.brd[lagIndex]),
+      };
+    }
     repriced++;
     return {
       ...item,
+      ...rebased,
       currentChaosValue: price.chaosValue,
       currentDivineValue: price.divineValue ?? (item.currentDivineValue === null ? null : item.currentDivineValue * (price.chaosValue / item.currentChaosValue)),
     };
   });
-  return { ...data, items, pricesAt: repriced > 0 ? live.fetchedAt : data.pricesAt };
+  return { ...aligned, items, pricesAt: repriced > 0 ? live.fetchedAt : aligned.pricesAt };
 }
 
 /** Fetches the cached file and returns it in TODAY's (league, currentDay) terms. A file from an
@@ -139,7 +165,7 @@ async function fetchValidPrecomputed(
   if (!live) return aligned.data;
   let priced = livePricedByGame[game];
   if (priced?.source !== aligned.data || priced.live !== live) {
-    priced = livePricedByGame[game] = { source: aligned.data, live, data: applyLivePrices(aligned.data, live) };
+    priced = livePricedByGame[game] = { source: aligned.data, live, data: applyLivePrices(aligned.data, live, data) };
   }
   return priced.data;
 }
@@ -228,6 +254,12 @@ export async function getPrecomputedPredictionCurve(
 
 /** The published file in today's terms with the job's own prices - no live overlay. For
  *  scripts/record-forecast-check.ts, which logs both. */
-export function getPublishedPredictionsFile(league: string, currentDay: number, game: Game): Promise<PrecomputedPredictions | undefined> {
-  return fetchValidPrecomputed(league, currentDay, game, false);
+export async function getPublishedPredictionsFile(
+  league: string,
+  currentDay: number,
+  game: Game
+): Promise<{ aligned: PrecomputedPredictions; source: PrecomputedPredictions } | undefined> {
+  const aligned = await fetchValidPrecomputed(league, currentDay, game, false);
+  const source = await fetchPrecomputed(game);
+  return aligned && source ? { aligned, source } : undefined;
 }
