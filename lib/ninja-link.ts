@@ -101,6 +101,7 @@ export const POE2_CATEGORY_SLUGS: Record<string, string> = {
   Delirium: "liquid-emotions",
   Breach: "breach-catalyst",
   Verisium: "verisium",
+  Forgemarks: "forgemarks-and-bloodmarks",
   UniqueWeapons: "unique-weapons",
   UniqueArmours: "unique-armours",
   UniqueAccessories: "unique-accessories",
@@ -108,6 +109,8 @@ export const POE2_CATEGORY_SLUGS: Record<string, string> = {
   UniqueCharms: "unique-charms",
   UniqueJewels: "unique-jewels",
   UniqueSanctumRelics: "unique-relics",
+  UniqueTablets: "unique-tablets",
+  PrecursorTablets: "precursor-tablets",
 };
 
 /**

@@ -26,9 +26,11 @@ export const POE2_EXCHANGE_TYPES = [
   "Delirium",
   "Breach",
   "Verisium",
+  "Forgemarks",
 ] as const;
 
-/** Unique categories (plural, unlike PoE1's UniqueWeapon). */
+/** Unique categories (plural, unlike PoE1's UniqueWeapon). Past-league history has UniqueTablets
+ *  too (poe2scout's unique "map" category, scripts/ingest-poe2-history.ts). */
 export const POE2_UNIQUE_TYPES = [
   "UniqueWeapons",
   "UniqueArmours",
@@ -37,9 +39,16 @@ export const POE2_UNIQUE_TYPES = [
   "UniqueCharms",
   "UniqueJewels",
   "UniqueSanctumRelics",
+  "UniqueTablets",
 ] as const;
 
-export const POE2_CATEGORIES: readonly string[] = [...POE2_EXCHANGE_TYPES, ...POE2_UNIQUE_TYPES];
+/** Stash categories priced per rarity: one line per base and Normal/Magic/Rare `variant`, keyed
+ *  name::variant. poe2scout has no history for them, so they get prices but no forecast. */
+export const POE2_VARIANT_TYPES = ["PrecursorTablets"] as const;
+
+const POE2_STASH_TYPES = [...POE2_UNIQUE_TYPES, ...POE2_VARIANT_TYPES];
+
+export const POE2_CATEGORIES: readonly string[] = [...POE2_EXCHANGE_TYPES, ...POE2_STASH_TYPES];
 
 interface Core {
   primary?: string;
@@ -55,6 +64,8 @@ interface StashResponse {
   lines?: {
     name: string;
     baseType?: string;
+    /** PrecursorTablets: "Normal" / "Magic" / "Rare". */
+    variant?: string;
     primaryValue: number;
     listingCount?: number;
     corrupted?: boolean;
@@ -76,7 +87,7 @@ export interface Poe2Price {
 
 export interface Poe2Prices {
   currency: Map<string, Poe2Price>;
-  /** Keyed by itemPriceKey(name) - PoE2 uniques have no variant here. */
+  /** Keyed by itemPriceKey(name, variant) - uniques have no variant, Precursor Tablets do. */
   items: Map<string, Poe2Price>;
   /** Exalted Orbs per Divine Orb. */
   divineRate?: number;
@@ -108,7 +119,7 @@ export function exaltedPerUnit(res: ExchangeResponse | null | undefined): Record
 export async function getPoe2Prices(league: string): Promise<Poe2Prices> {
   const [exchange, stash] = await Promise.all([
     Promise.all(POE2_EXCHANGE_TYPES.map((t) => fetchJson<ExchangeResponse>(url("exchange/current/overview", league, t)))),
-    Promise.all(POE2_UNIQUE_TYPES.map((t) => fetchJson<StashResponse>(url("stash/current/item/overview", league, t)))),
+    Promise.all(POE2_STASH_TYPES.map((t) => fetchJson<StashResponse>(url("stash/current/item/overview", league, t)))),
   ]);
   const perUnit = exaltedPerUnit(exchange[0]);
   const currency = new Map<string, Poe2Price>();
@@ -133,23 +144,25 @@ export async function getPoe2Prices(league: string): Promise<Poe2Prices> {
   currency.set("Divine Orb", { ...currency.get("Divine Orb"), chaosValue: divineRate, type: "Currency" });
 
   stash.forEach((res, i) => {
-    const type = POE2_UNIQUE_TYPES[i];
+    const type = POE2_STASH_TYPES[i];
     const rate = perUnit[res?.core?.primary ?? ""];
     if (!res || !rate) return;
+    const byVariant = (POE2_VARIANT_TYPES as readonly string[]).includes(type);
     // A unique can have several lines (corrupted, another base): the uncorrupted one with the most
     // listings wins, matching the history, which is one price per unique name.
     const best = new Map<string, NonNullable<StashResponse["lines"]>[number]>();
     for (const line of res.lines ?? []) {
       if (!(line.primaryValue > 0)) continue;
-      const prev = best.get(line.name);
+      const key = itemPriceKey(line.name, byVariant ? line.variant : undefined);
+      const prev = best.get(key);
       const better =
         !prev ||
         (prev.corrupted && !line.corrupted) ||
         (!!prev.corrupted === !!line.corrupted && (line.listingCount ?? 0) > (prev.listingCount ?? 0));
-      if (better) best.set(line.name, line);
+      if (better) best.set(key, line);
     }
-    for (const [name, line] of best) {
-      items.set(itemPriceKey(name), {
+    for (const [key, line] of best) {
+      items.set(key, {
         chaosValue: line.primaryValue * rate,
         type,
         spark: sparkPointsFrom(line.sparkLine),

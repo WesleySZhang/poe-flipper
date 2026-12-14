@@ -46,7 +46,7 @@ const UNIQUE_TYPES: Record<string, string> = {
   jewel: "UniqueJewels",
   weapon: "UniqueWeapons",
   sanctum: "UniqueSanctumRelics",
-  map: "UniqueMaps",
+  map: "UniqueTablets", // every PoE2 unique "map" is a Precursor Tablet; poe.ninja calls them UniqueTablets
 };
 
 interface LeagueInfo {

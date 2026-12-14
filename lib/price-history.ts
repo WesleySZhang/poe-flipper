@@ -4,6 +4,7 @@ import { getCurrentLeagueCurrencyHistory, getCurrentLeagueItemHistory } from "./
 import { CURRENT_LEAGUE } from "./league-recency";
 import { GAMES, type Game } from "./games";
 import { getPoe2CurrentLeagueDays } from "./poe2-current-league-history";
+import { itemPriceKey } from "./poe-ninja";
 
 export interface PriceHistoryPoint {
   dayOffset: number;
@@ -111,7 +112,7 @@ export async function getCurrencyPriceHistory(name: string, game: Game = "poe1")
 
 /** Same as getCurrencyPriceHistory but for items/uniques/gems, keyed by (name, variant). */
 export async function getItemPriceHistory(name: string, variant?: string, game: Game = "poe1"): Promise<LeagueSeries[]> {
-  if (game === "poe2") return getPoe2PriceHistory("item_history_chart", name);
+  if (game === "poe2") return getPoe2PriceHistory("item_history_chart", name, variant);
   const db = await getDb();
   // Same conditional-clause pattern getNameDayCoverage uses (lib/growth-ratios.ts) - a bound NULL
   // parameter doesn't match "variant IS NULL" in SQL, so the clause has to branch instead.
@@ -142,8 +143,13 @@ export async function getItemPriceHistory(name: string, variant?: string, game: 
  */
 async function getPoe2PriceHistory(
   table: "currency_history_chart" | "item_history_chart",
-  name: string
+  name: string,
+  variant?: string
 ): Promise<LeagueSeries[]> {
+  // Past leagues have no variant rows (poe2scout prices uniques and currency only); a variant item
+  // (a Normal/Magic/Rare Precursor Tablet) has only the current league's collected days.
+  const collected = await getPoe2CurrentLeagueDays(table === "currency_history_chart" ? "currency" : "item", itemPriceKey(name, variant));
+  if (variant) return collected.length ? [{ league: GAMES.poe2.currentLeague, points: collected }] : [];
   const db = await getDb("poe2");
   const reader = await db.runAndReadAll(
     `
@@ -156,7 +162,6 @@ async function getPoe2PriceHistory(
     { name }
   );
   const series = groupIntoSeries(reader.getRowObjects());
-  const collected = await getPoe2CurrentLeagueDays(table === "currency_history_chart" ? "currency" : "item", name);
   if (collected.length === 0) return series;
   const league = GAMES.poe2.currentLeague;
   let current = series.find((s) => s.league === league);

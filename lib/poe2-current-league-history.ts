@@ -73,7 +73,7 @@ async function load(): Promise<Poe2History> {
   return data;
 }
 
-/** The collected days for one PoE2 currency or unique (by name), oldest first; [] if none. */
+/** The collected days for one PoE2 currency or item, by name (itemPriceKey(name, variant) for a variant item), oldest first; [] if none. */
 export async function getPoe2CurrentLeagueDays(kind: "currency" | "item", name: string): Promise<PriceHistoryPoint[]> {
   const { byKey, divinePerDay } = await load();
   const days = byKey.get(`${kind}|${name}`);

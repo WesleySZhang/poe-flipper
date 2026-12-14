@@ -50,8 +50,9 @@ async function getPoe2Index(): Promise<IndexEntry[]> {
     entries.push({ game: "poe2", category: "currency", name, displayName: name, type: price.type, lower: name.toLowerCase() });
   }
   for (const [key, price] of prices.items) {
-    const { name } = parseItemPriceKey(key);
-    entries.push({ game: "poe2", category: "item", name, displayName: name, type: price.type, lower: name.toLowerCase() });
+    const { name, variant } = parseItemPriceKey(key);
+    const displayName = formatItemDisplayName(name, variant);
+    entries.push({ game: "poe2", category: "item", name, variant, displayName, type: price.type, lower: displayName.toLowerCase() });
   }
   const priced = new Set(entries.map((e) => e.name));
   const known = await getKnownNames("poe2").catch(() => []); // search still works on live prices alone

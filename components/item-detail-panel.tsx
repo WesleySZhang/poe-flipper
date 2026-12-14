@@ -212,6 +212,13 @@ export function ItemDetailPanel({ category, historyName, variant, game = "poe1",
 
   const displaySuggestions = clientSuggestions ?? liveSuggestions;
   const displayDurationDays = clientSuggestions !== undefined ? inputValue : durationDays;
+  // No forecast at any horizon (e.g. an item with no past-league history): a shorter duration won't help.
+  const noPredictionText =
+    curveState.status === "loaded" && curveState.points.length === 0
+      ? "No prediction for this item."
+      : displayDurationDays <= 1
+        ? `No ${displayDurationDays}-day prediction.`
+        : `No ${displayDurationDays}-day prediction - try a shorter duration.`;
   // Exact category match first, but fall back to matching on historyName/variant alone if that
   // fails - lib/flip-suggestions.ts deliberately keeps a small set of migrated types (Scarabs,
   // Essences, Fossils, Oils, Omens, Resonators, Tattoos, Delirium Orbs, Divination Cards) under
@@ -430,7 +437,7 @@ export function ItemDetailPanel({ category, historyName, variant, game = "poe1",
               </>
             ) : (
               detail && (
-                <p className="text-sm text-muted-foreground">No {displayDurationDays}-day prediction - try a shorter duration.</p>
+                <p className="text-sm text-muted-foreground">{noPredictionText}</p>
               )
             )}
             <Stat label="Category" value={humanizeCategoryName(detail?.filterCategory ?? knownType ?? "—")} />
@@ -674,7 +681,7 @@ export function ItemDetailPanel({ category, historyName, variant, game = "poe1",
                 </>
               ) : (
                 <p className="text-sm text-muted-foreground">
-                  {detail ? `No ${displayDurationDays}-day prediction - try a shorter duration.` : "Not enough data to score this item."}
+                  {detail ? noPredictionText : "Not enough data to score this item."}
                 </p>
               )}
             </CardContent>

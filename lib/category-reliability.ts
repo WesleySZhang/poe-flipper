@@ -56,6 +56,8 @@ export const RELIABLE_CATEGORIES_ORDERED: string[] = [
   "Breach",
   "Abyss",
   "Verisium",
+  "Forgemarks",
+  "PrecursorTablets",
 ];
 
 const RELIABLE_CATEGORIES: ReadonlySet<string> = new Set(RELIABLE_CATEGORIES_ORDERED);
@@ -91,6 +93,7 @@ export const UNIQUE_CATEGORIES_ORDERED: string[] = [
   "UniqueFlasks",
   "UniqueCharms",
   "UniqueSanctumRelics",
+  "UniqueTablets",
   "UncutGems",
   "LineageSupportGems",
 ];

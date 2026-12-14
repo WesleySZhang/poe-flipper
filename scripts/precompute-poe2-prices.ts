@@ -21,7 +21,6 @@ import path from "node:path";
 import { GAMES } from "../lib/games";
 import { getPoe2Prices } from "../lib/poe2-ninja";
 import { buildPoe2PriceSnapshot } from "../lib/poe2-price-snapshot";
-import { parseItemPriceKey } from "../lib/poe-ninja";
 import { PRECOMPUTE_DATA_BRANCH } from "../lib/data-branches";
 import { isoDaysAgo, LOST_LOOKBACK_DAYS, planBackfill, SPARK_WINDOW_DAYS, valueFromSpark } from "../lib/spark-backfill";
 import { installRawResponseCache } from "./raw-response-cache";
@@ -73,9 +72,10 @@ async function main() {
     if (name === GAMES.poe2.baseCurrency) continue; // the base currency, 1 by definition
     rows.push({ spark: p.spark, value: p.chaosValue, row: (d, v, c) => [LEAGUE, d, "currency", p.type, name, v, c].map(csvField).join(";") });
   }
+  // Name is the price key: "Delirium Tablet::Rare" for a variant item (Precursor Tablets), plain
+  // for uniques - lib/poe2-current-league-history.ts looks rows up by the same key.
   for (const [key, p] of prices.items) {
-    const { name } = parseItemPriceKey(key);
-    rows.push({ spark: p.spark, value: p.chaosValue, row: (d, v, c) => [LEAGUE, d, "item", p.type, name, v, c].map(csvField).join(";") });
+    rows.push({ spark: p.spark, value: p.chaosValue, row: (d, v, c) => [LEAGUE, d, "item", p.type, key, v, c].map(csvField).join(";") });
   }
 
   const fileFor = (month: string) => `${LEAGUE}/${LEAGUE}.daily.${month}.csv`;

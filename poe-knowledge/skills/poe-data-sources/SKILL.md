@@ -226,10 +226,15 @@ owner's play knowledge, `[unsure]` unchecked - never present these as settled.
   surface; builds/profiles are off limits; send a descriptive User-Agent, respect the ~5 min HTTP
   cache). PoE2: `/poe2/api/economy/leagues`, `/poe2/api/economy/exchange/current/overview?league=&type=`
   (`Currency`, `Fragments`, `Abyss`, `UncutGems`, `LineageSupportGems`, `Essences`, `SoulCores`,
-  `Idols`, `Runes`, `Ritual`, `Expedition`, `Delirium`, `Breach`, `Verisium`) and
+  `Idols`, `Runes`, `Ritual`, `Expedition`, `Delirium`, `Breach`, `Verisium`, `Forgemarks`) and
   `/poe2/api/economy/stash/current/item/overview?league=&type=` (`UniqueWeapons`, `UniqueArmours`,
-  `UniqueAccessories`, `UniqueFlasks`, `UniqueCharms`, `UniqueJewels`, `UniqueSanctumRelics` -
-  plural, unlike PoE1's `UniqueWeapon`). Exchange lines are in Divines (`core.primary`) with a
+  `UniqueAccessories`, `UniqueFlasks`, `UniqueCharms`, `UniqueJewels`, `UniqueSanctumRelics`,
+  `UniqueTablets` - plural, unlike PoE1's `UniqueWeapon` - and `PrecursorTablets`, whose lines carry
+  `variant` "Normal"/"Magic"/"Rare", one per rarity of each base). Page slugs: Forgemarks
+  `forgemarks-and-bloodmarks`, UniqueTablets `unique-tablets`, PrecursorTablets `precursor-tablets`.
+  poe2scout's unique "map" category is the unique tablets (ingested as UniqueTablets); it has no
+  non-unique tablets or Forgemarks, so those have prices but no forecast. `[verified]` (2026-12-14)
+  Exchange lines are in Divines (`core.primary`) with a
   7-day sparkline; PoE2 data refreshes about hourly. **No PoE2 history exports**
   (`/poe2/api/data/dumps` is a 404) and no `dense/overviews`. `[verified]`
 - **poe2scout** (`https://api.poe2scout.com/poe2/...`, OpenAPI at `/openapi/v1.json`) has full

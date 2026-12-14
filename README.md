@@ -63,7 +63,9 @@ live calculation). Each row shows the current price, predicted price, change and
   past leagues and live poe.ninja prices, priced in **Exalted / Chaos / Divine** (Chaos = Exalted ÷ today's Chaos Orb price), with the same model (it
   beat the alternatives on PoE2 too; `ml/README.md` section 13). A PoE2 row's name opens its PoE2
   item page; the icon opens poe2wiki. No trade link for PoE2 yet; its Exchange Price button and filter read GGG's PoE2 exchange (`lib/poe2-exchange.ts`): the latest hour the item traded in, averaged across its Exalted, Divine and Chaos markets, each market's own price in the button's tooltip. Current is the daily snapshot, so a thin item's exchange price can be far from it. PoE2's
-  current league is set by hand in `lib/games.ts`.
+  current league is set by hand in `lib/games.ts`. Unique tablets have forecasts (their past-league
+  history is poe2scout's unique "map" category); Precursor Tablets (one item per rarity) and
+  Forgemarks have no past-league data, so they get prices, search and item pages but no forecast.
 
 ### Currency Exchange Flip
 
