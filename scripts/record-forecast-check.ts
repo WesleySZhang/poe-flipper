@@ -17,7 +17,7 @@
  *   g     PoE 2 only: GGG's latest-hour exchange price (lib/poe2-exchange.ts), when it traded
  *   f/fd, r/rd  daily file: price, ratios at HORIZONS days (A)     p/rp  daily file as shown live (B)
  *   cf/cr  latest file: price, ratios (C0)                         cp/crp  latest file as shown live (C)
- * Fields are null/absent when the item isn't in that file. "Record forecast checks"
+ * Fields are absent when the item isn't in that file (all of A/B when there's no daily file). "Record forecast checks"
  * (.github/workflows/record-forecast-checks.yml) runs it every 3 hours (PoE 1 every 6) and appends the
  * files to the forecast-check-data branch.
  *
@@ -65,9 +65,10 @@ async function main() {
   ]);
   if (!latest) throw new Error(`No usable published predictions for ${game} ${league} day ${currentDay}`);
   if (!live) throw new Error(`No live prices for ${game} ${league}`);
-  // Until the first daily run after this change, there is no daily copy: the latest file is it.
-  const daily = dailyFile ?? latest;
-  const dailyRows = index(daily.aligned, applyLivePrices(daily.aligned, live, daily.source));
+  // No daily copy (before the first daily run after this change, or a fetch/league mismatch): log
+  // no A/B fields rather than copies of C0/C, which would score as if they were real.
+  const daily = dailyFile;
+  const dailyRows = daily ? index(daily.aligned, applyLivePrices(daily.aligned, live, daily.source)) : new Map<string, never>();
   const latestRows = index(latest.aligned, applyLivePrices(latest.aligned, live, latest.source));
 
   const lines: string[] = [
@@ -76,9 +77,8 @@ async function main() {
       game,
       league,
       currentDay,
-      dailyGeneratedAt: daily.source.generatedAt,
-      dailyDay: daily.source.currentDay,
-      dailyIsLatest: !dailyFile,
+      dailyGeneratedAt: daily?.source.generatedAt ?? null,
+      dailyDay: daily?.source.currentDay ?? null,
       latestGeneratedAt: latest.source.generatedAt,
       latestDay: latest.source.currentDay,
       livePricesAt: live.fetchedAt,
@@ -122,7 +122,7 @@ async function main() {
   fs.mkdirSync(path.dirname(out), { recursive: true });
   fs.writeFileSync(out, zlib.gzipSync(lines.join("\n") + "\n"));
   console.log(
-    `${game} ${league} day ${currentDay}: daily file ${daily.source.generatedAt}${dailyFile ? "" : " (= latest)"}, latest ${latest.source.generatedAt}; ` +
+    `${game} ${league} day ${currentDay}: daily file ${daily?.source.generatedAt ?? "none"}, latest ${latest.source.generatedAt}; ` +
       `${lines.length - 1} items, ${withLive} with a live price -> ${out} (${(fs.statSync(out).size / 1024).toFixed(0)} KB)`
   );
 }

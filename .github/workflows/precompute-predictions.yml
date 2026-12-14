@@ -37,7 +37,13 @@ on:
     # day's first run) and don't touch daily/ (that day's first predictions, kept so
     # scripts/record-forecast-check.ts can keep scoring once-a-day forecasts against 3-hourly ones).
     - cron: "10 3,6,9,12,15,18,21 * * *"
-  workflow_dispatch: {} # manual trigger, e.g. right after fixing something
+  workflow_dispatch: # manual trigger, e.g. right after fixing something
+    inputs:
+      kind:
+        description: "daily = also write today's history rows; refresh = predictions and snapshots only"
+        type: choice
+        options: [daily, refresh]
+        default: daily
   push:
     # Without this, predictions.json only reflects an algorithm change once the NEXT scheduled run
     # happens - up to almost a full day of visitors seeing stale suggestions computed with the old
@@ -97,19 +103,23 @@ jobs:
       # sometimes drops it, and the day still needs its history row and daily file.
       - name: Daily or 3-hourly run
         run: |
-          kind=daily
-          if [ "${{ github.event.schedule }}" = "10 3,6,9,12,15,18,21 * * *" ]; then
-            kind=refresh
-            if git fetch --depth=1 origin precompute-data 2>/dev/null; then
-              made=$(git show FETCH_HEAD:daily/predictions.json 2>/dev/null | head -c 300 | grep -o '"generatedAt":"[0-9-]*' | cut -d'"' -f4)
-            fi
-            if [ "${made:-}" != "$(date -u +%Y-%m-%d)" ]; then
-              echo "No daily file from today yet (last: ${made:-none}) - running as the daily run."
-              kind=daily
-            fi
+          # RUN_KIND (history rows): "refresh" for a 3-hourly run, "daily" for anything else (the
+          # 00:10 run, a push, a manual run) - and for a 3-hourly run when the branch has no daily file
+          # from today (UTC) yet, since GitHub starts the 00:10 run hours late and sometimes drops it.
+          # DAILY_COPY (daily/ copies): only while there's no copy from today, whatever started the
+          # run, so daily/ stays the day's FIRST predictions for scripts/record-forecast-check.ts.
+          made=""
+          if git fetch --depth=1 origin precompute-data 2>/dev/null; then
+            made=$(git show FETCH_HEAD:daily/predictions.json 2>/dev/null | head -c 300 | grep -o '"generatedAt":"[0-9-]*' | cut -d'"' -f4 || true)
           fi
+          today=$(date -u +%Y-%m-%d)
+          copy=no; [ "$made" != "$today" ] && copy=yes
+          kind=daily
+          if [ "${{ github.event.schedule }}" = "10 3,6,9,12,15,18,21 * * *" ] && [ "$copy" = no ]; then kind=refresh; fi
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then kind="${{ inputs.kind }}"; fi
           echo "RUN_KIND=$kind" >> "$GITHUB_ENV"
-          echo "Run kind: $kind"
+          echo "DAILY_COPY=$copy" >> "$GITHUB_ENV"
+          echo "Run kind: $kind; daily/ copy: $copy (branch's daily file: ${made:-none})"
 
       - run: npm ci
 
@@ -169,7 +179,9 @@ jobs:
           mkdir -p /tmp/poe2
           rm -rf /tmp/daily
           mkdir -p /tmp/daily
+          fetched=no
           if git fetch --depth=1 origin precompute-data; then
+            fetched=yes
             # The day's first predictions (see the schedule): a refresh run keeps the branch's copy.
             git archive FETCH_HEAD daily | tar -x -C /tmp || echo "No daily/ on the precompute-data branch yet."
             git archive FETCH_HEAD history | tar -x -C /tmp || echo "No history/ on the precompute-data branch yet."
@@ -178,7 +190,15 @@ jobs:
             git archive FETCH_HEAD poe2 | tar -x -C /tmp || echo "No poe2/ on the precompute-data branch yet."
           fi
           if [ -d history ]; then cp -r history/. /tmp/history/; fi
-          if [ "$RUN_KIND" = daily ]; then
+          # A refresh run writes no history: every row comes from the branch. Publishing without them
+          # would wipe the current league's history for good (each publish replaces the branch).
+          if [ "$RUN_KIND" = refresh ]; then
+            if [ "$fetched" != yes ] || [ -z "$(find /tmp/history -name '*.csv' | head -1)" ] || [ -z "$(find /tmp/poe2/history -name '*.csv' 2>/dev/null | head -1)" ]; then
+              echo "::error::Refresh run without the branch's history (fetch: $fetched) - not publishing."
+              exit 1
+            fi
+          fi
+          if [ "$DAILY_COPY" = yes ]; then
             cp predictions.json /tmp/daily/predictions.json
             if [ -f poe2/predictions.json ]; then mkdir -p poe2/daily && cp poe2/predictions.json poe2/daily/predictions.json; fi
           fi
