@@ -63,7 +63,11 @@ sync with this. In short, in order:
      PoE2 leagues list shows the league, dispatch with `poe2_league` (its exact id) and `poe2_start`
      (filling the date skips the exchange-market check, whose data lags ~2 h). Merge, deploy, then
      dispatch "Track sold listings". Also compare poe.ninja's PoE2 categories with
-     `POE2_EXCHANGE_TYPES` / `POE2_UNIQUE_TYPES`; nothing checks them automatically.
+     `POE2_EXCHANGE_TYPES` / `POE2_UNIQUE_TYPES` / `POE2_VARIANT_TYPES` (stash lines priced per
+     rarity); nothing checks them automatically. A new type also needs its page slug in
+     `POE2_CATEGORY_SLUGS` (`lib/ninja-link.ts`) and a place in `lib/category-reliability.ts`.
+     Then rerun `scripts/generate-faustus-mapping.ts --poe2 --write` for new exchange items; it keeps
+     only ids traded that hour, so add back any quiet items it drops.
    - The ended league's full history is a local step (the data folder is outside the repo). Run
      `npm run poe2:history`, then add the league to `SIMULATED_LEAGUES_BY_GAME.poe2` with the last
      day it prints, and commit `db/history-poe2.duckdb`.

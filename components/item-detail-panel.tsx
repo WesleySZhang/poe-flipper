@@ -212,9 +212,11 @@ export function ItemDetailPanel({ category, historyName, variant, game = "poe1",
 
   const displaySuggestions = clientSuggestions ?? liveSuggestions;
   const displayDurationDays = clientSuggestions !== undefined ? inputValue : durationDays;
-  // No forecast at any horizon (e.g. an item with no past-league history): a shorter duration won't help.
+  // No forecast at any horizon (e.g. an item with no past-league history): a shorter duration won't
+  // help. Only trusted when today's predictions file loaded - without it the curve can be empty for
+  // every item.
   const noPredictionText =
-    curveState.status === "loaded" && curveState.points.length === 0
+    precomputedData && curveState.status === "loaded" && curveState.points.length === 0
       ? "No prediction for this item."
       : displayDurationDays <= 1
         ? `No ${displayDurationDays}-day prediction.`

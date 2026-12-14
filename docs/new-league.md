@@ -127,7 +127,10 @@ opens its own pull request, `auto/poe2-league-swap`.
   straight away. Merge the PR, then Deploy to production, then run **Track sold listings** by hand
   (otherwise the PoE 2 sold page waits for the next scheduled run).
 - **New poe.ninja categories:** compare poe.ninja's PoE 2 economy sidebar with
-  `POE2_EXCHANGE_TYPES` / `POE2_UNIQUE_TYPES` (`lib/poe2-ninja.ts`); nothing checks this for you.
+  `POE2_EXCHANGE_TYPES` / `POE2_UNIQUE_TYPES` / `POE2_VARIANT_TYPES` (`lib/poe2-ninja.ts`); nothing
+  checks this for you. A new type also needs its page slug in `POE2_CATEGORY_SLUGS`
+  (`lib/ninja-link.ts`) and a place in `lib/category-reliability.ts`. New exchange items need
+  `scripts/generate-faustus-mapping.ts --poe2 --write` for Currency Exchange Flip.
 - **The first days' predictions:** on days 0-1 the model only matches the plain past-league average
   (`ml/README.md` section 14). From day 3 on it beats that average. Trust the ranking more than the
   % sizes: past leagues' day-0 30-day moves ranged from x0.8 to x13.
